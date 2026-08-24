@@ -16,6 +16,7 @@ import { AdminLogin } from './components/AdminLogin';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
+import { ContactWidget } from './components/ContactWidget';
 
 const AppContent: React.FC = () => {
   const { activeView, isAdminMode, currentUser } = useStore();
@@ -75,6 +76,9 @@ const AppContent: React.FC = () => {
 
       {/* GLOBAL FOOTER */}
       <Footer />
+      
+      {/* FLOATING CONTACT WIDGET */}
+      <ContactWidget />
     </div>
   );
 };

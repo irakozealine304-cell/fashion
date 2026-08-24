@@ -436,7 +436,7 @@ export const AccountPage: React.FC = () => {
           <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
             <div>
               <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-900">
-                Your Saved Atelier Wishlist
+                Your Saved Seller Wishlist
               </h2>
               <p className="text-xs text-neutral-500 mt-0.5">
                 Garments saved to your profile are stored permanently across devices.

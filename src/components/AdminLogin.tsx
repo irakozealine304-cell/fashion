@@ -52,7 +52,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
         Swal.fire({
           icon: 'success',
           title: 'Admin Authentication Verified',
-          text: 'Welcome back to SANI FASHION Haute Couture Atelier Management.',
+          text: 'Welcome back to SANI FASHION Haute Couture Seller Management.',
           timer: 1800,
           showConfirmButton: false,
           customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }

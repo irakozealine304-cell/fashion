@@ -12,6 +12,8 @@ import {
   OrderStatus
 } from '../types';
 import { INITIAL_STORE_SETTINGS } from '../data/initialData';
+import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import Swal from 'sweetalert2';
 
 interface StoreContextType {
@@ -88,16 +90,10 @@ interface StoreContextType {
   // Users & Authentication
   users: User[];
   currentUser: User | null;
-  login: (email: string, password?: string) => Promise<boolean>;
+  login: (phone: string, password?: string) => Promise<boolean>;
   register: (data: {
-    name: string;
-    email: string;
     phone: string;
     password?: string;
-    address?: string;
-    province?: string;
-    district?: string;
-    sector?: string;
   }) => Promise<boolean>;
   logout: () => void;
   updateUserProfile: (data: Partial<User>) => Promise<boolean>;
@@ -171,15 +167,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const fetchProducts = async () => {
     try {
       setIsLoadingProducts(true);
-      const res = await fetch('/api/products');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          setProducts(data);
-        }
-      }
+      const snapshot = await getDocs(collection(db, 'products'));
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
+      setProducts(data);
     } catch (e) {
-      console.warn('API fetch products fallback');
+      console.error('Failed to fetch products from Firestore', e);
     } finally {
       setIsLoadingProducts(false);
     }
@@ -258,69 +250,55 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // PRODUCT CRUD
   const addProduct = async (prod: Partial<Product>): Promise<Product | null> => {
     try {
-      const res = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(prod)
+      const newId = 'prod-' + Date.now();
+      const productData = { ...prod, id: newId } as Product;
+      await setDoc(doc(db, 'products', newId), productData);
+      setProducts((prev) => [productData, ...prev]);
+      Swal.fire({
+        icon: 'success',
+        title: 'Product Published',
+        text: `"${productData.name}" is now live in the catalog.`,
+        confirmButtonColor: '#000000'
       });
-      if (res.ok) {
-        const created = await res.json();
-        setProducts((prev) => [created, ...prev]);
-        Swal.fire({
-          icon: 'success',
-          title: 'Product Published',
-          text: `"${created.name}" is now live in the catalog.`,
-          confirmButtonColor: '#000000'
-        });
-        return created;
-      }
+      return productData;
     } catch (e) {
-      console.error(e);
+      console.error('Failed to add product', e);
     }
     return null;
   };
 
   const updateProduct = async (id: string, prod: Partial<Product>): Promise<boolean> => {
     try {
-      const res = await fetch(`/api/products/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(prod)
+      await updateDoc(doc(db, 'products', id), prod);
+      setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...prod } : p)));
+      Swal.fire({
+        icon: 'success',
+        title: 'Product Updated',
+        text: 'Changes saved successfully.',
+        timer: 1500,
+        showConfirmButton: false
       });
-      if (res.ok) {
-        const updated = await res.json();
-        setProducts((prev) => prev.map((p) => (p.id === id ? updated : p)));
-        Swal.fire({
-          icon: 'success',
-          title: 'Product Updated',
-          text: 'Changes saved successfully.',
-          timer: 1500,
-          showConfirmButton: false
-        });
-        return true;
-      }
+      return true;
     } catch (e) {
-      console.error(e);
+      console.error('Failed to update product', e);
     }
     return false;
   };
 
   const deleteProduct = async (id: string): Promise<boolean> => {
     try {
-      const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setProducts((prev) => prev.filter((p) => p.id !== id));
-        Swal.fire({
-          icon: 'success',
-          title: 'Product Removed',
-          text: 'Item has been removed from catalog.',
-          timer: 1500,
-          showConfirmButton: false
-        });
-        return true;
-      }
+      await deleteDoc(doc(db, 'products', id));
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      Swal.fire({
+        icon: 'success',
+        title: 'Product Removed',
+        text: 'Item has been removed from catalog.',
+        timer: 1500,
+        showConfirmButton: false
+      });
+      return true;
     } catch (e) {
-      console.error(e);
+      console.error('Failed to delete product', e);
     }
     return false;
   };
@@ -458,12 +436,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   // USERS & AUTH
-  const login = async (email: string, password?: string): Promise<boolean> => {
+  const login = async (phone: string, password?: string): Promise<boolean> => {
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ phone, password })
       });
       if (res.ok) {
         const data = await res.json();
@@ -484,7 +462,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         Swal.fire({
           icon: 'error',
           title: 'Sign In Failed',
-          text: err.error || 'Invalid email or password',
+          text: err.error || 'Invalid phone or password',
           confirmButtonColor: '#000000'
         });
       }
@@ -495,14 +473,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const register = async (data: {
-    name: string;
-    email: string;
     phone: string;
     password?: string;
-    address?: string;
-    province?: string;
-    district?: string;
-    sector?: string;
   }): Promise<boolean> => {
     try {
       const res = await fetch('/api/auth/register', {
@@ -517,7 +489,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         Swal.fire({
           icon: 'success',
           title: 'Account Created!',
-          text: `Welcome to SANI Atelier, ${resData.user.name}.`,
+          text: `Welcome to SANI Seller, ${resData.user.name}.`,
           timer: 2000,
           showConfirmButton: false
         });
@@ -759,7 +731,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await fetch(`/api/orders/${orderId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, note, actor: currentUser?.name || 'Atelier Staff' })
+        body: JSON.stringify({ status, note, actor: currentUser?.name || 'Seller Staff' })
       });
 
       if (res.ok) {

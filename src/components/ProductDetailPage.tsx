@@ -3,6 +3,7 @@ import {
   Star,
   Heart,
   ChevronRight,
+  ChevronLeft,
   ChevronDown,
   Truck,
   RotateCcw,
@@ -147,9 +148,10 @@ export const ProductDetailPage: React.FC = () => {
           {/* Main Large Image */}
           <div className="flex-1 relative aspect-[3/4] bg-neutral-100 overflow-hidden group">
             <img
+              key={activeImage}
               src={activeImage}
               alt={product.name}
-              className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+              className="w-full h-full object-cover object-top transition-all duration-500 ease-in-out animate-in fade-in zoom-in-95 group-hover:scale-105"
             />
 
             {/* Discount badge */}
@@ -157,6 +159,34 @@ export const ProductDetailPage: React.FC = () => {
               <span className="absolute top-4 left-4 bg-red-600 text-white text-xs font-bold tracking-widest px-2.5 py-1 uppercase">
                 {product.discountPercent}% OFF
               </span>
+            )}
+
+            {/* Next / Previous Slide Buttons */}
+            {product.images.length > 1 && (
+              <>
+                <button
+                  onClick={() => {
+                    const currentIndex = product.images.indexOf(activeImage);
+                    const prevIndex = (currentIndex - 1 + product.images.length) % product.images.length;
+                    setActiveImage(product.images[prevIndex]);
+                  }}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100"
+                  aria-label="Previous image"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => {
+                    const currentIndex = product.images.indexOf(activeImage);
+                    const nextIndex = (currentIndex + 1) % product.images.length;
+                    setActiveImage(product.images[nextIndex]);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100"
+                  aria-label="Next image"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
             )}
 
             {/* Wishlist Button */}
@@ -282,7 +312,7 @@ export const ProductDetailPage: React.FC = () => {
             <div className="mt-6 p-3.5 bg-neutral-50 border border-neutral-200 rounded-lg flex items-center justify-between text-xs text-neutral-700">
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-neutral-800" />
-                <span>Prefer phone order? Call Atelier:</span>
+                <span>Prefer phone order? Call Seller:</span>
               </div>
               <a
                 href={`tel:${storeSettings.phonePrimary.replace(/[^0-9+]/g, '')}`}
@@ -302,7 +332,7 @@ export const ProductDetailPage: React.FC = () => {
               <div className="flex flex-col items-center">
                 <ShieldCheck className="w-4 h-4 text-neutral-700 mb-1" />
                 <span className="text-[11px] font-bold text-neutral-900">100% Authentic</span>
-                <span className="text-[10px] text-neutral-500">SANI Atelier Certified</span>
+                <span className="text-[10px] text-neutral-500">SANI Seller Certified</span>
               </div>
               <div className="flex flex-col items-center">
                 <RotateCcw className="w-4 h-4 text-neutral-700 mb-1" />

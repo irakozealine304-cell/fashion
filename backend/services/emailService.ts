@@ -124,8 +124,8 @@ export async function sendSubscriptionConfirmationEmail({
     </div>
 
     <div class="footer">
-      <p>Sent with care from <strong>SANI FASHION Atelier</strong></p>
-      <p>Kigali Heights, Level 2, Atelier Suite 204, KG 7 Ave, Kigali, Rwanda</p>
+      <p>Sent with care from <strong>SANI FASHION Seller</strong></p>
+      <p>Kigali Heights, Level 2, Seller Suite 204, KG 7 Ave, Kigali, Rwanda</p>
       <p>Need assistance? Reach us at <a href="mailto:contact@sanifashion.rw">contact@sanifashion.rw</a> or WhatsApp +250 788 123 456</p>
     </div>
   </div>
@@ -137,7 +137,7 @@ export async function sendSubscriptionConfirmationEmail({
       from: fromAddress,
       to: email,
       subject: 'Welcome to SANI VIP Club — 15% Off Your Next Order ✦',
-      text: `Welcome to SANI VIP Club!\n\nUse promo code SANI-VIP-15 at checkout to enjoy 15% OFF your next order.\n\nThank you for subscribing.\nSANI FASHION Atelier`,
+      text: `Welcome to SANI VIP Club!\n\nUse promo code SANI-VIP-15 at checkout to enjoy 15% OFF your next order.\n\nThank you for subscribing.\nSANI FASHION Seller`,
       html: htmlContent
     });
 

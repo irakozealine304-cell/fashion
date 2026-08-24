@@ -38,7 +38,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* IMAGE CONTAINER WITH HOVER IMAGE SWAP & ACTIONS */}
       <div
         onClick={handleProductClick}
-        className="relative aspect-[3/4] w-full overflow-hidden bg-neutral-100 cursor-pointer"
+        className="relative aspect-[4/3] xl:aspect-[3/2] w-full overflow-hidden bg-[#fbf9f4] cursor-pointer"
       >
         {/* Primary Image */}
         <img
@@ -64,14 +64,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         {/* DISCOUNT BADGE */}
         {product.discountPercent && product.discountPercent > 0 && (
-          <span className="absolute top-3 left-3 bg-red-600 text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase z-10">
-            {product.discountPercent}% OFF
-          </span>
+          <div className="absolute top-3 left-3 flex flex-col gap-1 z-10">
+            <span className="bg-[#d8611b] text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase shadow-sm text-center">
+              SALE
+            </span>
+            <span className="bg-white text-black text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase shadow-sm">
+              -{product.discountPercent}%
+            </span>
+          </div>
         )}
 
         {/* NEW ARRIVAL BADGE */}
         {product.isNewArrival && (!product.discountPercent || product.discountPercent === 0) && (
-          <span className="absolute top-3 left-3 bg-black text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase z-10">
+          <span className="absolute top-3 left-3 bg-black text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase z-10 shadow-sm">
             NEW
           </span>
         )}
@@ -79,17 +84,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* WISHLIST HEART BUTTON */}
         <button
           onClick={(e) => {
+            e.preventDefault();
             e.stopPropagation();
             toggleWishlist(product.id);
           }}
-          className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all duration-200 z-10 ${
-            wishlisted
-              ? 'bg-black text-white'
-              : 'bg-white/80 text-neutral-800 hover:bg-white hover:text-black hover:scale-110 shadow-sm'
-          }`}
+          className="absolute top-3 right-3 p-1.5 transition-all duration-200 z-10 hover:scale-110"
           aria-label="Toggle Wishlist"
         >
-          <Heart className={`w-4 h-4 ${wishlisted ? 'fill-white' : ''}`} />
+          <Heart className={`w-5 h-5 ${wishlisted ? 'fill-black text-black' : 'text-neutral-400 stroke-[1.5]'}`} />
         </button>
 
         {/* HOVER QUICK ACTIONS BAR */}
@@ -117,13 +119,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         </div>
       </div>
 
-      {/* PRODUCT DETAILS (NO COLOR SWATCHES) */}
+      {/* PRODUCT DETAILS */}
       <div className="pt-3 pb-2 flex flex-col flex-1">
-        {/* Category tag */}
-        <span className="text-[11px] uppercase tracking-wider text-neutral-400 font-semibold mb-0.5">
-          {product.category} {product.subcategory ? `• ${product.subcategory}` : ''}
-        </span>
-
         {/* Title */}
         <h3
           onClick={handleProductClick}
@@ -134,14 +131,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         {/* Price Row */}
         <div className="flex items-center gap-2 mt-1">
-          <span className="text-sm font-bold text-neutral-950">
-            {formatPrice(product.price)}
-          </span>
-          {product.originalPrice && product.originalPrice > product.price && (
-            <span className="text-xs text-neutral-400 line-through">
-              {formatPrice(product.originalPrice)}
+          {product.originalPrice && product.originalPrice > product.price ? (
+            <>
+              <span className="text-sm text-neutral-400 line-through">
+                {formatPrice(product.originalPrice)}
+              </span>
+              <span className="text-sm font-bold text-[#d8611b]">
+                {formatPrice(product.price)}
+              </span>
+            </>
+          ) : (
+            <span className="text-sm font-bold text-neutral-950">
+              {formatPrice(product.price)}
             </span>
           )}
+        </div>
+
+        {/* Mock Color Swatches */}
+        <div className="flex items-center gap-1.5 mt-2">
+          <div className="w-3.5 h-3.5 rounded-full bg-black border border-neutral-200 cursor-pointer"></div>
+          <div className="w-3.5 h-3.5 rounded-full bg-[#d8611b] border border-neutral-200 cursor-pointer"></div>
+          <div className="w-3.5 h-3.5 rounded-full bg-neutral-200 border border-neutral-300 cursor-pointer"></div>
         </div>
       </div>
     </div>

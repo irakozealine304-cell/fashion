@@ -202,6 +202,14 @@ class SaniPrismaClient {
         (u) => (args.where.id && u.id === args.where.id) || (args.where.email && u.email.toLowerCase() === args.where.email.toLowerCase())
       ) || null;
     },
+    findFirst: async (args: { where: { id?: string; email?: string; phone?: string } }) => {
+      return this.data.users.find(
+        (u) =>
+          (args.where.id && u.id === args.where.id) ||
+          (args.where.email && u.email.toLowerCase() === args.where.email.toLowerCase()) ||
+          (args.where.phone && u.phone === args.where.phone)
+      ) || null;
+    },
     create: async (args: { data: User }) => {
       this.data.users.push(args.data);
       this.save();

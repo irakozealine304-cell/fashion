@@ -45,6 +45,9 @@ export const CheckoutPage: React.FC = () => {
     currentUser ? 'guest' : 'guest'
   );
 
+  // Multi-step Checkout State
+  const [checkoutStep, setCheckoutStep] = useState<1 | 2 | 3>(1);
+
   // Form State
   const [fullName, setFullName] = useState(currentUser?.name || '');
   const [email, setEmail] = useState(currentUser?.email || '');
@@ -94,39 +97,37 @@ export const CheckoutPage: React.FC = () => {
   }, [currentUser]);
 
   // Form Validation
-  const validateForm = (): boolean => {
+  const validateStep1 = (): boolean => {
     const errors: { [key: string]: string } = {};
-
-    if (!fullName.trim()) {
-      errors.fullName = 'Full Name is required';
-    }
-
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) {
-      errors.email = 'Please provide a valid email address';
-    }
-
-    // Rwandan or international phone format validation
+    if (!fullName.trim()) errors.fullName = 'Full Name is required';
+    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) errors.email = 'Please provide a valid email address';
     const cleanPhone = phone.replace(/[\s-]/g, '');
-    if (!cleanPhone || cleanPhone.length < 8) {
-      errors.phone = 'Please enter a valid phone number (e.g. +250 788 123 456)';
-    }
-
+    if (!cleanPhone || cleanPhone.length < 8) errors.phone = 'Please enter a valid phone number';
     if (!currentUser && checkoutMode === 'create_account') {
-      if (!password || password.length < 6) {
-        errors.password = 'Password must be at least 6 characters to create an account';
-      }
+      if (!password || password.length < 6) errors.password = 'Password must be at least 6 characters';
     }
-
-    if (!district.trim()) {
-      errors.district = 'District is required (e.g. Gasabo, Kicukiro, Nyarugenge)';
-    }
-
-    if (!address.trim()) {
-      errors.address = 'Street address or landmark is required';
-    }
-
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const validateStep2 = (): boolean => {
+    const errors: { [key: string]: string } = {};
+    if (!district.trim()) errors.district = 'District is required';
+    if (!address.trim()) errors.address = 'Street address is required';
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleNextStep1 = () => {
+    if (validateStep1()) setCheckoutStep(2);
+  };
+
+  const handleNextStep2 = () => {
+    if (validateStep2()) setCheckoutStep(3);
+  };
+
+  const validateForm = (): boolean => {
+    return validateStep1() && validateStep2();
   };
 
   // Place Order Submit Handler
@@ -161,14 +162,8 @@ export const CheckoutPage: React.FC = () => {
       if (!currentUser && checkoutMode === 'create_account') {
         try {
           await register({
-            name: fullName.trim(),
-            email: email.trim(),
             phone: phone.trim(),
-            password: password,
-            province: province.trim(),
-            district: district.trim(),
-            sector: sector.trim(),
-            address: `${address.trim()}${apartment ? ` (${apartment.trim()})` : ''}`
+            password: password
           });
         } catch (err) {
           console.warn('Account registration skipped or already exists:', err);
@@ -288,380 +283,435 @@ export const CheckoutPage: React.FC = () => {
             {/* ========================================================================= */}
             {/* LEFT COLUMN (7 COLS): CUSTOMER INFO, ADDRESS, PAYMENT SELECTION */}
             {/* ========================================================================= */}
-            <div className="lg:col-span-7 space-y-8">
+            <div className="lg:col-span-7 space-y-6">
               {/* 1. CUSTOMER ACCOUNT / GUEST SELECTION */}
-              <div className="bg-[#faf9f6] border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className={`bg-[#faf9f6] border rounded-2xl p-6 sm:p-8 space-y-6 transition-all ${checkoutStep === 1 ? 'border-black shadow-md' : 'border-neutral-200'}`}>
                 <div className="flex items-center justify-between border-b border-neutral-200/80 pb-4">
-                  <h2 className="text-sm font-bold tracking-widest uppercase text-neutral-950">
-                    Customer Information
-                  </h2>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                    <span className="text-[11px] text-emerald-800 font-semibold">256-Bit Encrypted</span>
-                  </div>
-                </div>
-
-                {/* GUEST VS PERMANENT ACCOUNT TOGGLE (IF NOT LOGGED IN) */}
-                {!currentUser && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-1.5 bg-neutral-200/70 rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setCheckoutMode('guest')}
-                      className={`py-2.5 px-4 rounded-lg text-xs font-bold transition-all text-center ${
-                        checkoutMode === 'guest'
-                          ? 'bg-white text-black shadow-sm'
-                          : 'text-neutral-600 hover:text-black'
-                      }`}
-                    >
-                      Instant Guest Checkout
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setCheckoutMode('create_account')}
-                      className={`py-2.5 px-4 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                        checkoutMode === 'create_account'
-                          ? 'bg-white text-black shadow-sm'
-                          : 'text-neutral-600 hover:text-black'
-                      }`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Create Account (Save Progress)</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Permanent Customer Account Perks Notice */}
-                {checkoutMode === 'create_account' && !currentUser && (
-                  <div className="p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs text-amber-950 flex items-start gap-2.5">
-                    <Sparkles className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-bold">Save Order History & Wishlist</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">
-                        Your password will create a permanent account to track live driver delivery, access saved Kigali addresses, and sync your wardrobe wishlist.
-                      </p>
+                  <div className="flex items-center gap-3">
+                    <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold ${checkoutStep === 1 ? 'bg-black text-white' : 'bg-neutral-200 text-neutral-500'}`}>
+                      {checkoutStep > 1 ? <Check className="w-3.5 h-3.5" /> : '1'}
                     </div>
+                    <h2 className={`text-sm font-bold tracking-widest uppercase ${checkoutStep === 1 ? 'text-black' : 'text-neutral-500'}`}>
+                      Customer Information
+                    </h2>
                   </div>
-                )}
-
-                {/* Full Name */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Jane Smith"
-                    required
-                    className={`w-full px-4 py-3 bg-white border ${
-                      formErrors.fullName ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
-                    } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black transition-colors`}
-                  />
-                  {formErrors.fullName && (
-                    <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.fullName}</p>
+                  {checkoutStep > 1 && (
+                    <button type="button" onClick={() => setCheckoutStep(1)} className="text-xs font-bold uppercase tracking-wider text-neutral-500 hover:text-black underline underline-offset-4">
+                      Edit
+                    </button>
                   )}
                 </div>
 
-                {/* Email Address */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="jane.smith@example.com"
-                    required
-                    className={`w-full px-4 py-3 bg-white border ${
-                      formErrors.email ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
-                    } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black transition-colors font-mono`}
-                  />
-                  {formErrors.email && (
-                    <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.email}</p>
-                  )}
-                </div>
+                {checkoutStep === 1 ? (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                    {/* GUEST VS PERMANENT ACCOUNT TOGGLE (IF NOT LOGGED IN) */}
+                    {!currentUser && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-1.5 bg-neutral-200/70 rounded-xl">
+                        <button
+                          type="button"
+                          onClick={() => setCheckoutMode('guest')}
+                          className={`py-2.5 px-4 rounded-lg text-xs font-bold transition-all text-center ${
+                            checkoutMode === 'guest'
+                              ? 'bg-white text-black shadow-sm'
+                              : 'text-neutral-600 hover:text-black'
+                          }`}
+                        >
+                          Instant Guest Checkout
+                        </button>
 
-                {/* Phone Number (Crucial for Rwanda MTN / Airtel MoMo & Courier) */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
-                      <Smartphone className="w-3.5 h-3.5 text-amber-700" />
-                      <span>Phone Number (MTN / Airtel / Driver Contact) *</span>
-                    </label>
-                    <span className="text-[10px] text-neutral-500 font-mono">Rwanda format (+250)</span>
-                  </div>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+250 788 123 456"
-                    required
-                    className={`w-full px-4 py-3 bg-white border ${
-                      formErrors.phone ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
-                    } rounded-xl text-xs text-neutral-900 font-mono focus:outline-none focus:border-black transition-colors`}
-                  />
-                  {formErrors.phone && (
-                    <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.phone}</p>
-                  )}
-                  <p className="text-[11px] text-neutral-500 mt-1">
-                    Used for MTN MoMo payment prompts and direct dispatch calls by our delivery rider.
-                  </p>
-                </div>
+                        <button
+                          type="button"
+                          onClick={() => setCheckoutMode('create_account')}
+                          className={`py-2.5 px-4 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                            checkoutMode === 'create_account'
+                              ? 'bg-white text-black shadow-sm'
+                              : 'text-neutral-600 hover:text-black'
+                          }`}
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                          <span>Create Account</span>
+                        </button>
+                      </div>
+                    )}
 
-                {/* Password field if creating permanent account */}
-                {!currentUser && checkoutMode === 'create_account' && (
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                      Create Password *
-                    </label>
-                    <div className="relative">
+                    {/* Permanent Customer Account Perks Notice */}
+                    {checkoutMode === 'create_account' && !currentUser && (
+                      <div className="p-3.5 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs text-amber-950 flex items-start gap-2.5">
+                        <Sparkles className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-bold">Save Order History & Wishlist</p>
+                          <p className="text-[11px] text-amber-800 mt-0.5">
+                            Your password will create a permanent account to track live driver delivery and sync your wishlist.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Full Name */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                        Full Name *
+                      </label>
                       <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className={`w-full pl-4 pr-11 py-3 bg-white border ${
-                          formErrors.password ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="e.g. Jane Smith"
+                        required
+                        className={`w-full px-4 py-3 bg-white border ${
+                          formErrors.fullName ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
                         } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black transition-colors`}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-black"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                      {formErrors.fullName && (
+                        <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.fullName}</p>
+                      )}
                     </div>
-                    {formErrors.password && (
-                      <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.password}</p>
+
+                    {/* Email Address */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="jane.smith@example.com"
+                        required
+                        className={`w-full px-4 py-3 bg-white border ${
+                          formErrors.email ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
+                        } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black transition-colors font-mono`}
+                      />
+                      {formErrors.email && (
+                        <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.email}</p>
+                      )}
+                    </div>
+
+                    {/* Phone Number */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="text-xs font-bold uppercase tracking-wider text-neutral-800 flex items-center gap-1.5">
+                          <Smartphone className="w-3.5 h-3.5 text-amber-700" />
+                          <span>Phone Number *</span>
+                        </label>
+                        <span className="text-[10px] text-neutral-500 font-mono">Rwanda format (+250)</span>
+                      </div>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+250 788 123 456"
+                        required
+                        className={`w-full px-4 py-3 bg-white border ${
+                          formErrors.phone ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
+                        } rounded-xl text-xs text-neutral-900 font-mono focus:outline-none focus:border-black transition-colors`}
+                      />
+                      {formErrors.phone && (
+                        <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.phone}</p>
+                      )}
+                    </div>
+
+                    {/* Password field if creating permanent account */}
+                    {!currentUser && checkoutMode === 'create_account' && (
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          Create Password *
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="••••••••"
+                            className={`w-full pl-4 pr-11 py-3 bg-white border ${
+                              formErrors.password ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
+                            } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black transition-colors`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-black"
+                          >
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                        {formErrors.password && (
+                          <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.password}</p>
+                        )}
+                      </div>
                     )}
+                    
+                    <button
+                      type="button"
+                      onClick={handleNextStep1}
+                      className="w-full sm:w-auto px-8 py-4 bg-black text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-neutral-800 transition-colors mt-4"
+                    >
+                      Continue to Shipping
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-xs text-neutral-600 space-y-1">
+                    <p className="font-medium text-neutral-900">{fullName}</p>
+                    <p>{email}</p>
+                    <p className="font-mono">{phone}</p>
                   </div>
                 )}
               </div>
 
               {/* 2. SHIPPING ADDRESS (KIGALI / RWANDA DESTINATION) */}
-              <div className="bg-[#faf9f6] border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className={`bg-[#faf9f6] border rounded-2xl p-6 sm:p-8 space-y-6 transition-all ${checkoutStep === 2 ? 'border-black shadow-md' : 'border-neutral-200'} ${checkoutStep < 2 ? 'opacity-50 pointer-events-none' : ''}`}>
                 <div className="flex items-center justify-between border-b border-neutral-200/80 pb-4">
-                  <h2 className="text-sm font-bold tracking-widest uppercase text-neutral-950">
-                    Shipping Address
-                  </h2>
-                  <span className="text-[11px] text-neutral-500 font-semibold">Kigali Express Courier</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Province / City */}
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                      City / Province *
-                    </label>
-                    <input
-                      type="text"
-                      value={province}
-                      onChange={(e) => setProvince(e.target.value)}
-                      placeholder="Kigali City"
-                      required
-                      className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                    />
+                  <div className="flex items-center gap-3">
+                    <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold ${checkoutStep === 2 ? 'bg-black text-white' : 'bg-neutral-200 text-neutral-500'}`}>
+                      {checkoutStep > 2 ? <Check className="w-3.5 h-3.5" /> : '2'}
+                    </div>
+                    <h2 className={`text-sm font-bold tracking-widest uppercase ${checkoutStep === 2 ? 'text-black' : 'text-neutral-500'}`}>
+                      Shipping Address
+                    </h2>
                   </div>
-
-                  {/* District */}
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                      District *
-                    </label>
-                    <select
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                    >
-                      <option value="Gasabo">Gasabo</option>
-                      <option value="Kicukiro">Kicukiro</option>
-                      <option value="Nyarugenge">Nyarugenge</option>
-                      <option value="Other / Upcountry">Other / Upcountry Rwanda</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Sector */}
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                      Sector / Neighborhood
-                    </label>
-                    <input
-                      type="text"
-                      value={sector}
-                      onChange={(e) => setSector(e.target.value)}
-                      placeholder="e.g. Kimihurura, Kiyovu, Kacyiru"
-                      className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                    />
-                  </div>
-
-                  {/* Apartment / Suite */}
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                      Apartment, suite, etc. (optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={apartment}
-                      onChange={(e) => setApartment(e.target.value)}
-                      placeholder="Villa 14, Floor 2"
-                      className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                    />
-                  </div>
-                </div>
-
-                {/* Street Address */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                    Street Address & Landmarks *
-                  </label>
-                  <input
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="e.g. KG 674 St, Near Kigali Heights"
-                    required
-                    className={`w-full px-4 py-3 bg-white border ${
-                      formErrors.address ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
-                    } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black`}
-                  />
-                  {formErrors.address && (
-                    <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.address}</p>
+                  {checkoutStep > 2 && (
+                    <button type="button" onClick={() => setCheckoutStep(2)} className="text-xs font-bold uppercase tracking-wider text-neutral-500 hover:text-black underline underline-offset-4">
+                      Edit
+                    </button>
                   )}
                 </div>
 
-                {/* Delivery Instructions */}
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                    Delivery Instructions / Courier Note
-                  </label>
-                  <input
-                    type="text"
-                    value={instructions}
-                    onChange={(e) => setInstructions(e.target.value)}
-                    placeholder="e.g. Call when outside the black gate"
-                    className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                  />
-                </div>
+                {checkoutStep === 2 ? (
+                  <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Province / City */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          City / Province *
+                        </label>
+                        <input
+                          type="text"
+                          value={province}
+                          onChange={(e) => setProvince(e.target.value)}
+                          placeholder="Kigali City"
+                          required
+                          className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
+                        />
+                      </div>
+
+                      {/* District */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          District *
+                        </label>
+                        <select
+                          value={district}
+                          onChange={(e) => setDistrict(e.target.value)}
+                          className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
+                        >
+                          <option value="Gasabo">Gasabo</option>
+                          <option value="Kicukiro">Kicukiro</option>
+                          <option value="Nyarugenge">Nyarugenge</option>
+                          <option value="Other / Upcountry">Other / Upcountry Rwanda</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Sector */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          Sector / Neighborhood
+                        </label>
+                        <input
+                          type="text"
+                          value={sector}
+                          onChange={(e) => setSector(e.target.value)}
+                          placeholder="e.g. Kimihurura, Kiyovu, Kacyiru"
+                          className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
+                        />
+                      </div>
+
+                      {/* Apartment / Suite */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          Apartment, suite, etc. (optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={apartment}
+                          onChange={(e) => setApartment(e.target.value)}
+                          placeholder="Villa 14, Floor 2"
+                          className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Street Address */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                        Street Address & Landmarks *
+                      </label>
+                      <input
+                        type="text"
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="e.g. KG 674 St, Near Kigali Heights"
+                        required
+                        className={`w-full px-4 py-3 bg-white border ${
+                          formErrors.address ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
+                        } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black`}
+                      />
+                      {formErrors.address && (
+                        <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.address}</p>
+                      )}
+                    </div>
+
+                    {/* Delivery Instructions */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                        Delivery Instructions / Courier Note
+                      </label>
+                      <input
+                        type="text"
+                        value={instructions}
+                        onChange={(e) => setInstructions(e.target.value)}
+                        placeholder="e.g. Call when outside the black gate"
+                        className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
+                      />
+                    </div>
+                    
+                    <button
+                      type="button"
+                      onClick={handleNextStep2}
+                      className="w-full sm:w-auto px-8 py-4 bg-black text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-neutral-800 transition-colors mt-4"
+                    >
+                      Continue to Payment
+                    </button>
+                  </div>
+                ) : checkoutStep > 2 ? (
+                  <div className="text-xs text-neutral-600 space-y-1">
+                    <p className="font-medium text-neutral-900">{address}{apartment ? ` (${apartment})` : ''}</p>
+                    <p>{sector}, {district}</p>
+                    <p>{province}</p>
+                  </div>
+                ) : null}
               </div>
 
               {/* 3. PAYMENT METHOD SELECTION */}
-              <div className="bg-[#faf9f6] border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className={`bg-[#faf9f6] border rounded-2xl p-6 sm:p-8 space-y-6 transition-all ${checkoutStep === 3 ? 'border-black shadow-md' : 'border-neutral-200'} ${checkoutStep < 3 ? 'opacity-50 pointer-events-none' : ''}`}>
                 <div className="flex items-center justify-between border-b border-neutral-200/80 pb-4">
-                  <h2 className="text-sm font-bold tracking-widest uppercase text-neutral-950">
-                    Payment Method
-                  </h2>
+                  <div className="flex items-center gap-3">
+                    <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold ${checkoutStep === 3 ? 'bg-black text-white' : 'bg-neutral-200 text-neutral-500'}`}>
+                      3
+                    </div>
+                    <h2 className={`text-sm font-bold tracking-widest uppercase ${checkoutStep === 3 ? 'text-black' : 'text-neutral-500'}`}>
+                      Payment Method
+                    </h2>
+                  </div>
                   <span className="text-[11px] text-neutral-500 font-semibold">Rwandan & International</span>
                 </div>
 
-                <div className="space-y-3">
-                  {/* MTN Mobile Money */}
-                  <label
-                    onClick={() => setPaymentMethod('momo')}
-                    className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                      paymentMethod === 'momo'
-                        ? 'bg-amber-50/70 border-amber-400 ring-1 ring-amber-400'
-                        : 'bg-white border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="payment"
-                        checked={paymentMethod === 'momo'}
-                        onChange={() => setPaymentMethod('momo')}
-                        className="text-amber-500 focus:ring-amber-500"
-                      />
-                      <div>
-                        <p className="font-bold text-xs text-neutral-900">MTN Mobile Money (*182#)</p>
-                        <p className="text-[11px] text-neutral-500">Instant MoMo push prompt / merchant transfer</p>
+                {checkoutStep === 3 && (
+                  <div className="space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                    {/* MTN Mobile Money */}
+                    <label
+                      onClick={() => setPaymentMethod('momo')}
+                      className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
+                        paymentMethod === 'momo'
+                          ? 'bg-amber-50/70 border-amber-400 ring-1 ring-amber-400'
+                          : 'bg-white border-neutral-200 hover:border-neutral-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === 'momo'}
+                          onChange={() => setPaymentMethod('momo')}
+                          className="text-amber-500 focus:ring-amber-500"
+                        />
+                        <div>
+                          <p className="font-bold text-xs text-neutral-900">MTN Mobile Money (*182#)</p>
+                          <p className="text-[11px] text-neutral-500">Instant MoMo push prompt / merchant transfer</p>
+                        </div>
                       </div>
-                    </div>
-                    <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold text-[10px] rounded">
-                      Popular in Rwanda
-                    </span>
-                  </label>
+                      <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold text-[10px] rounded">
+                        Popular in Rwanda
+                      </span>
+                    </label>
 
-                  {/* Airtel Money */}
-                  <label
-                    onClick={() => setPaymentMethod('airtel')}
-                    className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                      paymentMethod === 'airtel'
-                        ? 'bg-red-50/70 border-red-400 ring-1 ring-red-400'
-                        : 'bg-white border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="payment"
-                        checked={paymentMethod === 'airtel'}
-                        onChange={() => setPaymentMethod('airtel')}
-                        className="text-red-500 focus:ring-red-500"
-                      />
-                      <div>
-                        <p className="font-bold text-xs text-neutral-900">Airtel Money</p>
-                        <p className="text-[11px] text-neutral-500">Pay directly with your Airtel Money wallet</p>
+                    {/* Airtel Money */}
+                    <label
+                      onClick={() => setPaymentMethod('airtel')}
+                      className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
+                        paymentMethod === 'airtel'
+                          ? 'bg-red-50/70 border-red-400 ring-1 ring-red-400'
+                          : 'bg-white border-neutral-200 hover:border-neutral-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === 'airtel'}
+                          onChange={() => setPaymentMethod('airtel')}
+                          className="text-red-500 focus:ring-red-500"
+                        />
+                        <div>
+                          <p className="font-bold text-xs text-neutral-900">Airtel Money</p>
+                          <p className="text-[11px] text-neutral-500">Pay directly with your Airtel Money wallet</p>
+                        </div>
                       </div>
-                    </div>
-                  </label>
+                    </label>
 
-                  {/* Credit Card / Bank Transfer */}
-                  <label
-                    onClick={() => setPaymentMethod('card')}
-                    className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                      paymentMethod === 'card'
-                        ? 'bg-neutral-100 border-black ring-1 ring-black'
-                        : 'bg-white border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="payment"
-                        checked={paymentMethod === 'card'}
-                        onChange={() => setPaymentMethod('card')}
-                        className="text-black focus:ring-black"
-                      />
-                      <div>
-                        <p className="font-bold text-xs text-neutral-900">Card / Direct Bank Transfer</p>
-                        <p className="text-[11px] text-neutral-500">Visa, Mastercard, BK, I&M, Equity Bank</p>
+                    {/* Credit Card / Bank Transfer */}
+                    <label
+                      onClick={() => setPaymentMethod('card')}
+                      className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
+                        paymentMethod === 'card'
+                          ? 'bg-neutral-100 border-black ring-1 ring-black'
+                          : 'bg-white border-neutral-200 hover:border-neutral-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === 'card'}
+                          onChange={() => setPaymentMethod('card')}
+                          className="text-black focus:ring-black"
+                        />
+                        <div>
+                          <p className="font-bold text-xs text-neutral-900">Card / Direct Bank Transfer</p>
+                          <p className="text-[11px] text-neutral-500">Visa, Mastercard, BK, I&M, Equity Bank</p>
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-neutral-400">
-                      <CreditCard className="w-4 h-4" />
-                    </div>
-                  </label>
+                      <div className="flex items-center gap-1 text-neutral-400">
+                        <CreditCard className="w-4 h-4" />
+                      </div>
+                    </label>
 
-                  {/* Cash on Delivery */}
-                  <label
-                    onClick={() => setPaymentMethod('cod')}
-                    className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                      paymentMethod === 'cod'
-                        ? 'bg-neutral-100 border-black ring-1 ring-black'
-                        : 'bg-white border-neutral-200 hover:border-neutral-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="radio"
-                        name="payment"
-                        checked={paymentMethod === 'cod'}
-                        onChange={() => setPaymentMethod('cod')}
-                        className="text-black focus:ring-black"
-                      />
-                      <div>
-                        <p className="font-bold text-xs text-neutral-900">Cash on Delivery (Kigali City)</p>
-                        <p className="text-[11px] text-neutral-500">Pay our rider in cash upon receiving garments</p>
+                    {/* Cash on Delivery */}
+                    <label
+                      onClick={() => setPaymentMethod('cod')}
+                      className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
+                        paymentMethod === 'cod'
+                          ? 'bg-neutral-100 border-black ring-1 ring-black'
+                          : 'bg-white border-neutral-200 hover:border-neutral-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === 'cod'}
+                          onChange={() => setPaymentMethod('cod')}
+                          className="text-black focus:ring-black"
+                        />
+                        <div>
+                          <p className="font-bold text-xs text-neutral-900">Cash on Delivery (Kigali City)</p>
+                          <p className="text-[11px] text-neutral-500">Pay our rider in cash upon receiving garments</p>
+                        </div>
                       </div>
-                    </div>
-                  </label>
-                </div>
+                    </label>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -732,7 +782,14 @@ export const CheckoutPage: React.FC = () => {
 
                 {/* PLACE ORDER BUTTON */}
                 <button
-                  type="submit"
+                  type={checkoutStep === 3 ? "submit" : "button"}
+                  onClick={(e) => {
+                    if (checkoutStep !== 3) {
+                      e.preventDefault();
+                      if (checkoutStep === 1) handleNextStep1();
+                      else if (checkoutStep === 2) handleNextStep2();
+                    }
+                  }}
                   disabled={isSubmitting}
                   className="w-full py-4 bg-black hover:bg-neutral-900 text-white font-bold text-xs uppercase tracking-[0.2em] rounded-xl transition-all shadow-lg hover:shadow-black/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                 >
@@ -740,7 +797,7 @@ export const CheckoutPage: React.FC = () => {
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                   ) : (
                     <>
-                      <span>PLACE ORDER</span>
+                      <span>{checkoutStep === 3 ? 'PLACE ORDER' : 'CONTINUE'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}

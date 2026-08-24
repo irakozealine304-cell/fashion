@@ -38,13 +38,17 @@ export const Header: React.FC = () => {
   const [searchBarOpen, setSearchBarOpen] = useState(false);
   const [tempSearch, setTempSearch] = useState('');
 
-  // Exact 5 Navigation Categories requested by User
+  // Exact Navigation Categories matching the mockup
   const navItems = [
     { label: 'NEW IN', category: 'New In' },
-    { label: 'SUMMER', category: 'Summer' },
-    { label: 'OCCASION', category: 'Occasion' },
+    { label: 'WEDDING', category: 'Wedding' },
     { label: 'PARTY', category: 'Party' },
-    { label: 'DRESSES', category: 'Dresses' }
+    { label: 'CASUAL', category: 'Casual' },
+    { label: 'OCCASION', category: 'Occasion' },
+    { label: 'SUMMER', category: 'Summer' },
+    { label: 'BEACH', category: 'Beach' },
+    { label: 'COLLECTIONS', category: 'Collections' },
+    { label: 'SALE', category: 'Sale', isSale: true }
   ];
 
   const handleNavClick = (category: string) => {
@@ -67,62 +71,16 @@ export const Header: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200">
       {/* 1. TOP ANNOUNCEMENT BAR */}
-      <div className="bg-black text-white text-xs tracking-wider py-2 px-4">
+      <div className="bg-[#111111] text-[#d8611b] text-[10px] tracking-widest py-2.5 px-4">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="font-medium uppercase text-[11px] tracking-widest">
-              {storeSettings.announcementText}
-            </span>
+          <div className="flex items-center gap-2 font-bold uppercase mx-auto sm:mx-0 sm:absolute sm:left-1/2 sm:-translate-x-1/2">
+            NEW COLLECTION NOW AVAILABLE - FREE DELIVERY ON ORDERS OVER 50,000 RWF
           </div>
 
-          <div className="flex items-center gap-4 text-[11px] font-medium text-neutral-300">
-            {/* Phone support */}
-            <a
-              href={`tel:${storeSettings.phonePrimary.replace(/[^0-9+]/g, '')}`}
-              className="hidden md:flex items-center gap-1 hover:text-white transition-colors"
-            >
-              <Phone className="w-3 h-3" />
-              <span>{storeSettings.phonePrimary}</span>
-            </a>
-
-            {/* Currency selector (USD / RWF) */}
-            <div className="flex items-center gap-1 border-l border-neutral-700 pl-3">
-              <Globe className="w-3 h-3 text-neutral-400" />
-              <button
-                onClick={() => setCurrency(currency === 'USD' ? 'RWF' : 'USD')}
-                className="hover:text-white underline uppercase transition-colors font-bold"
-                title="Toggle Currency (USD / RWF)"
-              >
-                {currency} ({currency === 'USD' ? '$' : 'RWF'})
-              </button>
-            </div>
-
-            {/* Admin toggle button */}
-            <button
-              onClick={() => {
-                const nextMode = !isAdminMode;
-                setIsAdminMode(nextMode);
-                setActiveView(nextMode ? 'admin' : 'home');
-              }}
-              className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full transition-all text-xs font-semibold ${
-                isAdminMode
-                  ? 'bg-amber-400 text-black hover:bg-amber-300'
-                  : 'bg-neutral-800 text-neutral-200 hover:bg-neutral-700 hover:text-white'
-              }`}
-            >
-              {isAdminMode ? (
-                <>
-                  <Store className="w-3 h-3" />
-                  <span>Exit Admin</span>
-                </>
-              ) : (
-                <>
-                  <ShieldCheck className="w-3 h-3 text-amber-400" />
-                  <span>Admin Suite</span>
-                </>
-              )}
-            </button>
+          <div className="hidden sm:flex items-center gap-4 text-white font-medium ml-auto">
+            <button onClick={() => setActiveView('account')} className="hover:text-[#d8611b] transition-colors">Track Order</button>
+            <button className="hover:text-[#d8611b] transition-colors">Help & FAQs</button>
+            <button className="hover:text-[#d8611b] transition-colors">Contact Us</button>
           </div>
         </div>
       </div>
@@ -149,58 +107,77 @@ export const Header: React.FC = () => {
                 setActiveView('home');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="text-left group"
+              className="text-left group flex items-center -ml-2"
             >
-              <h1 className="font-brand text-2xl sm:text-3xl font-bold tracking-[0.25em] text-neutral-950 uppercase group-hover:opacity-80 transition-opacity">
-                {storeSettings.storeName}
-              </h1>
-              <span className="hidden sm:block text-[9px] tracking-[0.35em] text-neutral-500 uppercase -mt-1 font-sans font-semibold">
-                Luxury & Ready-to-Wear
-              </span>
+              <img src="/sani.JPG" alt="Sani Fashion Boutique" className="h-20 lg:h-[90px] w-auto object-contain mix-blend-multiply" />
             </button>
           </div>
 
-          {/* DESKTOP NAV LINKS: NEW IN, SUMMER, OCCASION, PARTY, DRESSES */}
-          <nav className="hidden lg:flex items-center space-x-9 xl:space-x-12">
+          {/* DESKTOP NAV LINKS */}
+          <nav className="hidden lg:flex items-center space-x-6 xl:space-x-8">
             {navItems.map((item) => (
               <button
                 key={item.label}
                 onClick={() => handleNavClick(item.category)}
-                className="text-xs font-bold tracking-[0.18em] transition-all py-1.5 border-b-2 border-transparent text-neutral-800 hover:text-black hover:border-black uppercase relative group"
+                className={`text-[10px] font-bold tracking-[0.1em] transition-all py-1.5 border-b-2 border-transparent hover:border-black uppercase relative group ${item.isSale ? 'text-red-500 hover:text-red-600 hover:border-red-500' : 'text-neutral-800 hover:text-black'}`}
               >
                 <span>{item.label}</span>
-                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-black transition-all duration-300 group-hover:w-full"></span>
+                <span className={`absolute bottom-0 left-0 w-0 h-0.5 transition-all duration-300 group-hover:w-full ${item.isSale ? 'bg-red-500' : 'bg-black'}`}></span>
               </button>
             ))}
           </nav>
 
-          {/* RIGHT ACTION ICONS */}
-          <div className="flex items-center space-x-4 sm:space-x-6 text-neutral-800">
-            {/* Search Trigger */}
+          {/* RIGHT ACTIONS: SEARCH BAR, WISHLIST, ACCOUNT, BAG */}
+          <div className="flex items-center space-x-4 lg:space-x-6 text-neutral-800">
+            
+            {/* INLINE SEARCH BAR */}
+            <div className="hidden md:flex relative items-center">
+              <Search className="absolute left-3 w-4 h-4 text-neutral-400" />
+              <input
+                type="text"
+                placeholder="Search dresses..."
+                className="w-48 lg:w-64 pl-9 pr-4 py-1.5 bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-md text-xs focus:outline-none focus:border-neutral-400 focus:bg-white transition-all"
+                value={tempSearch}
+                onChange={(e) => setTempSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSearchSubmit(e);
+                }}
+              />
+            </div>
+
+            {/* Mobile Search Toggle */}
             <button
               onClick={() => setSearchBarOpen(!searchBarOpen)}
-              className="p-1.5 hover:text-black transition-colors rounded-full hover:bg-neutral-100"
-              aria-label="Search Catalog"
+              className="md:hidden p-1.5 hover:text-black transition-colors"
+              aria-label="Search"
             >
-              <Search className="w-5 h-5 stroke-[1.75]" />
+              <Search className="w-5 h-5 stroke-[1.5]" />
             </button>
 
-            {/* Account / Profile Dropdown */}
+            {/* WISHLIST */}
+            <button
+              onClick={() => setActiveView('wishlist')}
+              className="flex items-center gap-1.5 hover:text-[#d8611b] transition-colors group relative"
+            >
+              <div className="relative">
+                <Heart className="w-5 h-5 stroke-[1.5]" />
+                {wishlistIds.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#d8611b] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                    {wishlistIds.length}
+                  </span>
+                )}
+              </div>
+              <span className="hidden lg:block text-xs font-bold uppercase tracking-wider group-hover:text-black">WISHLIST</span>
+            </button>
+
+            {/* ACCOUNT */}
             <div className="relative">
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="p-1.5 hover:text-black transition-colors rounded-full hover:bg-neutral-100 flex items-center gap-1"
-                aria-label="User Account"
+                className="flex items-center gap-1.5 hover:text-[#d8611b] transition-colors group"
               >
-                {currentUser?.avatar ? (
-                  <img
-                    src={currentUser.avatar}
-                    alt={currentUser.name}
-                    className="w-6 h-6 rounded-full object-cover border border-neutral-300"
-                  />
-                ) : (
-                  <User className="w-5 h-5 stroke-[1.75]" />
-                )}
+                <User className="w-5 h-5 stroke-[1.5]" />
+                <span className="hidden lg:block text-xs font-bold uppercase tracking-wider group-hover:text-black">ACCOUNT</span>
               </button>
 
               {userDropdownOpen && (
@@ -282,7 +259,7 @@ export const Header: React.FC = () => {
                         className="w-full py-2.5 bg-black text-white text-xs uppercase tracking-wider font-semibold rounded-xl hover:bg-neutral-800 transition-colors flex items-center justify-center gap-1.5"
                       >
                         <LogIn className="w-4 h-4" />
-                        <span>Sign In / Register</span>
+                        <span>Login / Register</span>
                       </button>
                     </div>
                   )}
@@ -290,32 +267,21 @@ export const Header: React.FC = () => {
               )}
             </div>
 
-            {/* Wishlist Icon with Counter */}
-            <button
-              onClick={() => setActiveView('wishlist')}
-              className="p-1.5 hover:text-black transition-colors rounded-full hover:bg-neutral-100 relative"
-              aria-label="View Wishlist"
-            >
-              <Heart className="w-5 h-5 stroke-[1.75]" />
-              {wishlistIds.length > 0 && (
-                <span className="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                  {wishlistIds.length}
-                </span>
-              )}
-            </button>
-
             {/* Shopping Bag with Counter */}
             <button
               onClick={() => setActiveView('cart')}
-              className="p-1.5 hover:text-black transition-colors rounded-full hover:bg-neutral-100 relative flex items-center gap-1.5"
+              className="flex items-center gap-1.5 hover:text-[#d8611b] transition-colors group relative"
               aria-label="View Shopping Bag"
             >
-              <ShoppingBag className="w-5 h-5 stroke-[1.75]" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
+              <div className="relative">
+                <ShoppingBag className="w-5 h-5 stroke-[1.5]" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#d8611b] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </div>
+              <span className="hidden lg:block text-xs font-bold uppercase tracking-wider group-hover:text-black">BAG {cartCount > 0 && `(${cartCount})`}</span>
             </button>
           </div>
         </div>

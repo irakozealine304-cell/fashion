@@ -58,6 +58,25 @@ export const createOrder = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Order must contain at least one item' });
     }
 
+    // Check stock & decrement or remove/exhaust stock
+    for (const item of items) {
+      const product = await prisma.product.findUnique({ where: { id: item.productId } });
+      if (product) {
+        if (product.stock < item.quantity) {
+          return res.status(400).json({
+            error: `Product "${product.name}" is out of stock or has insufficient quantity (Available: ${product.stock}, Requested: ${item.quantity}).`
+          });
+        }
+        const newStock = Math.max(0, product.stock - item.quantity);
+        await prisma.product.update({
+          where: { id: product.id },
+          data: {
+            stock: newStock
+          }
+        });
+      }
+    }
+
     const settings = await prisma.settings.get();
     const calculatedSubtotal = Number(subtotal) || items.reduce((acc: number, it: any) => acc + it.price * it.quantity, 0);
     const calculatedFee = Number(shippingFee) || (calculatedSubtotal >= settings.freeShippingThresholdUSD ? 0 : settings.standardShippingFeeUSD);
@@ -307,7 +326,7 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
       status,
       timestamp: now,
       note: note || `Status updated to ${status}`,
-      actor: actor || 'Atelier Staff'
+      actor: actor || 'Seller Staff'
     });
     updateData.timeline = timeline;
 

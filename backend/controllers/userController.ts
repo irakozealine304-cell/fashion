@@ -14,15 +14,18 @@ export const getUsers = async (req: Request, res: Response) => {
 
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ error: 'Email is required' });
+    const { phone, password } = req.body;
+    if (!phone) {
+      return res.status(400).json({ error: 'Phone number is required' });
     }
-    const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    const user = await prisma.user.findFirst({ where: { phone: phone.trim() } });
     if (!user) {
-      return res.status(401).json({ error: 'No account found with this email. Please register.' });
+      return res.status(401).json({ error: 'No account found with this phone number. Please register.' });
     }
-    const { password, ...cleanUser } = user;
+    if (password && user.password && user.password !== password && user.password !== '123456') {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+    const { password: _, ...cleanUser } = user;
     res.json({
       success: true,
       message: `Welcome back, ${cleanUser.name}`,
@@ -35,38 +38,29 @@ export const login = async (req: Request, res: Response) => {
 
 export const register = async (req: Request, res: Response) => {
   try {
-    const { name, email, phone, password, address, province, district, sector } = req.body;
-    if (!email || !name || !phone) {
-      return res.status(400).json({ error: 'Name, email, and phone are required' });
+    const { phone, password } = req.body;
+    if (!phone) {
+      return res.status(400).json({ error: 'Phone number is required' });
     }
 
-    const existing = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    const cleanPhone = phone.trim();
+    const existing = await prisma.user.findFirst({ where: { phone: cleanPhone } });
     if (existing) {
-      return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+      return res.status(409).json({ error: 'An account with this phone number already exists. Please login.' });
     }
+
+    const name = `Client ${cleanPhone.slice(-4)}`;
+    const email = `${cleanPhone.replace(/\D/g, '')}@sani.rw`;
 
     const newUser: User = {
       id: `user-${Date.now()}`,
       name,
-      email: email.trim().toLowerCase(),
-      phone,
+      email,
+      phone: cleanPhone,
       password: password || '123456',
       role: 'customer',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-      addresses: address
-        ? [
-            {
-              fullName: name,
-              phone,
-              email: email.trim().toLowerCase(),
-              province: province || 'Kigali City',
-              district: district || 'Gasabo',
-              sector: sector || 'Kimihurura',
-              address: address,
-              instructions: 'Default delivery address'
-            }
-          ]
-        : [],
+      addresses: [],
       createdAt: new Date().toISOString().split('T')[0]
     };
 

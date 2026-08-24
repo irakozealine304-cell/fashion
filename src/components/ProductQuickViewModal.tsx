@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Star, Heart, Check, ShieldCheck, Truck } from 'lucide-react';
+import { X, Star, Heart, Check, ShieldCheck, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const ProductQuickViewModal: React.FC = () => {
@@ -54,12 +54,40 @@ export const ProductQuickViewModal: React.FC = () => {
 
         {/* LEFT IMAGE GALLERY */}
         <div className="p-6 bg-neutral-50 flex flex-col items-center justify-center">
-          <div className="relative aspect-[3/4] w-full max-w-sm rounded-xl overflow-hidden shadow-md bg-white">
+          <div className="relative aspect-[3/4] w-full max-w-sm rounded-xl overflow-hidden shadow-md bg-white group">
             <img
+              key={selectedImage}
               src={selectedImage}
               alt={quickViewProduct.name}
-              className="w-full h-full object-cover object-top transition-all duration-300"
+              className="w-full h-full object-cover object-top transition-all duration-500 ease-in-out animate-in fade-in zoom-in-95"
             />
+
+            {quickViewProduct.images.length > 1 && (
+              <>
+                <button
+                  onClick={() => {
+                    const idx = quickViewProduct.images.indexOf(selectedImage);
+                    const prev = (idx - 1 + quickViewProduct.images.length) % quickViewProduct.images.length;
+                    setSelectedImage(quickViewProduct.images[prev]);
+                  }}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100"
+                  aria-label="Previous image"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    const idx = quickViewProduct.images.indexOf(selectedImage);
+                    const next = (idx + 1) % quickViewProduct.images.length;
+                    setSelectedImage(quickViewProduct.images[next]);
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100"
+                  aria-label="Next image"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </>
+            )}
           </div>
 
           {/* Thumbnails */}
@@ -126,7 +154,7 @@ export const ProductQuickViewModal: React.FC = () => {
                 <label className="text-xs font-bold text-neutral-900 tracking-wider uppercase">
                   Select Size
                 </label>
-                <span className="text-[11px] text-neutral-500">True to Atelier Size</span>
+                <span className="text-[11px] text-neutral-500">True to Seller Size</span>
               </div>
               <div className="grid grid-cols-5 gap-2">
                 {quickViewProduct.sizes.map((s, idx) => (

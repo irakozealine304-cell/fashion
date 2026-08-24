@@ -19,16 +19,16 @@ export const INITIAL_STORE_SETTINGS: StoreSettings = {
   momoMerchantCode: '987 654',
   momoAccountName: 'SANI FASHION BOUTIQUE LTD',
   airtelMerchantCode: '123 456',
-  airtelAccountName: 'SANI FASHION ATELIER',
+  airtelAccountName: 'SANI FASHION SELLER',
   bankName: 'Bank of Kigali (BK)',
   bankAccountNumber: '00045-0129845-88 (RWF) / 00045-0129845-90 (USD)',
-  bankAccountName: 'SANI FASHION ATELIER SARL',
+  bankAccountName: 'SANI FASHION SELLER SARL',
   rwfRate: 1320,
   standardShippingFeeUSD: 5,
   expressShippingFeeUSD: 10,
   freeShippingThresholdUSD: 100,
   taxRatePercent: 8,
-  storeNotice: 'Atelier orders received on Sunday will be processed on Monday morning.',
+  storeNotice: 'Seller orders received on Sunday will be processed on Monday morning.',
   isStoreNoticeActive: false
 };
 
@@ -509,7 +509,7 @@ export const INITIAL_DRIVERS: Driver[] = [
 export const INITIAL_USERS: User[] = [
   {
     id: 'usr-admin',
-    name: 'Atelier Director',
+    name: 'Seller Director',
     email: 'admin@sanifashion.rw',
     phone: '+250 788 123 456',
     password: 'admin',
@@ -517,14 +517,14 @@ export const INITIAL_USERS: User[] = [
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
     addresses: [
       {
-        fullName: 'SANI Fashion Head Atelier',
+        fullName: 'SANI Fashion Head Seller',
         phone: '+250 788 123 456',
         email: 'admin@sanifashion.rw',
         province: 'Kigali City',
         district: 'Gasabo',
         sector: 'Kimihurura',
         address: 'KG 9 Ave, Haute Couture Boulevard',
-        instructions: 'Head Atelier Desk'
+        instructions: 'Head Seller Desk'
       }
     ],
     createdAt: '2026-01-01'

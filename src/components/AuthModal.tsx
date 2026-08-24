@@ -24,18 +24,12 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
   }, [defaultMode, isOpen]);
 
   // Login form state
-  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
   // Register form state
-  const [regName, setRegName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('+250 78');
   const [regPassword, setRegPassword] = useState('');
-  const [regAddress, setRegAddress] = useState('');
-  const [regProvince, setRegProvince] = useState('Kigali City');
-  const [regDistrict, setRegDistrict] = useState('Gasabo');
-  const [regSector, setRegSector] = useState('Kimihurura');
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -43,18 +37,18 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!loginEmail.trim()) {
+    if (!loginPhone.trim()) {
       Swal.fire({
         icon: 'warning',
-        title: 'Email Required',
-        text: 'Please enter your account email address.',
+        title: 'Phone Number Required',
+        text: 'Please enter your phone number.',
         confirmButtonColor: '#000000'
       });
       return;
     }
 
     setIsLoading(true);
-    const success = await login(loginEmail, loginPassword);
+    const success = await login(loginPhone, loginPassword);
     setIsLoading(false);
 
     if (success) {
@@ -65,11 +59,11 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!regName.trim() || !regEmail.trim() || !regPhone.trim()) {
+    if (!regPhone.trim()) {
       Swal.fire({
         icon: 'warning',
-        title: 'Missing Information',
-        text: 'Please provide your full name, email, and reachable phone number.',
+        title: 'Phone Number Required',
+        text: 'Please provide your phone number.',
         confirmButtonColor: '#000000'
       });
       return;
@@ -77,14 +71,8 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
 
     setIsLoading(true);
     const success = await register({
-      name: regName,
-      email: regEmail,
       phone: regPhone,
-      password: regPassword || '123456',
-      address: regAddress,
-      province: regProvince,
-      district: regDistrict,
-      sector: regSector
+      password: regPassword || '123456'
     });
     setIsLoading(false);
 
@@ -94,10 +82,10 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
     }
   };
 
-  const handleQuickLogin = (email: string) => {
-    setLoginEmail(email);
+  const handleQuickLogin = (phone: string) => {
+    setLoginPhone(phone);
     setLoginPassword('123456');
-    login(email, '123456').then((ok) => {
+    login(phone, '123456').then((ok) => {
       if (ok) {
         onClose();
         if (onSuccess) onSuccess();
@@ -135,7 +123,7 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
                 : 'text-neutral-500 hover:text-neutral-900'
             }`}
           >
-            Sign In
+            Login
           </button>
           <button
             onClick={() => setMode('register')}
@@ -145,7 +133,7 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
                 : 'text-neutral-500 hover:text-neutral-900'
             }`}
           >
-            Create Account
+            Register
           </button>
         </div>
 
@@ -155,15 +143,15 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
-                  Email Address
+                  Phone Number
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
-                    type="email"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="e.g. aline@example.com"
+                    type="tel"
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value)}
+                    placeholder="+250 788 000 000"
                     required
                     className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 rounded-lg focus:outline-none focus:border-black focus:bg-white transition-all"
                   />
@@ -192,10 +180,10 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
                 className="w-full py-3.5 bg-black text-white text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-800 transition-all rounded-lg shadow-md flex items-center justify-center gap-2 mt-6"
               >
                 {isLoading ? (
-                  <span>AUTHENTICATING...</span>
+                  <span>LOGGING IN...</span>
                 ) : (
                   <>
-                    <span>SIGN IN TO CONTINUE</span>
+                    <span>LOGIN</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -209,81 +197,45 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => handleQuickLogin('irakozealine304@gmail.com')}
+                    onClick={() => handleQuickLogin('+250 788 123 456')}
                     className="p-2.5 bg-neutral-100 hover:bg-neutral-200 text-left rounded-lg transition-colors"
                   >
-                    <p className="text-xs font-bold text-neutral-900">Aline Irakoze</p>
-                    <p className="text-[10px] text-neutral-500">Customer Account</p>
+                    <p className="text-xs font-bold text-neutral-900">Aline Client</p>
+                    <p className="text-[10px] text-neutral-500">+250 788 123 456</p>
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleQuickLogin('admin@sanifashion.rw')}
-                    className="p-2.5 bg-amber-50 hover:bg-amber-100 text-left rounded-lg transition-colors border border-amber-200"
+                    onClick={() => handleQuickLogin('+250 788 999 999')}
+                    className="p-2.5 bg-neutral-100 hover:bg-neutral-200 text-left rounded-lg transition-colors"
                   >
-                    <p className="text-xs font-bold text-amber-900">Atelier Admin</p>
-                    <p className="text-[10px] text-amber-700">Full Portal Access</p>
+                    <p className="text-xs font-bold text-neutral-900">VIP Member</p>
+                    <p className="text-[10px] text-neutral-500">+250 788 999 999</p>
                   </button>
                 </div>
               </div>
             </form>
           ) : (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+            <form onSubmit={handleRegisterSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                  Full Name *
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                  Phone Number (MoMo) *
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                   <input
-                    type="text"
-                    value={regName}
-                    onChange={(e) => setRegName(e.target.value)}
-                    placeholder="e.g. Marie Claire Uwase"
+                    type="tel"
+                    value={regPhone}
+                    onChange={(e) => setRegPhone(e.target.value)}
+                    placeholder="+250 788 000 000"
                     required
                     className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 rounded-lg focus:outline-none focus:border-black focus:bg-white"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                    Email Address *
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                    <input
-                      type="email"
-                      value={regEmail}
-                      onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="marie@gmail.com"
-                      required
-                      className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 rounded-lg focus:outline-none focus:border-black focus:bg-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                    Phone Number (MoMo) *
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                    <input
-                      type="tel"
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder="+250 788 000 000"
-                      required
-                      className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 rounded-lg focus:outline-none focus:border-black focus:bg-white"
-                    />
-                  </div>
-                </div>
-              </div>
-
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                  Password
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1.5">
+                  Password *
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
@@ -291,46 +243,8 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
                     type="password"
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Create a password"
-                    className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 rounded-lg focus:outline-none focus:border-black focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-700 mb-1">
-                  Primary Delivery Address (Rwanda)
-                </label>
-                <div className="grid grid-cols-3 gap-2 mb-2">
-                  <input
-                    type="text"
-                    value={regProvince}
-                    onChange={(e) => setRegProvince(e.target.value)}
-                    placeholder="Province/City"
-                    className="p-2 bg-neutral-50 border border-neutral-300 text-xs rounded-lg focus:outline-none focus:border-black"
-                  />
-                  <input
-                    type="text"
-                    value={regDistrict}
-                    onChange={(e) => setRegDistrict(e.target.value)}
-                    placeholder="District"
-                    className="p-2 bg-neutral-50 border border-neutral-300 text-xs rounded-lg focus:outline-none focus:border-black"
-                  />
-                  <input
-                    type="text"
-                    value={regSector}
-                    onChange={(e) => setRegSector(e.target.value)}
-                    placeholder="Sector"
-                    className="p-2 bg-neutral-50 border border-neutral-300 text-xs rounded-lg focus:outline-none focus:border-black"
-                  />
-                </div>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                  <input
-                    type="text"
-                    value={regAddress}
-                    onChange={(e) => setRegAddress(e.target.value)}
-                    placeholder="Street, House No., Building (e.g. KG 563 St, Villa 8)"
+                    placeholder="Create a secure password"
+                    required
                     className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border border-neutral-300 text-xs text-neutral-900 rounded-lg focus:outline-none focus:border-black focus:bg-white"
                   />
                 </div>
@@ -339,13 +253,13 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 bg-black text-white text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-800 transition-all rounded-lg shadow-md flex items-center justify-center gap-2 mt-4"
+                className="w-full py-3.5 bg-black text-white text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-800 transition-all rounded-lg shadow-md flex items-center justify-center gap-2 mt-6"
               >
                 {isLoading ? (
-                  <span>CREATING ACCOUNT...</span>
+                  <span>REGISTERING...</span>
                 ) : (
                   <>
-                    <span>REGISTER & CONTINUE</span>
+                    <span>REGISTER</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

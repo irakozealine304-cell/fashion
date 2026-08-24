@@ -79,7 +79,7 @@ export const OrderConfirmationPage: React.FC = () => {
           ORDER TICKET GENERATED
         </h1>
         <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto font-light">
-          Your order has been officially recorded in the Kigali Atelier registry. Follow the payment verification steps below to dispatch your courier.
+          Your order has been officially recorded in the Kigali Seller registry. Follow the payment verification steps below to dispatch your courier.
         </p>
       </div>
 
@@ -263,7 +263,7 @@ export const OrderConfirmationPage: React.FC = () => {
               <Phone className="w-5 h-5 text-black" />
               <div>
                 <span className="text-[11px] text-neutral-500 block uppercase font-bold tracking-wider">
-                  Atelier Dispatch Line
+                  Seller Dispatch Line
                 </span>
                 <span className="font-bold text-neutral-950 text-base">
                   {storeSettings.phonePrimary}

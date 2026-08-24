@@ -216,7 +216,7 @@ export const CartPage: React.FC = () => {
             {/* Security Guarantee */}
             <div className="pt-2 flex items-center justify-center gap-2 text-[11px] text-neutral-500">
               <ShieldCheck className="w-4 h-4 text-neutral-700" />
-              <span>Official SANI Atelier Order Processing</span>
+              <span>Official SANI Seller Order Processing</span>
             </div>
           </div>
         </div>
