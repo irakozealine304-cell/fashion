@@ -9,6 +9,7 @@
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
+    "seed": "tsx scripts/seedFirebase.ts",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "nodemailer": "^9.0.5",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "recharts": "^3.10.1",
     "sweetalert2": "^11.26.25",
     "vite": "^6.2.3"
   },

@@ -236,7 +236,7 @@ export const CheckoutPage: React.FC = () => {
           Your Shopping Bag is Empty
         </h2>
         <p className="text-xs text-neutral-500 mt-2 mb-6">
-          Explore our latest haute couture collection to add garments to your bag.
+          Explore our latest collection to add dresses to your bag.
         </p>
         <button
           onClick={() => setActiveView('shop')}

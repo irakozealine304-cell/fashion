@@ -14,7 +14,7 @@ export const INITIAL_STORE_SETTINGS: StoreSettings = {
   phonePrimary: '+250 788 123 456',
   phoneSupport: '+250 788 654 321',
   emailPrimary: 'contact@sanifashion.rw',
-  physicalLocation: 'KG 9 Ave, Haute Couture Boulevard, Nyarutarama, Kigali, Rwanda',
+  physicalLocation: 'KG 9 Ave, Fashion Boulevard, Nyarutarama, Kigali, Rwanda',
   workingHours: 'Monday - Saturday: 8:30 AM - 8:00 PM (CAT)',
   momoMerchantCode: '987 654',
   momoAccountName: 'SANI FASHION BOUTIQUE LTD',
@@ -61,7 +61,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-party',
     name: 'Party',
     slug: 'party',
-    image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=80',
     itemCount: 45,
     subcategories: ['Bodycon Minis', 'Corset Dresses', 'Cut-Out Styles', 'Satin Slip']
   },
@@ -69,7 +69,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-dresses',
     name: 'Dresses',
     slug: 'dresses',
-    image: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80',
     itemCount: 54,
     subcategories: ['Maxi Dresses', 'Midi Dresses', 'Mini Dresses', 'Bodycon Dresses', 'Evening Gowns']
   }
@@ -220,27 +220,27 @@ export const INITIAL_PRODUCTS: Product[] = [
     createdAt: '2026-08-18'
   },
 
-  // 4. MIDNIGHT SCOOP CORSET MINI DRESS (from uploaded screenshot #4)
+  // 4. BLACK SEQUIN PLUNGE MAXI DRESS
   {
     id: 'prod-4',
-    name: 'Midnight Scoop Corset Bandage Mini Dress',
-    slug: 'midnight-scoop-corset-bandage-mini-dress',
+    name: 'Black Sequin Plunge Maxi Dress',
+    slug: 'black-sequin-plunge-maxi-dress',
     category: 'Dresses',
-    categories: ['Dresses', 'Party', 'Summer', 'New In', 'Mini Dresses'],
-    subcategory: 'Mini Dresses',
-    style: 'Mini',
+    categories: ['Dresses', 'Party', 'Summer', 'New In', 'Maxi Dresses'],
+    subcategory: 'Maxi Dresses',
+    style: 'Maxi',
     colour: 'Black',
     bodyFit: 'Hourglass',
-    collection: 'Party Wear',
-    price: 46.00,
-    originalPrice: 60.00,
-    discountPercent: 23,
+    collection: 'Party Edit',
+    price: 68.00,
+    originalPrice: 90.00,
+    discountPercent: 24,
     rating: 4.9,
     reviewCount: 42,
     images: [
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
       'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85'
+      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=85'
     ],
     sizes: [
       { size: 'XS', stock: 8 },
@@ -249,7 +249,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { size: 'L', stock: 10 },
       { size: 'XL', stock: 5 }
     ],
-    description: 'The definitive little black party dress. Features underwire corset bust cups with halterneck tie strings, sculpting ribbed paneling, and an alluring mini length designed to turn heads all night.',
+    description: 'A show-stopping, floor-sweeping gown shimmering with midnight black sequins. Features a plunging v-neckline, sculpted bodycon silhouette, thigh-high slit, and an alluring low-cut open back.',
     details: {
       fabric: '90% Polyamide, 10% Spandex compression blend.',
       fit: 'Skin-tight corset fit.',
@@ -523,7 +523,7 @@ export const INITIAL_USERS: User[] = [
         province: 'Kigali City',
         district: 'Gasabo',
         sector: 'Kimihurura',
-        address: 'KG 9 Ave, Haute Couture Boulevard',
+        address: 'KG 9 Ave, Fashion Boulevard',
         instructions: 'Head Seller Desk'
       }
     ],

@@ -3,6 +3,15 @@ export interface ProductSize {
   stock: number;
 }
 
+export interface ProductReview {
+  id: string;
+  author: string;
+  rating: number;
+  comment: string;
+  date: string;
+  verified?: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -29,7 +38,9 @@ export interface Product {
     care: string;
     delivery: string;
     modelStats?: string;
+    shippingAndReturns?: string;
   };
+  reviewsList?: ProductReview[];
   isNewArrival?: boolean;
   isTrending?: boolean;
   isFeatured?: boolean;
@@ -126,6 +137,8 @@ export interface Order {
   total: number;
   amountPaid: number; // accumulated USD paid
   remainingBalance: number; // total - amountPaid
+  totalPaidRwf?: number;
+  remainingBalanceRwf?: number;
   paymentStatus: PaymentStatus;
   paymentLogs: PaymentLog[];
   paymentChannel?: PaymentChannel;

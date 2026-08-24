@@ -5,7 +5,10 @@ import {
   RotateCcw,
   X,
   Check,
-  Sparkles
+  Sparkles,
+  Grid2X2,
+  Grid3X3,
+  LayoutGrid
 } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { useStore } from '../context/StoreContext';
@@ -23,9 +26,11 @@ export const ShopPage: React.FC = () => {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('All');
   const [selectedStyle, setSelectedStyle] = useState<string>('All');
   const [selectedSize, setSelectedSize] = useState<string>('All');
-  const [selectedColour, setSelectedColour] = useState<string>('All');
   const [selectedBodyFit, setSelectedBodyFit] = useState<string>('All');
   const [sortBy, setSortBy] = useState<string>('relevance');
+
+  // Dynamic Grid Density (2 = Large Cards, 3 = Medium, 4 = Standard, 6 = Compact)
+  const [gridCols, setGridCols] = useState<number>(4);
 
   // Secondary Filters
   const [priceRange, setPriceRange] = useState<string>('all');
@@ -69,17 +74,6 @@ export const ShopPage: React.FC = () => {
     { label: 'L (UK 12)', value: 'L' },
     { label: 'XL (UK 14)', value: 'XL' }
   ];
-  const colourOptions = [
-    { label: 'All Colours', value: 'All', hex: '#ffffff' },
-    { label: 'Burgundy / Wine', value: 'Burgundy', hex: '#631422' },
-    { label: 'Soft Pink / Rose', value: 'Soft Pink', hex: '#f7cad0' },
-    { label: 'Brown Floral', value: 'Brown Floral', hex: '#7f5539' },
-    { label: 'Midnight Black', value: 'Black', hex: '#111111' },
-    { label: 'Champagne / Gold', value: 'Champagne', hex: '#f5ebe0' },
-    { label: 'Sage Green', value: 'Sage Green', hex: '#94d2bd' },
-    { label: 'Emerald Green', value: 'Emerald', hex: '#005f73' },
-    { label: 'Ivory White', value: 'White', hex: '#f8f9fa' }
-  ];
   const bodyFitOptions = ['All', 'Regular', 'Hourglass', 'Tall', 'Petite', 'Plus / Curvy'];
   const sortOptions = [
     { label: 'Relevance', value: 'relevance' },
@@ -109,7 +103,6 @@ export const ShopPage: React.FC = () => {
     setSelectedCategoryFilter('All');
     setSelectedStyle('All');
     setSelectedSize('All');
-    setSelectedColour('All');
     setSelectedBodyFit('All');
     setPriceRange('all');
     setSelectedFabric('All');
@@ -124,13 +117,12 @@ export const ShopPage: React.FC = () => {
     if (selectedCategoryFilter !== 'All') count++;
     if (selectedStyle !== 'All') count++;
     if (selectedSize !== 'All') count++;
-    if (selectedColour !== 'All') count++;
     if (selectedBodyFit !== 'All') count++;
     if (priceRange !== 'all') count++;
     if (selectedFabric !== 'All') count++;
     if (selectedCategory && (selectedCategory === 'Summer' || selectedCategory === 'Occasion' || selectedCategory === 'Party' || selectedCategory === 'New In')) count++;
     return count;
-  }, [selectedCategoryFilter, selectedStyle, selectedSize, selectedColour, selectedBodyFit, priceRange, selectedFabric, selectedCategory]);
+  }, [selectedCategoryFilter, selectedStyle, selectedSize, selectedBodyFit, priceRange, selectedFabric, selectedCategory]);
 
   // Main Filtering Engine
   const filteredProducts = useMemo(() => {
@@ -183,15 +175,7 @@ export const ShopPage: React.FC = () => {
         if (!hasSize) return false;
       }
 
-      // 5. Colour Dropdown
-      if (selectedColour !== 'All') {
-        const c = selectedColour.toLowerCase();
-        const matchCol = item.colour?.toLowerCase() === c ||
-          item.name.toLowerCase().includes(c);
-        if (!matchCol) return false;
-      }
-
-      // 6. Body Fit Dropdown
+      // 5. Body Fit Dropdown
       if (selectedBodyFit !== 'All') {
         const bf = selectedBodyFit.toLowerCase();
         const matchBf = item.bodyFit?.toLowerCase() === bf ||
@@ -238,7 +222,6 @@ export const ShopPage: React.FC = () => {
     selectedCategoryFilter,
     selectedStyle,
     selectedSize,
-    selectedColour,
     selectedBodyFit,
     priceRange,
     selectedFabric,
@@ -255,7 +238,7 @@ export const ShopPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-neutral-400">
-              SANI ATELIER KIGALI
+              SANI BOUTIQUE KIGALI
             </span>
             {selectedCategory && (
               <>
@@ -389,50 +372,7 @@ export const ShopPage: React.FC = () => {
               )}
             </div>
 
-            {/* 4. COLOUR DROPDOWN */}
-            <div className="relative">
-              <button
-                onClick={() => toggleDropdown('colour')}
-                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md border transition-all ${
-                  selectedColour !== 'All'
-                    ? 'border-black bg-neutral-50 text-black'
-                    : 'border-neutral-300 hover:border-neutral-500 text-neutral-800 bg-white'
-                }`}
-              >
-                <span>Colour{selectedColour !== 'All' ? `: ${selectedColour}` : ''}</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${openDropdown === 'colour' ? 'rotate-180' : ''}`} />
-              </button>
-
-              {openDropdown === 'colour' && (
-                <div className="absolute left-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-neutral-200 py-2 z-50 animate-in fade-in">
-                  {colourOptions.map((c) => (
-                    <button
-                      key={c.value}
-                      onClick={() => {
-                        setSelectedColour(c.value);
-                        setOpenDropdown(null);
-                      }}
-                      className={`w-full text-left px-4 py-2 text-xs hover:bg-neutral-50 flex items-center justify-between ${
-                        selectedColour === c.value ? 'font-bold text-black bg-neutral-50' : 'text-neutral-700'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {c.value !== 'All' && (
-                          <span
-                            className="w-3 h-3 rounded-full border border-neutral-300"
-                            style={{ backgroundColor: c.hex }}
-                          ></span>
-                        )}
-                        <span>{c.label}</span>
-                      </div>
-                      {selectedColour === c.value && <Check className="w-3.5 h-3.5" />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* 5. BODY FIT DROPDOWN */}
+            {/* 4. BODY FIT DROPDOWN */}
             <div className="relative">
               <button
                 onClick={() => toggleDropdown('bodyFit')}
@@ -482,8 +422,50 @@ export const ShopPage: React.FC = () => {
 
           </div>
 
-          {/* RIGHT: SORT BY RELEVANCE DROPDOWN */}
-          <div className="flex items-center gap-2">
+          {/* RIGHT: SORT BY RELEVANCE & GRID VIEW DENSITY CONTROLS */}
+          <div className="flex items-center gap-3">
+            {/* GRID DENSITY SELECTOR */}
+            <div className="hidden sm:flex items-center border border-neutral-300 rounded-md overflow-hidden bg-white p-0.5">
+              <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-wider px-2">Display:</span>
+              <button
+                onClick={() => setGridCols(2)}
+                className={`px-2.5 py-1 text-[11px] font-extrabold rounded transition-all ${
+                  gridCols === 2 ? 'bg-black text-white shadow-sm' : 'text-neutral-600 hover:text-black bg-transparent'
+                }`}
+                title="2 per row (Large Cards)"
+              >
+                2
+              </button>
+              <button
+                onClick={() => setGridCols(3)}
+                className={`px-2.5 py-1 text-[11px] font-extrabold rounded transition-all ${
+                  gridCols === 3 ? 'bg-black text-white shadow-sm' : 'text-neutral-600 hover:text-black bg-transparent'
+                }`}
+                title="3 per row (Medium Cards)"
+              >
+                3
+              </button>
+              <button
+                onClick={() => setGridCols(4)}
+                className={`px-2.5 py-1 text-[11px] font-extrabold rounded transition-all ${
+                  gridCols === 4 ? 'bg-black text-white shadow-sm' : 'text-neutral-600 hover:text-black bg-transparent'
+                }`}
+                title="4 per row (Standard Grid)"
+              >
+                4
+              </button>
+              <button
+                onClick={() => setGridCols(6)}
+                className={`hidden lg:block px-2.5 py-1 text-[11px] font-extrabold rounded transition-all ${
+                  gridCols === 6 ? 'bg-black text-white shadow-sm' : 'text-neutral-600 hover:text-black bg-transparent'
+                }`}
+                title="6 per row (Compact Grid)"
+              >
+                6
+              </button>
+            </div>
+
+            {/* SORT BY DROPDOWN */}
             <div className="relative">
               <button
                 onClick={() => toggleDropdown('sort')}
@@ -615,15 +597,6 @@ export const ShopPage: React.FC = () => {
               </span>
             )}
 
-            {selectedColour !== 'All' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-800 text-xs font-medium">
-                Colour: {selectedColour}
-                <button onClick={() => setSelectedColour('All')} className="hover:text-black">
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
             {selectedBodyFit !== 'All' && (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-800 text-xs font-medium">
                 Fit: {selectedBodyFit}
@@ -653,11 +626,11 @@ export const ShopPage: React.FC = () => {
 
       </div>
 
-      {/* 4-COLUMN PRODUCT GRID (MATCHING USER SCREENSHOT EXACTLY) */}
+      {/* DYNAMIC PRODUCT GRID (SCALES DYNAMICALLY BASED ON VIEW DENSITY OR PRODUCT COUNT) */}
       {filteredProducts.length === 0 ? (
         <div className="py-20 text-center bg-stone-50/60 rounded-3xl border border-stone-200">
           <Sparkles className="w-8 h-8 text-neutral-400 mx-auto mb-3" />
-          <h3 className="text-lg font-serif-luxury text-neutral-900">No couture pieces found</h3>
+          <h3 className="text-lg font-serif-luxury text-neutral-900">No dresses found</h3>
           <p className="text-xs text-neutral-500 mt-1 mb-6 max-w-sm mx-auto">
             We could not find any garments matching your active filter criteria. Try clearing or expanding your selection.
           </p>
@@ -669,7 +642,17 @@ export const ShopPage: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+        <div
+          className={
+            gridCols === 2
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6 sm:gap-8'
+              : gridCols === 3
+              ? 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4 sm:gap-6'
+              : gridCols === 6
+              ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4'
+              : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8'
+          }
+        >
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

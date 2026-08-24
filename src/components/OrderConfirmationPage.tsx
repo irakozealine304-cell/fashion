@@ -238,7 +238,7 @@ export const OrderConfirmationPage: React.FC = () => {
               <span>Awaiting Payment Confirmation for Dispatch</span>
             </div>
             <p className="text-neutral-600 leading-relaxed">
-              As per atelier policy, your personal courier is assigned immediately once full payment or a partial deposit is verified by our desk.
+              As per store policy, your personal courier is assigned immediately once full payment or a partial deposit is verified by our team.
             </p>
           </div>
         )}

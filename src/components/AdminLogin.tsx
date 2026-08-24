@@ -52,7 +52,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
         Swal.fire({
           icon: 'success',
           title: 'Admin Authentication Verified',
-          text: 'Welcome back to SANI FASHION Haute Couture Seller Management.',
+          text: 'Welcome back to SANI FASHION Boutique Management.',
           timer: 1800,
           showConfirmButton: false,
           customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
@@ -86,7 +86,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-400 text-[11px] font-bold tracking-[0.25em] uppercase mb-4">
             <ShieldCheck className="w-4 h-4" />
-            <span>KIGALI ATELIER SECURE PORTAL</span>
+            <span>KIGALI BOUTIQUE SECURE PORTAL</span>
           </div>
 
           <h1 className="font-brand text-3xl sm:text-4xl font-bold tracking-[0.25em] text-white uppercase">

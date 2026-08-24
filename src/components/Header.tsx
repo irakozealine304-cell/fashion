@@ -46,9 +46,7 @@ export const Header: React.FC = () => {
     { label: 'CASUAL', category: 'Casual' },
     { label: 'OCCASION', category: 'Occasion' },
     { label: 'SUMMER', category: 'Summer' },
-    { label: 'BEACH', category: 'Beach' },
-    { label: 'COLLECTIONS', category: 'Collections' },
-    { label: 'SALE', category: 'Sale', isSale: true }
+    
   ];
 
   const handleNavClick = (category: string) => {
@@ -71,16 +69,15 @@ export const Header: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200">
       {/* 1. TOP ANNOUNCEMENT BAR */}
-      <div className="bg-[#111111] text-[#d8611b] text-[10px] tracking-widest py-2.5 px-4">
+      <div className="bg-[#111111] text-xs py-2.5 px-4 border-b border-neutral-900">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2 font-bold uppercase mx-auto sm:mx-0 sm:absolute sm:left-1/2 sm:-translate-x-1/2">
-            NEW COLLECTION NOW AVAILABLE - FREE DELIVERY ON ORDERS OVER 50,000 RWF
+          <div className="flex items-center justify-center gap-2 font-bold text-[11px] tracking-widest uppercase mx-auto sm:mx-0 sm:absolute sm:left-1/2 sm:-translate-x-1/2">
+            <span className="text-[#d8611b]">NEW COLLECTION NOW AVAILABLE</span>
+            <span className="text-white">• FREE DELIVERY ON ORDERS OVER 50,000 RWF</span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-4 text-white font-medium ml-auto">
-            <button onClick={() => setActiveView('account')} className="hover:text-[#d8611b] transition-colors">Track Order</button>
-            <button className="hover:text-[#d8611b] transition-colors">Help & FAQs</button>
-            <button className="hover:text-[#d8611b] transition-colors">Contact Us</button>
+          <div className="hidden sm:flex items-center gap-4 text-white text-[11px] font-medium ml-auto">
+            <button onClick={() => setActiveView('account')} className="hover:text-[#d8611b] transition-colors">My Account</button>
           </div>
         </div>
       </div>
@@ -119,10 +116,10 @@ export const Header: React.FC = () => {
               <button
                 key={item.label}
                 onClick={() => handleNavClick(item.category)}
-                className={`text-[10px] font-bold tracking-[0.1em] transition-all py-1.5 border-b-2 border-transparent hover:border-black uppercase relative group ${item.isSale ? 'text-red-500 hover:text-red-600 hover:border-red-500' : 'text-neutral-800 hover:text-black'}`}
+                className="text-[10px] font-bold tracking-[0.1em] transition-all py-1.5 border-b-2 border-transparent hover:border-black uppercase relative group text-neutral-800 hover:text-black"
               >
                 <span>{item.label}</span>
-                <span className={`absolute bottom-0 left-0 w-0 h-0.5 transition-all duration-300 group-hover:w-full ${item.isSale ? 'bg-red-500' : 'bg-black'}`}></span>
+                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-black transition-all duration-300 group-hover:w-full"></span>
               </button>
             ))}
           </nav>

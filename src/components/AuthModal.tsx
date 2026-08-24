@@ -82,17 +82,6 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
     }
   };
 
-  const handleQuickLogin = (phone: string) => {
-    setLoginPhone(phone);
-    setLoginPassword('123456');
-    login(phone, '123456').then((ok) => {
-      if (ok) {
-        onClose();
-        if (onSuccess) onSuccess();
-      }
-    });
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="relative w-full max-w-lg bg-white rounded-none sm:rounded-2xl shadow-2xl border border-neutral-100 overflow-hidden">
@@ -101,7 +90,7 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-amber-400" />
             <h3 className="font-serif-luxury text-base font-semibold tracking-wider uppercase">
-              SANI ATELIER CLIENT ACCESS
+              SANI BOUTIQUE CLIENT ACCESS
             </h3>
           </div>
           <button
@@ -188,31 +177,6 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
                   </>
                 )}
               </button>
-
-              {/* 1-Click Demo Accounts */}
-              <div className="pt-6 border-t border-neutral-200 mt-6">
-                <p className="text-[11px] font-bold text-neutral-500 uppercase tracking-wider mb-2.5 text-center">
-                  Quick 1-Click Login:
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleQuickLogin('+250 788 123 456')}
-                    className="p-2.5 bg-neutral-100 hover:bg-neutral-200 text-left rounded-lg transition-colors"
-                  >
-                    <p className="text-xs font-bold text-neutral-900">Aline Client</p>
-                    <p className="text-[10px] text-neutral-500">+250 788 123 456</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleQuickLogin('+250 788 999 999')}
-                    className="p-2.5 bg-neutral-100 hover:bg-neutral-200 text-left rounded-lg transition-colors"
-                  >
-                    <p className="text-xs font-bold text-neutral-900">VIP Member</p>
-                    <p className="text-[10px] text-neutral-500">+250 788 999 999</p>
-                  </button>
-                </div>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleRegisterSubmit} className="space-y-4">

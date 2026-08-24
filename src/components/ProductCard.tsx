@@ -38,7 +38,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* IMAGE CONTAINER WITH HOVER IMAGE SWAP & ACTIONS */}
       <div
         onClick={handleProductClick}
-        className="relative aspect-[4/3] xl:aspect-[3/2] w-full overflow-hidden bg-[#fbf9f4] cursor-pointer"
+        className="relative aspect-[3/4] w-full overflow-hidden bg-[#fbf9f4] cursor-pointer"
       >
         {/* Primary Image */}
         <img
@@ -147,12 +147,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           )}
         </div>
 
-        {/* Mock Color Swatches */}
-        <div className="flex items-center gap-1.5 mt-2">
-          <div className="w-3.5 h-3.5 rounded-full bg-black border border-neutral-200 cursor-pointer"></div>
-          <div className="w-3.5 h-3.5 rounded-full bg-[#d8611b] border border-neutral-200 cursor-pointer"></div>
-          <div className="w-3.5 h-3.5 rounded-full bg-neutral-200 border border-neutral-300 cursor-pointer"></div>
-        </div>
+
       </div>
     </div>
   );

@@ -15,11 +15,14 @@ import {
   AlertCircle,
   Heart,
   ShoppingBag,
-  Trash2
+  Trash2,
+  Camera
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
 import { Order, OrderStatus } from '../types';
+import { storage } from '../lib/firebase';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 export const AccountPage: React.FC = () => {
   const {
@@ -38,6 +41,7 @@ export const AccountPage: React.FC = () => {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'orders' | 'profile' | 'addresses' | 'wishlist'>('orders');
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
 
   // Form states for profile edit
   const [profileName, setProfileName] = useState(currentUser?.name || '');
@@ -76,9 +80,18 @@ export const AccountPage: React.FC = () => {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    let avatarUrl = currentUser.avatar;
+
+    if (selectedPhoto) {
+      const storageRef = ref(storage, `users/${currentUser.id}/avatar`);
+      await uploadBytes(storageRef, selectedPhoto);
+      avatarUrl = await getDownloadURL(storageRef);
+    }
+
     await updateUserProfile({
       name: profileName,
       phone: profilePhone,
+      avatar: avatarUrl,
       addresses: [
         {
           id: currentUser.addresses?.[0]?.id || 'addr-1',
@@ -93,6 +106,7 @@ export const AccountPage: React.FC = () => {
         }
       ]
     });
+    setSelectedPhoto(null);
   };
 
   const handleCopy = (text: string, label: string) => {
@@ -325,6 +339,33 @@ export const AccountPage: React.FC = () => {
       {/* TAB 2: PROFILE SETTINGS */}
       {activeTab === 'profile' && (
         <form onSubmit={handleSaveProfile} className="mt-8 max-w-xl bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-neutral-100 flex items-center justify-center border border-neutral-200 overflow-hidden">
+              {selectedPhoto ? (
+                <img src={URL.createObjectURL(selectedPhoto)} alt="Preview" className="w-full h-full object-cover" />
+              ) : currentUser.avatar ? (
+                <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-8 h-8 text-neutral-400" />
+              )}
+            </div>
+            <div>
+              <label className="cursor-pointer bg-neutral-100 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-neutral-700 hover:bg-neutral-200 flex items-center gap-2">
+                <Camera className="w-4 h-4" />
+                Change Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      setSelectedPhoto(e.target.files[0]);
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-900">
             PERSONAL PROFILE INFORMATION
           </h2>

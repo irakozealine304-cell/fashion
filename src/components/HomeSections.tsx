@@ -1,29 +1,70 @@
-import React, { useState } from 'react';
-import { ArrowRight, Heart } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ArrowRight, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 
 export const HomeSections: React.FC = () => {
   const { products, setActiveView, setSelectedCategory } = useStore();
   const [activeTab, setActiveTab] = useState('ALL');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   const newArrivals = products.slice(0, 12);
 
   const occasions = [
-    { name: 'WEDDING', image: 'https://img.boohoo.com/i/boohoo/gzz31234_var_3?w=500&q=85' },
-    { name: 'BRIDESMAID', image: 'https://img.boohoo.com/i/boohoo/fzz31567_var_3?w=500&q=85' },
-    { name: 'ENGAGEMENT', image: 'https://img.boohoo.com/i/boohoo/gzz42189_var_3?w=500&q=85' },
-    { name: 'GRADUATION', image: 'https://img.boohoo.com/i/boohoo/fzz28901_var_3?w=500&q=85' },
-    { name: 'BIRTHDAY', image: 'https://img.boohoo.com/i/boohoo/gzz51234_var_3?w=500&q=85' },
-    { name: 'PARTY', image: 'https://img.boohoo.com/i/boohoo/fzz45678_var_3?w=500&q=85' },
+    { name: 'WEDDING', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=85' },
+    { name: 'BRIDESMAID', image: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=85' },
+    { name: 'ENGAGEMENT', image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=600&q=85' },
+    { name: 'GRADUATION', image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=85' },
+    { name: 'BIRTHDAY', image: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=85' },
+    { name: 'PARTY', image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=85' },
+    { name: 'GOING OUT', image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=85' },
+    { name: 'MEETING', image: 'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=600&q=85' },
+    { name: 'SUMMER', image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=85' },
+    { name: 'BEACH', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=85' },
   ];
 
+  // Infinite duplicate list for seamless endless looping
+  const displayOccasions = [...occasions, ...occasions];
+
   const collections = [
-    { name: 'BRIDAL COLLECTION', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80' },
-    { name: 'PARTY EDIT', image: 'https://images.unsplash.com/photo-1517436073-3b1b1b4b1a43?auto=format&fit=crop&w=600&q=80' },
+    { name: 'BRIDAL COLLECTION', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=85' },
+    { name: 'PARTY EDIT', image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=85' },
     { name: 'SUMMER EDIT', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' },
     { name: 'OCCASION WEAR', image: 'https://images.unsplash.com/photo-1572804013427-4d7ca7268217?auto=format&fit=crop&w=600&q=80' },
   ];
+
+  // Smooth continuous autoscroll effect
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    let animId: number;
+
+    const autoScroll = () => {
+      if (!isPaused && el) {
+        if (el.scrollLeft >= el.scrollWidth / 2) {
+          el.scrollLeft -= el.scrollWidth / 2;
+        } else {
+          el.scrollLeft += 1.2;
+        }
+      }
+      animId = requestAnimationFrame(autoScroll);
+    };
+
+    animId = requestAnimationFrame(autoScroll);
+
+    return () => cancelAnimationFrame(animId);
+  }, [isPaused]);
+
+  const handleManualScroll = (direction: 'left' | 'right') => {
+    if (!scrollRef.current) return;
+    const scrollAmount = 300;
+    scrollRef.current.scrollBy({
+      left: direction === 'left' ? -scrollAmount : scrollAmount,
+      behavior: 'smooth'
+    });
+  };
 
   const handleCategoryClick = (cat: string) => {
     setSelectedCategory(cat);
@@ -34,14 +75,40 @@ export const HomeSections: React.FC = () => {
   return (
     <div className="space-y-16 sm:space-y-20 py-12 bg-white text-black">
       {/* 1. OCCASIONS SCROLLER */}
-      <section className="max-w-[1400px] mx-auto px-4">
+      <section className="max-w-[1400px] mx-auto px-4 relative group/scroller">
         <h2 className="text-center font-bold text-xl uppercase tracking-widest mb-8">
           FIND THE DRESS FOR YOUR MOMENT
         </h2>
-        <div className="flex gap-4 overflow-x-auto no-scrollbar pb-4">
-          {occasions.map((occ) => (
+
+        {/* Scroll Left Button */}
+        <button
+          onClick={() => handleManualScroll('left')}
+          aria-label="Scroll Left"
+          className="absolute left-2 top-1/2 translate-y-2 z-20 w-10 h-10 bg-white/90 hover:bg-black hover:text-white text-black shadow-md rounded-full flex items-center justify-center transition-all duration-200 opacity-0 group-hover/scroller:opacity-100 cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+
+        {/* Scroll Right Button */}
+        <button
+          onClick={() => handleManualScroll('right')}
+          aria-label="Scroll Right"
+          className="absolute right-2 top-1/2 translate-y-2 z-20 w-10 h-10 bg-white/90 hover:bg-black hover:text-white text-black shadow-md rounded-full flex items-center justify-center transition-all duration-200 opacity-0 group-hover/scroller:opacity-100 cursor-pointer"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+          className="flex gap-4 overflow-x-auto no-scrollbar pb-4 select-none"
+        >
+          {displayOccasions.map((occ, idx) => (
             <div 
-              key={occ.name}
+              key={`${occ.name}-${idx}`}
               onClick={() => handleCategoryClick(occ.name)}
               className="flex-none w-40 sm:w-48 relative aspect-[4/3] rounded-lg overflow-hidden cursor-pointer group"
             >
@@ -50,7 +117,7 @@ export const HomeSections: React.FC = () => {
                 alt={occ.name} 
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=500&q=80';
+                  (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=500&q=80';
                 }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end justify-center pb-3">

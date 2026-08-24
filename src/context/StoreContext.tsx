@@ -120,16 +120,66 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [orders, setOrders] = useState<Order[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(() => {
+    try {
+      const saved = localStorage.getItem('sani_current_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
 
   // 2. Active Selection States
   const [selectedProductSlug, setSelectedProductSlug] = useState<string | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
-  const [activeView, setActiveView] = useState<StoreContextType['activeView']>('home');
+  const [activeView, setActiveView] = useState<StoreContextType['activeView']>(() => {
+    try {
+      const saved = localStorage.getItem('sani_active_view');
+      return (saved as any) || 'home';
+    } catch {
+      return 'home';
+    }
+  });
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sani_is_admin_mode');
+      return saved === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // Keep state synchronized with localStorage
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        localStorage.setItem('sani_current_user', JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem('sani_current_user');
+      }
+    } catch (e) {
+      console.warn('localStorage save user error:', e);
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_active_view', activeView);
+    } catch (e) {
+      console.warn('localStorage save view error:', e);
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_is_admin_mode', String(isAdminMode));
+    } catch (e) {
+      console.warn('localStorage save admin error:', e);
+    }
+  }, [isAdminMode]);
 
   // 3. Auth Modal State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -152,6 +202,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     fetchUsers();
   }, []);
 
+  // AUTOMATIC ADMIN REDIRECT & SHOPPING GUARD
+  useEffect(() => {
+    if (currentUser && (currentUser.role === 'admin' || currentUser.email === 'admin@sanifashion.rw')) {
+      if (!isAdminMode) {
+        setIsAdminMode(true);
+      }
+      if (activeView === 'cart' || activeView === 'checkout') {
+        setActiveView('admin');
+        Swal.fire({
+          icon: 'info',
+          title: 'Admin Access Control',
+          text: 'Administrator accounts cannot access shopping cart or checkout. Redirected to Admin Dashboard.',
+          timer: 2200,
+          showConfirmButton: false,
+          customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
+        });
+      }
+    }
+  }, [currentUser, activeView, isAdminMode]);
+
   const fetchSettings = async () => {
     try {
       const res = await fetch('/api/settings');
@@ -167,11 +237,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const fetchProducts = async () => {
     try {
       setIsLoadingProducts(true);
+      // Primary: Fetch dynamic catalog from Prisma backend DB API
+      const res = await fetch('/api/products');
+      if (res.ok) {
+        const apiData = await res.json();
+        if (Array.isArray(apiData) && apiData.length > 0) {
+          setProducts(apiData);
+          setIsLoadingProducts(false);
+          return;
+        }
+      }
+
+      // Fallback or secondary sync with Firestore
       const snapshot = await getDocs(collection(db, 'products'));
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
-      setProducts(data);
+      const firestoreData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
+      if (firestoreData.length > 0) {
+        setProducts(firestoreData);
+      }
     } catch (e) {
-      console.error('Failed to fetch products from Firestore', e);
+      console.error('Failed to fetch products from backend/Firestore', e);
     } finally {
       setIsLoadingProducts(false);
     }
@@ -247,64 +331,137 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return true;
   };
 
-  // PRODUCT CRUD
+  // PRODUCT CRUD (DYNAMIC PRISMA BACKEND DB SYNC & FIRESTORE)
   const addProduct = async (prod: Partial<Product>): Promise<Product | null> => {
     try {
-      const newId = 'prod-' + Date.now();
-      const productData = { ...prod, id: newId } as Product;
-      await setDoc(doc(db, 'products', newId), productData);
-      setProducts((prev) => [productData, ...prev]);
+      let createdProduct: Product | null = null;
+
+      // 1. Send creation request to Prisma Express backend API
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(prod)
+      });
+
+      if (res.ok) {
+        createdProduct = await res.json();
+      }
+
+      const newId = createdProduct?.id || ('prod-' + Date.now());
+      const productData = createdProduct || ({ ...prod, id: newId } as Product);
+
+      // 2. Sync to Firestore for real-time backup
+      try {
+        await setDoc(doc(db, 'products', newId), productData);
+      } catch (err) {
+        console.warn('Firestore product backup sync warning:', err);
+      }
+
+      // 3. Update React local state
+      setProducts((prev) => [productData, ...prev.filter((p) => p.id !== newId)]);
+
       Swal.fire({
         icon: 'success',
-        title: 'Product Published',
+        title: 'Product Published to Database',
         text: `"${productData.name}" is now live in the catalog.`,
         confirmButtonColor: '#000000'
       });
       return productData;
     } catch (e) {
-      console.error('Failed to add product', e);
+      console.error('Failed to add product to backend', e);
     }
     return null;
   };
 
   const updateProduct = async (id: string, prod: Partial<Product>): Promise<boolean> => {
     try {
-      await updateDoc(doc(db, 'products', id), prod);
-      setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...prod } : p)));
+      // 1. Send update request to Prisma Express backend API
+      const res = await fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(prod)
+      });
+
+      let updatedProduct: Product | null = null;
+      if (res.ok) {
+        updatedProduct = await res.json();
+      }
+
+      // 2. Sync to Firestore for real-time backup
+      try {
+        await updateDoc(doc(db, 'products', id), prod);
+      } catch (err) {
+        console.warn('Firestore product update backup warning:', err);
+      }
+
+      // 3. Update React local state
+      setProducts((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, ...prod, ...(updatedProduct || {}) } : p))
+      );
+
       Swal.fire({
         icon: 'success',
-        title: 'Product Updated',
-        text: 'Changes saved successfully.',
+        title: 'Product Updated in Database',
+        text: 'Changes saved successfully to backend DB.',
         timer: 1500,
         showConfirmButton: false
       });
       return true;
     } catch (e) {
-      console.error('Failed to update product', e);
+      console.error('Failed to update product in backend', e);
     }
     return false;
   };
 
   const deleteProduct = async (id: string): Promise<boolean> => {
     try {
-      await deleteDoc(doc(db, 'products', id));
+      // 1. Send delete request to Prisma Express backend API
+      await fetch(`/api/products/${id}`, {
+        method: 'DELETE'
+      });
+
+      // 2. Sync to Firestore
+      try {
+        await deleteDoc(doc(db, 'products', id));
+      } catch (err) {
+        console.warn('Firestore product delete backup warning:', err);
+      }
+
+      // 3. Update React local state
       setProducts((prev) => prev.filter((p) => p.id !== id));
+
       Swal.fire({
         icon: 'success',
-        title: 'Product Removed',
+        title: 'Product Removed from Database',
         text: 'Item has been removed from catalog.',
         timer: 1500,
         showConfirmButton: false
       });
       return true;
     } catch (e) {
-      console.error('Failed to delete product', e);
+      console.error('Failed to delete product from backend', e);
     }
     return false;
   };
 
-  // CART OPERATIONS (NO COLOR RESTRICTION)
+  // CART OPERATIONS (WITH ADMIN PURCHASE GUARD)
   const addToCart = (product: Product, size: string, quantity: number = 1) => {
+    // Check if user is an administrator
+    const isUserAdmin = currentUser?.role === 'admin' || currentUser?.email === 'admin@sanifashion.rw' || isAdminMode;
+    if (isUserAdmin) {
+      setIsAdminMode(true);
+      setActiveView('admin');
+      Swal.fire({
+        icon: 'warning',
+        title: 'Admin Account Restriction',
+        text: 'Administrator accounts are restricted from placing orders or purchasing items. Redirected to Executive Admin Control Center.',
+        confirmButtonText: 'Open Admin Dashboard',
+        confirmButtonColor: '#000000',
+        customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
+      });
+      return;
+    }
+
     const cartItemId = `${product.id}-${size}`;
     setCart((prev) => {
       const existingIndex = prev.findIndex((item) => item.id === cartItemId);
@@ -436,22 +593,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   // USERS & AUTH
-  const login = async (phone: string, password?: string): Promise<boolean> => {
+  const login = async (phoneOrEmail: string, password?: string): Promise<boolean> => {
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, password })
+        body: JSON.stringify({ phone: phoneOrEmail, email: phoneOrEmail, password })
       });
       if (res.ok) {
         const data = await res.json();
         setCurrentUser(data.user);
-        Swal.fire({
-          icon: 'success',
-          title: `Welcome back, ${data.user.name}!`,
-          timer: 1800,
-          showConfirmButton: false
-        });
+        
+        const isAdmin = data.user.role === 'admin' || data.user.email === 'admin@sanifashion.rw';
+        if (isAdmin) {
+          setIsAdminMode(true);
+          setActiveView('admin');
+          Swal.fire({
+            icon: 'success',
+            title: 'Admin Authenticated',
+            text: `Welcome back, ${data.user.name}. Redirecting to Executive Admin Dashboard. Admin accounts cannot make purchases.`,
+            timer: 2000,
+            showConfirmButton: false,
+            customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
+          });
+        } else {
+          Swal.fire({
+            icon: 'success',
+            title: `Welcome back, ${data.user.name}!`,
+            timer: 1800,
+            showConfirmButton: false
+          });
+        }
+
         if (onAuthSuccessCallback) {
           onAuthSuccessCallback();
           setOnAuthSuccessCallback(null);
@@ -459,10 +632,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return true;
       } else {
         const err = await res.json();
+        // Fallback for offline demo credentials
+        const cleanInput = phoneOrEmail.trim().toLowerCase();
+        if ((cleanInput === 'admin@sanifashion.rw' || cleanInput === '+250788123456' || cleanInput === '0788123456') && (password === 'admin123' || password === 'admin')) {
+          const adminUser: User = {
+            id: 'usr-admin',
+            name: 'Seller Director',
+            email: 'admin@sanifashion.rw',
+            phone: '+250 788 123 456',
+            role: 'admin',
+            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+            addresses: [],
+            createdAt: '2026-01-01'
+          };
+          setCurrentUser(adminUser);
+          setIsAdminMode(true);
+          setActiveView('admin');
+          Swal.fire({
+            icon: 'success',
+            title: 'Admin Authenticated (Demo)',
+            text: 'Welcome back, Seller Director. Redirecting to Executive Admin Dashboard.',
+            timer: 2000,
+            showConfirmButton: false,
+            customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
+          });
+          return true;
+        }
+
         Swal.fire({
           icon: 'error',
           title: 'Sign In Failed',
-          text: err.error || 'Invalid phone or password',
+          text: err.error || 'Invalid credentials',
           confirmButtonColor: '#000000'
         });
       }

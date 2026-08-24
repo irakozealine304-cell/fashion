@@ -4,7 +4,7 @@ import { useStore } from '../context/StoreContext';
 
 const heroImages = [
   {
-    url: 'https://images.unsplash.com/photo-1572804013309-82a89b47afc2?auto=format&fit=crop&w=1200&q=80',
+    url: 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=800&q=80',
     title: 'Signature Orange Draped Gown'
   },
   {
@@ -16,8 +16,8 @@ const heroImages = [
     title: 'Luxury Evening Celebration'
   },
   {
-    url: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=80',
-    title: 'Modern Couture Collection'
+    url: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80',
+    title: 'Modern Fashion Collection'
   }
 ];
 

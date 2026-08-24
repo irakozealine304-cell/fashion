@@ -138,7 +138,7 @@ export const createProduct = async (req: Request, res: Response) => {
   try {
     const data: Product = {
       id: `prod-${Date.now()}`,
-      name: req.body.name || 'New Haute Couture Piece',
+      name: req.body.name || 'New Fashion Product',
       slug: req.body.slug || req.body.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `prod-${Date.now()}`,
       category: req.body.category || (Array.isArray(req.body.categories) && req.body.categories[0]) || 'Dresses',
       categories: Array.isArray(req.body.categories) && req.body.categories.length > 0 
@@ -164,7 +164,7 @@ export const createProduct = async (req: Request, res: Response) => {
         { size: 'L', stock: 8 },
         { size: 'XL', stock: 4 }
       ],
-      description: req.body.description || 'Luxury ready-to-wear silhouette crafted at SANI atelier in Kigali.',
+      description: req.body.description || 'Luxury ready-to-wear dress available at SANI boutique in Kigali.',
       details: req.body.details || {
         fabric: 'Sculpting luxury blend',
         fit: 'True to size',

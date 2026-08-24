@@ -40,7 +40,7 @@ export const apiRouter = Router();
 apiRouter.get('/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'SANI FASHION Haute Couture Backend (Prisma / Express)',
+    service: 'SANI FASHION Boutique Backend (Prisma / Express)',
     timestamp: new Date().toISOString()
   });
 });
@@ -78,6 +78,10 @@ apiRouter.put('/settings', updateSettings);
 
 // Analytics Routes
 apiRouter.get('/analytics', getAnalytics);
+
+// Gemini AI Assistant Route
+import { generateProductDetailsWithGemini } from '../controllers/geminiController';
+apiRouter.post('/gemini/generate-product-details', generateProductDetailsWithGemini);
 
 // Subscription / VIP Newsletter Route
 import { subscribeNewsletter } from '../controllers/subscriptionController';
