@@ -1,0 +1,6 @@
+{
+  "name": "SANI FASHION",
+  "description": "Premium full-stack fashion e-commerce platform with elegant shopping catalog, interactive product galleries, cart, step-by-step checkout, manual payment verification, order tracking, and comprehensive admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

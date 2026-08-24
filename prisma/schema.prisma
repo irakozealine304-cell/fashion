@@ -1,0 +1,192 @@
+// Prisma schema for SANI FASHION Luxury Haute Couture E-Commerce Platform
+
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Product {
+  id              String         @id @default(cuid())
+  name            String
+  slug            String         @unique
+  category        String         // e.g. "Dresses", "Summer", "Occasion", "Party", "New In"
+  subcategory     String?
+  style           String?        // e.g. "Maxi", "Midi", "Mini", "Bodycon", "Slip", "Corset", "Cut-out"
+  colour          String?        // e.g. "Burgundy", "Soft Pink", "Brown Floral", "Black", "Sage"
+  bodyFit         String?        // e.g. "Regular", "Hourglass", "Tall", "Petite", "Plus / Curvy"
+  collection      String?        // e.g. "Summer Edit", "Occasion 2026", "Party Wear"
+  price           Float          // in USD
+  originalPrice   Float?
+  discountPercent Float?
+  rating          Float          @default(5.0)
+  reviewCount     Int            @default(0)
+  images          String         // JSON array of image URLs
+  sizes           String         // JSON array of sizes with stock
+  description     String
+  fabric          String?
+  fit             String?
+  care            String?
+  delivery        String?
+  modelStats      String?
+  isNewArrival    Boolean        @default(true)
+  isTrending      Boolean        @default(false)
+  isFeatured      Boolean        @default(true)
+  isSummer        Boolean        @default(false)
+  isOccasion      Boolean        @default(false)
+  isParty         Boolean        @default(false)
+  stock           Int            @default(20)
+  sku             String         @unique
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  orderItems      OrderItem[]
+}
+
+model Order {
+  id                 String       @id @default(cuid())
+  orderNumber        String       @unique // e.g. SANI-2026-102938
+  customerId         String?
+  customerName       String
+  customerEmail      String
+  customerPhone      String
+  shippingFullName   String
+  shippingPhone      String
+  shippingEmail      String?
+  shippingProvince   String
+  shippingDistrict   String
+  shippingSector     String
+  shippingAddress    String
+  shippingNotes      String?
+  subtotal           Float
+  shippingFee        Float
+  tax                Float
+  discountAmount     Float        @default(0)
+  total              Float
+  amountPaid         Float        @default(0)
+  remainingBalance   Float        @default(0)
+  paymentStatus      String       @default("Unpaid") // "Unpaid", "Partially Paid", "Fully Paid"
+  orderStatus        String       @default("Pending Payment")
+  deliveryStatus     String       @default("Pending")
+  paymentChannel     String?
+  paymentRef         String?
+  driverId           String?
+  driverName         String?
+  driverPhone        String?
+  notes              String?
+  timeline           String       // JSON array of timeline steps
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  items              OrderItem[]
+  paymentLogs        PaymentLog[]
+  user               User?        @relation(fields: [customerId], references: [id])
+  driver             Driver?      @relation(fields: [driverId], references: [id])
+}
+
+model OrderItem {
+  id            String    @id @default(cuid())
+  orderId       String
+  productId     String?
+  name          String
+  price         Float
+  image         String
+  size          String
+  quantity      Int
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product?  @relation(fields: [productId], references: [id])
+}
+
+model PaymentLog {
+  id          String   @id @default(cuid())
+  orderId     String
+  amountUSD   Float
+  amountRWF   Int
+  method      String
+  ref         String
+  notes       String?
+  recordedBy  String
+  recordedAt  DateTime @default(now())
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Driver {
+  id               String   @id @default(cuid())
+  driverId         String   @unique
+  name             String
+  phone            String
+  email            String?
+  vehicleType      String
+  vehiclePlate     String
+  status           String   @default("Active")
+  activeDeliveries Int      @default(0)
+  totalDeliveries  Int      @default(0)
+  rating           Float    @default(5.0)
+  createdAt        DateTime @default(now())
+
+  orders           Order[]
+}
+
+model User {
+  id          String    @id @default(cuid())
+  name        String
+  email       String    @unique
+  phone       String
+  password    String    @default("123456")
+  role        String    @default("customer")
+  avatar      String?
+  createdAt   DateTime  @default(now())
+
+  addresses   Address[]
+  orders      Order[]
+}
+
+model Address {
+  id           String  @id @default(cuid())
+  userId       String
+  fullName     String
+  phone        String
+  email        String?
+  province     String  @default("Kigali City")
+  district     String
+  sector       String
+  address      String
+  isDefault    Boolean @default(false)
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StoreSettings {
+  id                      String   @id @default("default-settings")
+  storeName               String   @default("SANI FASHION")
+  tagline                 String   @default("Kigali • Luxury Haute Couture & Ready-to-Wear Atelier")
+  announcementText        String   @default("✦ SANI ATELIER KIGALI: SAME-DAY EXPRESS DISPATCH • MOMO VERIFIED • NEW COLLECTION LIVE ✦")
+  isAnnouncementActive    Boolean  @default(true)
+  heroHeadline            String   @default("ELEVATE YOUR SILHOUETTE")
+  heroSubheadline         String   @default("Discover the 2026 Haute Couture and Ready-to-Wear collection. Handcrafted silhouettes, sculpted fits, and luxury fabrics tailored for modern elegance in Kigali.")
+  heroBadge               String   @default("ATELIER COLLECTION 2026")
+  heroImage               String   @default("https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1800&q=90")
+  heroCtaText             String   @default("EXPLORE THE COLLECTION")
+  heroSecondaryCtaText    String   @default("VIEW LOOKBOOK")
+  phonePrimary            String   @default("+250 788 123 456")
+  phoneSupport            String   @default("+250 788 654 321")
+  emailPrimary            String   @default("contact@sanifashion.rw")
+  physicalLocation        String   @default("KG 9 Ave, Haute Couture Boulevard, Nyarutarama, Kigali, Rwanda")
+  workingHours            String   @default("Monday - Saturday: 8:30 AM - 8:00 PM (CAT)")
+  momoMerchantCode        String   @default("987 654")
+  momoAccountName         String   @default("SANI FASHION BOUTIQUE LTD")
+  airtelMerchantCode      String   @default("123 456")
+  airtelAccountName       String   @default("SANI FASHION ATELIER")
+  bankName                String   @default("Bank of Kigali (BK)")
+  bankAccountNumber       String   @default("00045-0129845-88 (RWF)")
+  bankAccountName         String   @default("SANI FASHION ATELIER SARL")
+  rwfRate                 Int      @default(1320)
+  standardShippingFeeUSD  Float    @default(5)
+  expressShippingFeeUSD   Float    @default(10)
+  freeShippingThresholdUSD Float   @default(100)
+  taxRatePercent          Float    @default(8)
+  storeNotice             String   @default("Atelier orders received on Sunday will be processed on Monday morning.")
+  isStoreNoticeActive     Boolean  @default(false)
+  updatedAt               DateTime @default(now())
+}
