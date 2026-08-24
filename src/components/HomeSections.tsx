@@ -7,6 +7,8 @@ import { useStore } from '../context/StoreContext';
 export const HomeSections: React.FC = () => {
   const { products, setActiveView, setSelectedCategory } = useStore();
   const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [isSubscribing, setIsSubscribing] = useState(false);
+  const [visibleProducts, setVisibleProducts] = useState(8);
 
   // 5 Signature Categories matching the user request
   const curatedCategories = [
@@ -40,9 +42,12 @@ export const HomeSections: React.FC = () => {
     }
   ];
 
-  // New Arrivals & Trending products matching reference image
-  const newArrivals = products.filter((p) => p.isNewArrival).slice(0, 4);
-  const trendingDresses = products.filter((p) => p.category === 'Dresses' || p.isTrending).slice(0, 4);
+  const displayedProducts = products.slice(0, visibleProducts);
+  const hasMore = visibleProducts < products.length;
+
+  const handleLoadMore = () => {
+    setVisibleProducts(prev => prev + 8);
+  };
 
   const handleViewAllDresses = () => {
     setSelectedCategory('Dresses');
@@ -56,56 +61,94 @@ export const HomeSections: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail || !newsletterEmail.includes('@')) {
       Swal.fire({
         icon: 'error',
         title: 'Invalid Email',
         text: 'Please enter a valid email address.',
-        confirmButtonColor: '#000000'
+        confirmButtonColor: '#000000',
+        customClass: { popup: 'rounded-none' }
       });
       return;
     }
 
-    Swal.fire({
-      icon: 'success',
-      title: 'Welcome to SANI VIP Club!',
-      text: `Thank you for subscribing with ${newsletterEmail}. Your VIP status is now active.`,
-      confirmButtonColor: '#000000',
-      customClass: { popup: 'rounded-2xl' }
-    });
-    setNewsletterEmail('');
+    setIsSubscribing(true);
+    try {
+      const response = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: newsletterEmail })
+      });
+      
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Welcome to the Inner Circle.',
+          text: data.message || 'You are now a VIP member. Check your inbox for your exclusive welcome gift.',
+          confirmButtonColor: '#000000',
+          customClass: { popup: 'rounded-none' }
+        });
+        setNewsletterEmail('');
+      } else {
+        throw new Error(data.error || 'Failed to subscribe.');
+      }
+    } catch (error: any) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Subscription Error',
+        text: error.message || 'Something went wrong. Please try again later.',
+        confirmButtonColor: '#000000',
+        customClass: { popup: 'rounded-none' }
+      });
+    } finally {
+      setIsSubscribing(false);
+    }
   };
 
   return (
     <div className="space-y-16 sm:space-y-24 py-8 sm:py-12">
-      {/* 1. NEW ARRIVALS SECTION */}
+      {/* 1. COLLECTION SECTION */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between mb-8 pb-3 border-b border-neutral-200">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-[0.15em] text-neutral-950 uppercase">
-              NEW ARRIVALS
+              THE COLLECTION
             </h2>
             <p className="text-xs sm:text-sm text-neutral-500 mt-1">
-              Shop the latest trends
+              Explore our meticulously crafted pieces.
             </p>
           </div>
           <button
-            onClick={handleViewAllDresses}
-            className="text-xs font-bold tracking-widest text-neutral-900 uppercase hover:text-neutral-600 underline underline-offset-4 flex items-center gap-1 group"
+            onClick={() => { setActiveView('shop'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            className="text-xs font-bold tracking-widest text-neutral-900 uppercase hover:text-neutral-600 underline underline-offset-4 flex items-center gap-1 group cursor-pointer"
           >
-            <span>VIEW ALL</span>
+            <span>SHOP ALL</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
 
-        {/* 4-COLUMN PRODUCT GRID MATCHING IMAGE */}
+        {/* 4-COLUMN PRODUCT GRID */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-          {newArrivals.map((product) => (
+          {displayedProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
+
+        {/* LOAD MORE BUTTON */}
+        {hasMore && (
+          <div className="mt-12 flex justify-center">
+            <button
+              onClick={handleLoadMore}
+              className="px-10 py-4 border border-black text-black text-xs font-bold tracking-[0.2em] uppercase hover:bg-black hover:text-white transition-colors cursor-pointer rounded-none"
+            >
+              LOAD MORE
+            </button>
+          </div>
+        )}
       </section>
 
       {/* 2. CURATED CATEGORIES ROW */}
@@ -114,7 +157,7 @@ export const HomeSections: React.FC = () => {
           <span className="text-xs font-bold tracking-[0.25em] text-neutral-500 uppercase">
             Curated Collections
           </span>
-          <h2 className="font-serif-luxury text-2xl sm:text-3xl font-medium text-neutral-950 mt-1">
+          <h2 className="font-serif text-2xl sm:text-3xl font-medium text-neutral-950 mt-1">
             Shop By Silhouette
           </h2>
         </div>
@@ -124,7 +167,7 @@ export const HomeSections: React.FC = () => {
             <div
               key={cat.id}
               onClick={() => handleCategoryClick(cat.name)}
-              className="group relative aspect-[4/5] rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-xl transition-all duration-500 bg-neutral-100"
+              className="group relative aspect-[4/5] overflow-hidden cursor-pointer shadow-sm hover:shadow-xl transition-all duration-500 bg-neutral-100 rounded-none"
             >
               <img
                 src={cat.image}
@@ -148,35 +191,7 @@ export const HomeSections: React.FC = () => {
         </div>
       </section>
 
-      {/* 3. TRENDING DRESSES SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-8 pb-3 border-b border-neutral-200">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-[0.15em] text-neutral-950 uppercase">
-              TRENDING DRESSES
-            </h2>
-            <p className="text-xs sm:text-sm text-neutral-500 mt-1">
-              Most coveted looks of the season
-            </p>
-          </div>
-          <button
-            onClick={handleViewAllDresses}
-            className="text-xs font-bold tracking-widest text-neutral-900 uppercase hover:text-neutral-600 underline underline-offset-4 flex items-center gap-1 group"
-          >
-            <span>VIEW ALL</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </button>
-        </div>
-
-        {/* 4-COLUMN PRODUCT GRID */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
-          {trendingDresses.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* 4. LUXURY EDITORIAL PROMO BANNER */}
+      {/* 3. LUXURY EDITORIAL PROMO BANNER */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden bg-neutral-950 text-white min-h-[360px] sm:min-h-[400px] flex items-center">
           <div className="absolute inset-0 opacity-40">
@@ -203,38 +218,40 @@ export const HomeSections: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. NEWSLETTER & VIP ACCESS */}
-      <section className="bg-neutral-100 py-16">
+      {/* 4. NEWSLETTER & VIP ACCESS */}
+      <section className="bg-neutral-950 text-white py-20 sm:py-24">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <span className="text-xs font-bold tracking-[0.3em] text-neutral-500 uppercase">
-            JOIN SANI VIP
+          <span className="text-xs font-bold tracking-[0.3em] text-neutral-400 uppercase">
+            SANI VIP INNER CIRCLE
           </span>
-          <h2 className="font-serif-luxury text-2xl sm:text-3xl lg:text-4xl font-medium text-neutral-950 mt-2 mb-3">
-            Receive Private Invitations & First Drops
+          <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal mt-4 mb-6">
+            Own the Room. Before Anyone Else.
           </h2>
-          <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto mb-8 font-light">
-            Subscribe to receive exclusive early access to private trunk shows, limited dress drops, and editorial styling guides.
+          <p className="text-sm sm:text-base text-neutral-300 max-w-xl mx-auto mb-10 font-light leading-relaxed">
+            Step into the inner circle. Subscribe to unlock immediate priority access to limited collections, private drops, and expert styling advice tailored precisely for you.
           </p>
 
-          <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
+          <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-0 max-w-lg mx-auto shadow-2xl">
             <input
               type="email"
               value={newsletterEmail}
               onChange={(e) => setNewsletterEmail(e.target.value)}
-              placeholder="Enter your email address..."
+              placeholder="Your email address"
               required
-              className="flex-1 px-5 py-3.5 bg-white border border-neutral-300 rounded-none text-xs focus:outline-none focus:border-black text-neutral-900"
+              disabled={isSubscribing}
+              className="flex-1 px-6 py-4 bg-white/10 border border-white/20 rounded-none text-sm text-white placeholder-neutral-400 focus:outline-none focus:bg-white/15 focus:border-white transition-colors"
             />
             <button
               type="submit"
-              className="px-8 py-3.5 bg-black text-white text-xs font-bold tracking-[0.15em] uppercase hover:bg-neutral-800 transition-colors flex items-center justify-center gap-2"
+              disabled={isSubscribing}
+              className="px-8 py-4 bg-white text-black text-xs font-bold tracking-[0.15em] uppercase hover:bg-neutral-200 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed border border-white"
             >
-              <span>SUBSCRIBE</span>
-              <Send className="w-3.5 h-3.5" />
+              <span>{isSubscribing ? 'JOINING...' : 'BECOME A VIP'}</span>
+              {!isSubscribing && <Send className="w-3.5 h-3.5" />}
             </button>
           </form>
-          <p className="text-[11px] text-neutral-400 mt-3">
-            By subscribing, you agree to SANI FASHION terms & privacy policy. Unsubscribe anytime.
+          <p className="text-[11px] text-neutral-500 mt-5 uppercase tracking-widest">
+            Join today to receive 15% off your next order.
           </p>
         </div>
       </section>

@@ -11,13 +11,7 @@ import {
   PaymentChannel,
   OrderStatus
 } from '../types';
-import {
-  INITIAL_PRODUCTS,
-  INITIAL_ORDERS,
-  INITIAL_DRIVERS,
-  INITIAL_USERS,
-  INITIAL_STORE_SETTINGS
-} from '../data/initialData';
+import { INITIAL_STORE_SETTINGS } from '../data/initialData';
 import Swal from 'sweetalert2';
 
 interface StoreContextType {
@@ -125,17 +119,17 @@ const StoreContext = createContext<StoreContextType | undefined>(undefined);
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // 1. Core State
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(INITIAL_STORE_SETTINGS);
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
-  const [drivers, setDrivers] = useState<Driver[]>(INITIAL_DRIVERS);
-  const [users, setUsers] = useState<User[]>(INITIAL_USERS);
-  const [currentUser, setCurrentUser] = useState<User | null>(INITIAL_USERS[0]); // Default customer account for seamless exploration
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   // 2. Active Selection States
   const [selectedProductSlug, setSelectedProductSlug] = useState<string | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
-  const [activeOrder, setActiveOrder] = useState<Order | null>(INITIAL_ORDERS[0]);
+  const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [activeView, setActiveView] = useState<StoreContextType['activeView']>('home');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -147,20 +141,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [onAuthSuccessCallback, setOnAuthSuccessCallback] = useState<(() => void) | null>(null);
 
   // 4. Cart & Wishlist
-  const [cart, setCart] = useState<CartItem[]>([
-    {
-      id: 'cart-init-1',
-      productId: 'prod-1',
-      name: 'Cut Out Bodycon Mini Dress',
-      price: 38.0,
-      originalPrice: 50.0,
-      image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
-      size: 'S',
-      quantity: 1,
-      stock: 12
-    }
-  ]);
-  const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-1', 'prod-2']);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 
   // 5. Currency
   const [currency, setCurrency] = useState<Currency>('USD');
@@ -192,7 +174,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await fetch('/api/products');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setProducts(data);
         }
       }
@@ -208,7 +190,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await fetch('/api/orders');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setOrders(data);
         }
       }
@@ -222,7 +204,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await fetch('/api/drivers');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setDrivers(data);
         }
       }
@@ -236,7 +218,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await fetch('/api/users');
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setUsers(data);
         }
       }

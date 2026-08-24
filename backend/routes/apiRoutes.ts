@@ -78,3 +78,7 @@ apiRouter.put('/settings', updateSettings);
 
 // Analytics Routes
 apiRouter.get('/analytics', getAnalytics);
+
+// Subscription / VIP Newsletter Route
+import { subscribeNewsletter } from '../controllers/subscriptionController';
+apiRouter.post('/subscribe', subscribeNewsletter);
