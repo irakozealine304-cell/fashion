@@ -42,20 +42,12 @@ export const INITIAL_CATEGORIES: Category[] = [
     subcategories: ['This Week', 'Bestsellers', 'Runway Edit']
   },
   {
-    id: 'cat-summer',
-    name: 'Summer',
-    slug: 'summer',
-    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
-    itemCount: 42,
-    subcategories: ['Resort Maxi', 'Floral Prints', 'Linen Blend', 'Sundresses']
-  },
-  {
-    id: 'cat-occasion',
-    name: 'Occasion',
-    slug: 'occasion',
-    image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80',
-    itemCount: 38,
-    subcategories: ['Gala Gowns', 'Wedding Guest', 'Cocktail Chic', 'Formal Tailoring']
+    id: 'cat-wedding',
+    name: 'Wedding',
+    slug: 'wedding',
+    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+    itemCount: 28,
+    subcategories: ['Bridal Gowns', 'Wedding Guest', 'Bridesmaid', 'White Silhouettes']
   },
   {
     id: 'cat-party',
@@ -63,26 +55,42 @@ export const INITIAL_CATEGORIES: Category[] = [
     slug: 'party',
     image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=80',
     itemCount: 45,
-    subcategories: ['Bodycon Minis', 'Corset Dresses', 'Cut-Out Styles', 'Satin Slip']
+    subcategories: ['Bodycon Minis', 'Corset Dresses', 'Cut-Out Styles', 'Satin Slip', 'Sequin Glam']
   },
   {
-    id: 'cat-dresses',
-    name: 'Dresses',
-    slug: 'dresses',
+    id: 'cat-casual',
+    name: 'Casual',
+    slug: 'casual',
+    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+    itemCount: 32,
+    subcategories: ['Daytime Chic', 'Brunch Dresses', 'Ribbed Knits', 'Effortless Midi']
+  },
+  {
+    id: 'cat-occasion',
+    name: 'Occasion',
+    slug: 'occasion',
     image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80',
-    itemCount: 54,
-    subcategories: ['Maxi Dresses', 'Midi Dresses', 'Mini Dresses', 'Bodycon Dresses', 'Evening Gowns']
+    itemCount: 38,
+    subcategories: ['Gala Gowns', 'Cocktail Chic', 'Formal Evening', 'Sculpted Column']
+  },
+  {
+    id: 'cat-summer',
+    name: 'Summer',
+    slug: 'summer',
+    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+    itemCount: 42,
+    subcategories: ['Resort Maxi', 'Floral Prints', 'Linen Blend', 'Sundresses']
   }
 ];
 
 export const INITIAL_PRODUCTS: Product[] = [
-  // 1. BURGUNDY SQUARE NECK MAXI DRESS (from uploaded screenshot #1)
+  // 1. BURGUNDY SQUARE NECK MAXI DRESS
   {
     id: 'prod-1',
     name: 'Burgundy Square Neck Sculpted Maxi Dress',
     slug: 'burgundy-square-neck-sculpted-maxi-dress',
-    category: 'Dresses',
-    categories: ['Dresses', 'Occasion', 'Party', 'New In', 'Maxi Dresses'],
+    category: 'Occasion',
+    categories: ['New In', 'Occasion', 'Party', 'Wedding', 'Dresses'],
     subcategory: 'Maxi Dresses',
     style: 'Maxi',
     colour: 'Burgundy',
@@ -124,13 +132,13 @@ export const INITIAL_PRODUCTS: Product[] = [
     createdAt: '2026-08-20'
   },
 
-  // 2. BLUSH PINK CROSS-HALTER KEYHOLE MIDI DRESS (from uploaded screenshot #2)
+  // 2. BLUSH PINK CROSS-HALTER KEYHOLE MIDI DRESS
   {
     id: 'prod-2',
     name: 'Blush Pink Cross-Halter Keyhole Midi Dress',
     slug: 'blush-pink-cross-halter-keyhole-midi-dress',
-    category: 'Dresses',
-    categories: ['Dresses', 'Summer', 'Party', 'Occasion', 'New In', 'Midi Dresses'],
+    category: 'Summer',
+    categories: ['New In', 'Summer', 'Party', 'Casual', 'Occasion', 'Wedding'],
     subcategory: 'Midi Dresses',
     style: 'Midi',
     colour: 'Soft Pink',
@@ -172,13 +180,13 @@ export const INITIAL_PRODUCTS: Product[] = [
     createdAt: '2026-08-19'
   },
 
-  // 3. ESPRESSO PEACH FLORAL SLEEVELESS COLUMN GOWN (from uploaded screenshot #3)
+  // 3. ESPRESSO PEACH FLORAL SLEEVELESS COLUMN GOWN
   {
     id: 'prod-3',
     name: 'Espresso Peach Floral Column Maxi Gown',
     slug: 'espresso-peach-floral-column-maxi-gown',
-    category: 'Dresses',
-    categories: ['Dresses', 'Summer', 'Occasion', 'New In', 'Maxi Dresses'],
+    category: 'Summer',
+    categories: ['New In', 'Summer', 'Occasion', 'Wedding', 'Casual'],
     subcategory: 'Maxi Dresses',
     style: 'Maxi',
     colour: 'Brown Floral',
@@ -225,8 +233,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-4',
     name: 'Black Sequin Plunge Maxi Dress',
     slug: 'black-sequin-plunge-maxi-dress',
-    category: 'Dresses',
-    categories: ['Dresses', 'Party', 'Summer', 'New In', 'Maxi Dresses'],
+    category: 'Party',
+    categories: ['Party', 'Occasion', 'New In'],
     subcategory: 'Maxi Dresses',
     style: 'Maxi',
     colour: 'Black',
@@ -261,8 +269,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     isTrending: true,
     isFeatured: true,
     isParty: true,
-    isSummer: true,
-    isOccasion: false,
+    isSummer: false,
+    isOccasion: true,
     stock: 57,
     sku: 'SN-DRS-004',
     createdAt: '2026-08-17'
@@ -273,8 +281,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-5',
     name: 'Champagne Cowl Neck Liquid Satin Gown',
     slug: 'champagne-cowl-neck-liquid-satin-gown',
-    category: 'Dresses',
-    categories: ['Dresses', 'Occasion', 'Party', 'Summer', 'New In', 'Maxi Dresses'],
+    category: 'Wedding',
+    categories: ['Wedding', 'Occasion', 'Party', 'New In'],
     subcategory: 'Maxi Dresses',
     style: 'Slip',
     colour: 'Champagne',
@@ -297,7 +305,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { size: 'L', stock: 6 },
       { size: 'XL', stock: 3 }
     ],
-    description: 'Effortless luxury in radiant champagne satin. Draped cowl neckline with delicate spaghetti straps and a low crossover back.',
+    description: 'Effortless luxury in radiant champagne satin. Draped cowl neckline with delicate spaghetti straps and a low crossover back. Perfect for bridal ceremonies, engagement dinners, and luxury celebrations.',
     details: {
       fabric: '100% Liquid Silk Satin.',
       fit: 'Fluid bias cut.',
@@ -321,8 +329,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-6',
     name: 'Sage Green Ruched Mesh Corset Midi',
     slug: 'sage-green-ruched-mesh-corset-midi',
-    category: 'Dresses',
-    categories: ['Dresses', 'Summer', 'Party', 'Occasion', 'New In', 'Midi Dresses'],
+    category: 'Summer',
+    categories: ['Summer', 'Party', 'Casual', 'New In', 'Occasion'],
     subcategory: 'Midi Dresses',
     style: 'Corset',
     colour: 'Sage Green',
@@ -345,7 +353,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { size: 'L', stock: 7 },
       { size: 'XL', stock: 2 }
     ],
-    description: 'Botanical sage green double-layered mesh midi dress with full-body ruching and boned corset underlay.',
+    description: 'Botanical sage green double-layered mesh midi dress with full-body ruching and boned corset underlay. Versatile for brunch, garden parties, or casual city outings.',
     details: {
       fabric: '92% Nylon Mesh, 8% Elastane.',
       fit: 'Sculpting midi fit with adjustable side ties.',
@@ -369,8 +377,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-7',
     name: 'Emerald Royale Asymmetric Slit Gala Gown',
     slug: 'emerald-royale-asymmetric-slit-gala-gown',
-    category: 'Dresses',
-    categories: ['Dresses', 'Occasion', 'Party', 'Maxi Dresses'],
+    category: 'Occasion',
+    categories: ['Wedding', 'Occasion', 'Party'],
     subcategory: 'Evening Dresses',
     style: 'Maxi',
     colour: 'Emerald',
@@ -393,7 +401,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { size: 'L', stock: 5 },
       { size: 'XL', stock: 2 }
     ],
-    description: 'An architectural evening gown in deep emerald crepe with one-shoulder drapery and thigh-high side slit.',
+    description: 'An architectural evening gown in deep emerald crepe with one-shoulder drapery and thigh-high side slit. A standout selection for wedding receptions and black-tie galas.',
     details: {
       fabric: 'Heavyweight Matte Satin & Crepe.',
       fit: 'Floor-sweeping gown fit with boned inner corset.',
@@ -417,8 +425,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     id: 'prod-8',
     name: 'Ivory Sculpted Double-Breasted Blazer Dress',
     slug: 'ivory-sculpted-double-breasted-blazer-dress',
-    category: 'Dresses',
-    categories: ['Dresses', 'Occasion', 'Party', 'New In', 'Mini Dresses', 'Outerwear'],
+    category: 'Casual',
+    categories: ['Casual', 'Occasion', 'Wedding', 'Party', 'New In'],
     subcategory: 'Mini Dresses',
     style: 'Bodycon',
     colour: 'White',
@@ -441,7 +449,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { size: 'L', stock: 6 },
       { size: 'XL', stock: 3 }
     ],
-    description: 'Impeccably tailored ivory blazer dress with peak lapels, cinched waist darts, and gold hardware buttons.',
+    description: 'Impeccably tailored ivory blazer dress with peak lapels, cinched waist darts, and gold hardware buttons. Equally sharp for chic casual daywear, bridal showers, and sophisticated gatherings.',
     details: {
       fabric: '70% Fine Wool, 28% Viscose, 2% Spandex.',
       fit: 'Structured tailored hourglass fit.',

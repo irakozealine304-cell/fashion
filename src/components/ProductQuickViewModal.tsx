@@ -15,13 +15,19 @@ export const ProductQuickViewModal: React.FC = () => {
     storeSettings
   } = useStore();
 
-  if (!quickViewProduct) return null;
+  const [selectedImage, setSelectedImage] = useState<string>('');
+  const [selectedSize, setSelectedSize] = useState<string>('S');
+  const [quantity, setQuantity] = useState<number>(1);
 
-  const [selectedImage, setSelectedImage] = useState(quickViewProduct.images[0] || '');
-  const [selectedSize, setSelectedSize] = useState<string>(
-    quickViewProduct.sizes[0]?.size || 'S'
-  );
-  const [quantity, setQuantity] = useState(1);
+  React.useEffect(() => {
+    if (quickViewProduct) {
+      setSelectedImage(quickViewProduct.images[0] || '');
+      setSelectedSize(quickViewProduct.sizes[0]?.size || 'S');
+      setQuantity(1);
+    }
+  }, [quickViewProduct]);
+
+  if (!quickViewProduct) return null;
 
   const isWish = isWishlisted(quickViewProduct.id);
 
@@ -148,28 +154,58 @@ export const ProductQuickViewModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Size Selector */}
+            {/* Dynamic Dress Size Selector */}
             <div className="mt-5">
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-bold text-neutral-900 tracking-wider uppercase">
-                  Select Size
+                  Select Dress Size
                 </label>
-                <span className="text-[11px] text-neutral-500">True to Seller Size</span>
+                <span className="text-[11px] font-bold text-[#d8611b]">
+                  {selectedSize ? `Size: ${selectedSize}` : 'Choose a size'}
+                </span>
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {quickViewProduct.sizes.map((s, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setSelectedSize(s.size)}
-                    className={`py-2 text-xs font-bold uppercase transition-all rounded-md border ${
-                      selectedSize === s.size
-                        ? 'bg-black text-white border-black shadow-sm'
-                        : 'bg-white text-neutral-800 border-neutral-300 hover:border-black'
-                    }`}
-                  >
-                    {s.size}
-                  </button>
-                ))}
+              <div className="flex flex-wrap gap-2">
+                {quickViewProduct.sizes && quickViewProduct.sizes.length > 0 ? (
+                  quickViewProduct.sizes.map((s, idx) => {
+                    const isSelected = selectedSize === s.size;
+                    const inStock = s.stock > 0;
+                    return (
+                      <button
+                        key={idx}
+                        disabled={!inStock}
+                        onClick={() => setSelectedSize(s.size)}
+                        className={`min-w-[48px] px-3 py-2 text-xs font-bold uppercase transition-all rounded-md border flex flex-col items-center justify-center ${
+                          isSelected
+                            ? 'bg-black text-white border-black shadow-sm ring-2 ring-black/20'
+                            : inStock
+                            ? 'bg-white text-neutral-800 border-neutral-300 hover:border-black'
+                            : 'bg-neutral-100 text-neutral-400 border-neutral-200 line-through cursor-not-allowed'
+                        }`}
+                      >
+                        <span>{s.size}</span>
+                        {inStock && s.stock <= 3 && (
+                          <span className={`text-[8px] ${isSelected ? 'text-amber-300' : 'text-amber-600'}`}>
+                            {s.stock} left
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                ) : (
+                  ['XS', 'S', 'M', 'L', 'XL'].map((s, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedSize(s)}
+                      className={`px-3 py-2 text-xs font-bold uppercase transition-all rounded-md border ${
+                        selectedSize === s
+                          ? 'bg-black text-white border-black shadow-sm'
+                          : 'bg-white text-neutral-800 border-neutral-300 hover:border-black'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))
+                )}
               </div>
             </div>
 

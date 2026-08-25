@@ -1,74 +1,133 @@
 import React, { useState } from 'react';
 import {
   Package,
-  User,
-  MapPin,
-  Clock,
-  CheckCircle2,
-  Truck,
-  Phone,
-  Copy,
-  ChevronRight,
-  ShieldCheck,
-  CreditCard,
+  User as UserIcon,
   LogIn,
+  Camera,
+  Copy,
+  Truck,
+  Lock,
+  Eye,
+  EyeOff,
+  LogOut,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  CheckCircle2,
   AlertCircle,
-  Heart,
-  ShoppingBag,
+  Plus,
   Trash2,
-  Camera
+  Star,
+  Clock,
+  Sparkles,
+  ExternalLink,
+  Navigation,
+  Check
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
-import { Order, OrderStatus } from '../types';
-import { storage } from '../lib/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import {
+  RWANDA_DISTRICTS,
+  RwandaLocation,
+  formatRwandanPhoneNumber
+} from '../utils/rwandaLocations';
+import { ShippingAddress } from '../types';
 
 export const AccountPage: React.FC = () => {
   const {
     currentUser,
     orders,
-    wishlist,
-    removeFromWishlist,
-    addToCart,
     formatPrice,
     usdToRwf,
     setActiveView,
     setActiveOrder,
     openAuthModal,
     updateUserProfile,
-    storeSettings
+    changeUserPassword,
+    logout,
+    detectedLocation,
+    setDetectedLocation,
+    detectedPhone,
+    setDetectedPhone,
+    detectLocation,
+    isDetectingLocation
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'profile' | 'addresses' | 'wishlist'>('orders');
-  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'location' | 'orders' | 'addresses'>('profile');
 
   // Form states for profile edit
   const [profileName, setProfileName] = useState(currentUser?.name || '');
-  const [profilePhone, setProfilePhone] = useState(currentUser?.phone || '');
-  const [profileAddress, setProfileAddress] = useState(currentUser?.addresses?.[0]?.address || '');
-  const [profileDistrict, setProfileDistrict] = useState(currentUser?.addresses?.[0]?.district || '');
-  const [profileSector, setProfileSector] = useState(currentUser?.addresses?.[0]?.sector || '');
+  const [profilePhone, setProfilePhone] = useState(currentUser?.phone || detectedPhone || '');
+  const [profileBio, setProfileBio] = useState('');
+  const [selectedAvatarType, setSelectedAvatarType] = useState<'sani' | 'custom'>(
+    currentUser?.avatar?.includes('sani.JPG') || !currentUser?.avatar ? 'sani' : 'custom'
+  );
+  const [customAvatarUrl, setCustomAvatarUrl] = useState(currentUser?.avatar || '/sani.JPG');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  // Form states for Password Change
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPass, setShowCurrentPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [isChangingPass, setIsChangingPass] = useState(false);
+
+  // Address Manager State
+  const [newAddressProvince, setNewAddressProvince] = useState('Kigali City');
+  const [newAddressDistrict, setNewAddressDistrict] = useState('Gasabo');
+  const [newAddressSector, setNewAddressSector] = useState('Kimironko');
+  const [newAddressStreet, setNewAddressStreet] = useState('');
+  const [newAddressInstructions, setNewAddressInstructions] = useState('');
+  const [showAddAddressModal, setShowAddAddressModal] = useState(false);
 
   if (!currentUser) {
     return (
-      <div className="max-w-md mx-auto px-4 py-24 text-center">
-        <div className="w-16 h-16 bg-neutral-100 rounded-full flex items-center justify-center mx-auto mb-4 text-neutral-400">
-          <User className="w-8 h-8" />
+      <div className="max-w-md mx-auto px-4 py-20 text-center animate-in fade-in duration-300">
+        <div className="w-24 h-24 mx-auto mb-6 relative">
+          <img
+            src="/sani.JPG"
+            alt="SANI Fashion"
+            className="w-24 h-24 rounded-full object-cover border-2 border-neutral-900 shadow-xl"
+          />
+          <div className="absolute -bottom-1 -right-1 bg-black text-white p-1.5 rounded-full shadow-md">
+            <Lock className="w-4 h-4 text-[#d8611b]" />
+          </div>
         </div>
-        <h2 className="text-2xl font-serif-luxury font-medium text-neutral-900">
-          Customer Portal Sign In
+
+        <span className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-[#d8611b] block mb-1">
+          Maison SANI VIP Portal
+        </span>
+        <h2 className="text-2xl font-serif-luxury font-bold text-neutral-950 uppercase">
+          Client Account Sign In
         </h2>
-        <p className="text-xs text-neutral-500 mt-2 mb-6">
-          Sign in or create an account to view your past orders, delivery tracking, saved addresses, and wishlist.
+        <p className="text-xs text-neutral-600 mt-2.5 mb-8 leading-relaxed">
+          Access your personal profile, track active Rwanda deliveries in real-time, view order invoices in RWF, and manage your security credentials.
         </p>
+
         <button
           onClick={() => openAuthModal('login')}
-          className="w-full py-3.5 bg-black text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors shadow-md flex items-center justify-center gap-2"
+          className="w-full py-4 bg-neutral-950 hover:bg-black text-white text-xs font-extrabold uppercase tracking-widest rounded-xl transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2.5 group"
         >
-          <LogIn className="w-4 h-4" />
-          <span>Sign In / Create Account</span>
+          <LogIn className="w-4 h-4 text-[#d8611b] group-hover:scale-110 transition-transform" />
+          <span>Sign In / Create Client Account</span>
         </button>
+
+        <div className="mt-8 pt-6 border-t border-neutral-200 grid grid-cols-3 gap-2 text-center text-[10px] text-neutral-500">
+          <div>
+            <strong className="block text-neutral-800 font-bold text-xs">RWF</strong>
+            Local Currency
+          </div>
+          <div>
+            <strong className="block text-neutral-800 font-bold text-xs">Express</strong>
+            Kigali Delivery
+          </div>
+          <div>
+            <strong className="block text-neutral-800 font-bold text-xs">MoMo</strong>
+            Verified Payment
+          </div>
+        </div>
       </div>
     );
   }
@@ -78,35 +137,154 @@ export const AccountPage: React.FC = () => {
     (o) => o.customerEmail === currentUser.email || o.customerId === currentUser.id
   );
 
+  // Avatar image source: use sani.JPG or custom
+  const avatarImageSrc = selectedAvatarType === 'sani' ? '/sani.JPG' : (customAvatarUrl || '/sani.JPG');
+
+  // Handle Profile Save
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    let avatarUrl = currentUser.avatar;
+    setIsSavingProfile(true);
 
-    if (selectedPhoto) {
-      const storageRef = ref(storage, `users/${currentUser.id}/avatar`);
-      await uploadBytes(storageRef, selectedPhoto);
-      avatarUrl = await getDownloadURL(storageRef);
+    const phoneCheck = formatRwandanPhoneNumber(profilePhone);
+    const finalAvatar = selectedAvatarType === 'sani' ? '/sani.JPG' : customAvatarUrl;
+
+    const success = await updateUserProfile({
+      name: profileName.trim(),
+      phone: phoneCheck.formatted || profilePhone.trim(),
+      avatar: finalAvatar
+    });
+
+    setIsSavingProfile(false);
+    if (success) {
+      setDetectedPhone(phoneCheck.formatted || profilePhone.trim());
+    }
+  };
+
+  // Handle Password Change
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 4) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Password Too Short',
+        text: 'New password must be at least 4 characters long.',
+        confirmButtonColor: '#000000'
+      });
+      return;
     }
 
-    await updateUserProfile({
-      name: profileName,
-      phone: profilePhone,
-      avatar: avatarUrl,
-      addresses: [
-        {
-          id: currentUser.addresses?.[0]?.id || 'addr-1',
-          fullName: profileName,
-          phone: profilePhone,
-          email: currentUser.email,
-          province: 'Kigali City',
-          district: profileDistrict,
-          sector: profileSector,
-          address: profileAddress,
-          isDefault: true
-        }
-      ]
+    if (newPassword !== confirmPassword) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Passwords Do Not Match',
+        text: 'The new password and confirm password fields must match exactly.',
+        confirmButtonColor: '#000000'
+      });
+      return;
+    }
+
+    setIsChangingPass(true);
+    const res = await changeUserPassword(currentPassword, newPassword);
+    setIsChangingPass(false);
+
+    if (res.success) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    }
+  };
+
+  // Handle Logout Confirmation
+  const handleLogoutClick = () => {
+    Swal.fire({
+      title: 'Sign Out Confirmation',
+      text: 'Are you sure you want to sign out of your SANI Fashion account?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#000000',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, Sign Out',
+      cancelButtonText: 'Stay Signed In',
+      customClass: { popup: 'rounded-2xl' }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        logout();
+        setActiveView('home');
+      }
     });
-    setSelectedPhoto(null);
+  };
+
+  // Handle Add New Rwanda Address
+  const handleAddNewAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAddressStreet.trim()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Street Address Required',
+        text: 'Please specify your street, building, or landmark details.',
+        confirmButtonColor: '#000000'
+      });
+      return;
+    }
+
+    const newAddr: ShippingAddress = {
+      id: `addr-${Date.now()}`,
+      fullName: currentUser.name,
+      phone: currentUser.phone,
+      email: currentUser.email,
+      province: newAddressProvince,
+      district: newAddressDistrict,
+      sector: newAddressSector,
+      address: newAddressStreet.trim(),
+      instructions: newAddressInstructions.trim(),
+      isDefault: (currentUser.addresses?.length || 0) === 0
+    };
+
+    const updatedAddresses = [...(currentUser.addresses || []), newAddr];
+    await updateUserProfile({ addresses: updatedAddresses });
+    setShowAddAddressModal(false);
+    setNewAddressStreet('');
+    setNewAddressInstructions('');
+
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: `Address in ${newAddr.district} added!`,
+      showConfirmButton: false,
+      timer: 2000
+    });
+  };
+
+  // Handle Set Default Address
+  const handleSetDefaultAddress = async (addressId: string) => {
+    const updated = (currentUser.addresses || []).map((addr) => ({
+      ...addr,
+      isDefault: addr.id === addressId
+    }));
+    await updateUserProfile({ addresses: updated });
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: 'Default delivery address updated',
+      showConfirmButton: false,
+      timer: 1800
+    });
+  };
+
+  // Handle Delete Address
+  const handleDeleteAddress = async (addressId: string) => {
+    const updated = (currentUser.addresses || []).filter((a) => a.id !== addressId);
+    await updateUserProfile({ addresses: updated });
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'info',
+      title: 'Address removed',
+      showConfirmButton: false,
+      timer: 1500
+    });
   };
 
   const handleCopy = (text: string, label: string) => {
@@ -121,84 +299,582 @@ export const AccountPage: React.FC = () => {
     });
   };
 
+  // Password strength calculator
+  const getPasswordStrength = (pass: string) => {
+    if (!pass) return { score: 0, text: 'None', color: 'bg-neutral-200' };
+    if (pass.length < 5) return { score: 1, text: 'Weak', color: 'bg-rose-500' };
+    if (pass.length < 8) return { score: 2, text: 'Medium', color: 'bg-amber-500' };
+    return { score: 3, text: 'Strong & Secure', color: 'bg-emerald-500' };
+  };
+
+  const passStrength = getPasswordStrength(newPassword);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200">
-        <div>
-          <span className="text-xs font-bold tracking-[0.25em] text-neutral-500 uppercase">
-            Client Portal
-          </span>
-          <h1 className="font-serif-luxury text-2xl sm:text-3xl font-medium text-neutral-950 uppercase mt-0.5">
-            WELCOME, {currentUser.name}
-          </h1>
-        </div>
+      {/* 1. TOP HERO PROFILE CARD (FEATURING SANI.JPG) */}
+      <div className="bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950 text-white rounded-3xl p-6 sm:p-10 shadow-2xl border border-neutral-800 relative overflow-hidden mb-8">
+        {/* Subtle decorative background glow */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[#d8611b]/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
-        {/* TABS */}
-        <div className="flex items-center space-x-1 sm:space-x-2 bg-neutral-100 p-1 rounded-xl">
-          <button
-            onClick={() => setActiveTab('orders')}
-            className={`px-4 py-2 text-xs font-bold uppercase rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'orders'
-                ? 'bg-white text-black shadow-sm'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            <span>My Orders ({userOrders.length})</span>
-          </button>
+        <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
+          {/* SANI Brand Avatar & User Info */}
+          <div className="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+            {/* Signature Avatar Container with sani.JPG */}
+            <div className="relative group">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-[#d8611b] shadow-2xl bg-neutral-800 relative flex-shrink-0">
+                <img
+                  src={avatarImageSrc}
+                  alt="SANI Fashion Client Portrait"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
+              <span className="absolute -bottom-2 -right-2 bg-[#d8611b] text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md shadow-md">
+                VIP
+              </span>
+            </div>
 
-          <button
-            onClick={() => setActiveTab('wishlist')}
-            className={`px-4 py-2 text-xs font-bold uppercase rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'wishlist'
-                ? 'bg-white text-black shadow-sm'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <Heart className="w-4 h-4" />
-            <span>Wishlist ({wishlist.length})</span>
-          </button>
+            {/* Profile Info */}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span className="text-[10px] font-extrabold tracking-[0.25em] text-[#d8611b] uppercase">
+                  MAISON SANI RWANDA
+                </span>
+                <span className="bg-white/10 text-neutral-300 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md">
+                  {currentUser.role === 'admin' ? 'Executive Admin' : 'Verified Client'}
+                </span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-serif-luxury font-bold text-white uppercase tracking-tight">
+                {currentUser.name}
+              </h1>
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-neutral-400 pt-1">
+                <span className="flex items-center gap-1.5 font-mono">
+                  <Phone className="w-3.5 h-3.5 text-[#d8611b]" />
+                  {currentUser.phone || detectedPhone || '+250 788 000 000'}
+                </span>
+                <span className="text-neutral-600">•</span>
+                <span>{currentUser.email}</span>
+                <span className="text-neutral-600">•</span>
+                <span className="text-emerald-400 font-medium flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5" />
+                  {detectedLocation?.district || 'Kigali'}, Rwanda
+                </span>
+              </div>
+            </div>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('profile')}
-            className={`px-4 py-2 text-xs font-bold uppercase rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'profile'
-                ? 'bg-white text-black shadow-sm'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <User className="w-4 h-4" />
-            <span>Profile</span>
-          </button>
+          {/* Quick Metrics & Logout Button */}
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <div className="grid grid-cols-2 gap-3 w-full sm:w-auto">
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center min-w-[110px]">
+                <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
+                  Total Orders
+                </span>
+                <span className="text-xl font-bold font-mono text-white">
+                  {userOrders.length}
+                </span>
+              </div>
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-3 text-center min-w-[110px]">
+                <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
+                  Currency
+                </span>
+                <span className="text-lg font-bold font-mono text-[#d8611b]">
+                  RWF (Frw)
+                </span>
+              </div>
+            </div>
 
-          <button
-            onClick={() => setActiveTab('addresses')}
-            className={`px-4 py-2 text-xs font-bold uppercase rounded-lg transition-all flex items-center gap-1.5 ${
-              activeTab === 'addresses'
-                ? 'bg-white text-black shadow-sm'
-                : 'text-neutral-600 hover:text-black'
-            }`}
-          >
-            <MapPin className="w-4 h-4" />
-            <span>Address</span>
-          </button>
+            {/* DIRECT LOGOUT BUTTON */}
+            <button
+              id="account-logout-btn"
+              onClick={handleLogoutClick}
+              className="w-full sm:w-auto px-5 py-3.5 bg-rose-600/90 hover:bg-rose-600 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 hover:scale-[1.02]"
+              title="Sign out of your account"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Log Out</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* TAB 1: USER ORDERS */}
+      {/* 2. TABBED NAVIGATION */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-4 border-b border-neutral-200 scrollbar-none">
+        <button
+          id="tab-profile"
+          onClick={() => setActiveTab('profile')}
+          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'profile'
+              ? 'bg-neutral-950 text-white shadow-md'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+          }`}
+        >
+          <UserIcon className="w-4 h-4" />
+          <span>Edit Profile</span>
+        </button>
+
+        <button
+          id="tab-security"
+          onClick={() => setActiveTab('security')}
+          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'security'
+              ? 'bg-neutral-950 text-white shadow-md'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+          }`}
+        >
+          <Lock className="w-4 h-4" />
+          <span>Password & Security</span>
+        </button>
+
+        <button
+          id="tab-location"
+          onClick={() => setActiveTab('location')}
+          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'location'
+              ? 'bg-neutral-950 text-white shadow-md'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+          }`}
+        >
+          <MapPin className="w-4 h-4 text-[#d8611b]" />
+          <span>Live Location & MoMo</span>
+        </button>
+
+        <button
+          id="tab-orders"
+          onClick={() => setActiveTab('orders')}
+          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'orders'
+              ? 'bg-neutral-950 text-white shadow-md'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+          }`}
+        >
+          <Package className="w-4 h-4" />
+          <span>My Orders ({userOrders.length})</span>
+        </button>
+
+        <button
+          id="tab-addresses"
+          onClick={() => setActiveTab('addresses')}
+          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
+            activeTab === 'addresses'
+              ? 'bg-neutral-950 text-white shadow-md'
+              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+          }`}
+        >
+          <Navigation className="w-4 h-4" />
+          <span>Saved Addresses ({currentUser.addresses?.length || 0})</span>
+        </button>
+      </div>
+
+      {/* 3. TAB 1: EDIT PROFILE & AVATAR (FEATURING SANI.JPG) */}
+      {activeTab === 'profile' && (
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Avatar Switcher / Signature Brand Portrait */}
+          <div className="bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-xs flex flex-col items-center text-center">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d8611b] mb-2">
+              PORTRAIT & AVATAR
+            </span>
+            <h3 className="text-base font-bold text-neutral-900 mb-4">
+              Profile Brand Image
+            </h3>
+
+            <div className="w-36 h-36 rounded-2xl overflow-hidden border-2 border-neutral-900 shadow-xl mb-4 relative bg-neutral-100">
+              <img
+                src={avatarImageSrc}
+                alt="Selected Portrait"
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <p className="text-xs text-neutral-500 mb-6 max-w-xs">
+              Featuring our signature <strong className="text-neutral-800">SANI Fashion Haute Portrait (sani.JPG)</strong> as your client identity emblem.
+            </p>
+
+            {/* Avatar Select Options */}
+            <div className="grid grid-cols-2 gap-2 w-full">
+              <button
+                type="button"
+                onClick={() => setSelectedAvatarType('sani')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border transition-all ${
+                  selectedAvatarType === 'sani'
+                    ? 'bg-neutral-950 text-white border-neutral-950 shadow-sm'
+                    : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#d8611b]" />
+                <span>Use sani.JPG</span>
+              </button>
+
+              <label
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border cursor-pointer transition-all ${
+                  selectedAvatarType === 'custom'
+                    ? 'bg-neutral-950 text-white border-neutral-950 shadow-sm'
+                    : 'bg-neutral-50 text-neutral-700 border-neutral-200 hover:bg-neutral-100'
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Custom</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      const url = URL.createObjectURL(e.target.files[0]);
+                      setCustomAvatarUrl(url);
+                      setSelectedAvatarType('custom');
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Profile Form */}
+          <div className="lg:col-span-2 bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+            <div className="flex items-center justify-between pb-4 border-b border-neutral-100 mb-6">
+              <div>
+                <h2 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950">
+                  Client Profile Information
+                </h2>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Update your contact details for orders, receipts, and Rwanda courier dispatches.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    required
+                    placeholder="Your Full Name"
+                    className="w-full px-4 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-neutral-800 uppercase mb-1.5 flex items-center justify-between">
+                    <span>Rwanda Mobile Phone (MoMo) *</span>
+                    <span className="text-[#d8611b] text-[10px]">MTN / Airtel</span>
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                    <input
+                      type="tel"
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                      required
+                      placeholder="+250 788 123 456"
+                      className="w-full pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs font-mono font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={currentUser.email}
+                  disabled
+                  className="w-full px-4 py-3 bg-neutral-100 border border-neutral-200 rounded-xl text-neutral-500 cursor-not-allowed font-medium"
+                />
+                <span className="text-[10px] text-neutral-400 mt-1 block">
+                  Account email cannot be modified directly. Contact support for email alterations.
+                </span>
+              </div>
+
+              <div>
+                <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                  Fashion & Style Notes (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={profileBio}
+                  onChange={(e) => setProfileBio(e.target.value)}
+                  placeholder="e.g., Preferred dress fit (Midi, Maxi, Corset), color palettes, height, or special delivery notes..."
+                  className="w-full px-4 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                />
+              </div>
+
+              <div className="pt-4 flex items-center justify-end">
+                <button
+                  type="submit"
+                  disabled={isSavingProfile}
+                  className="px-8 py-3.5 bg-neutral-950 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>{isSavingProfile ? 'Saving Changes...' : 'Save Profile Details'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 4. TAB 2: PASSWORD CHANGE & SECURITY */}
+      {activeTab === 'security' && (
+        <div className="mt-8 max-w-2xl bg-white border border-neutral-200 rounded-3xl p-6 sm:p-10 shadow-xs">
+          <div className="flex items-center gap-3 pb-4 border-b border-neutral-100 mb-6">
+            <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-700">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950">
+                Change Password & Credentials
+              </h2>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Keep your Maison SANI customer account secure with a strong password.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleChangePassword} className="space-y-5 text-xs">
+            {/* Current Password */}
+            <div>
+              <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                Current Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showCurrentPass ? 'text' : 'password'}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password (or default if new)"
+                  className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPass(!showCurrentPass)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                >
+                  {showCurrentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* New Password */}
+            <div>
+              <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                New Password *
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPass ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                  placeholder="Enter new strong password"
+                  className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPass(!showNewPass)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                >
+                  {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              {/* Live Password Strength Meter */}
+              {newPassword && (
+                <div className="mt-2 space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-neutral-500">Password Strength:</span>
+                    <span className="font-bold text-neutral-800">{passStrength.text}</span>
+                  </div>
+                  <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className={`h-full ${passStrength.color} transition-all duration-300`}
+                      style={{ width: `${(passStrength.score / 3) * 100}%` }}
+                    ></div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Confirm New Password */}
+            <div>
+              <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                Confirm New Password *
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirmPass ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  placeholder="Re-enter new password"
+                  className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPass(!showConfirmPass)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                >
+                  {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center justify-end">
+              <button
+                type="submit"
+                disabled={isChangingPass}
+                className="px-8 py-3.5 bg-neutral-950 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2"
+              >
+                <Lock className="w-4 h-4 text-[#d8611b]" />
+                <span>{isChangingPass ? 'Updating Password...' : 'Update Password'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* 5. TAB 3: LIVE LOCATION & PHONE DETECTION */}
+      {activeTab === 'location' && (
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Current Detected Coordinates & District Card */}
+          <div className="bg-gradient-to-br from-neutral-900 to-neutral-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <span className="bg-[#d8611b] text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wider">
+                  RWANDA GPS
+                </span>
+                <span className="text-neutral-400 text-xs">Active Session Detection</span>
+              </div>
+              <h3 className="text-xl font-bold font-serif-luxury uppercase mb-4">
+                {detectedLocation?.district || 'Gasabo'}, {detectedLocation?.province || 'Kigali City'}
+              </h3>
+              <div className="space-y-3 text-xs text-neutral-300">
+                <p className="flex items-start gap-2">
+                  <MapPin className="w-4 h-4 text-[#d8611b] flex-shrink-0 mt-0.5" />
+                  <span><strong>Full Address:</strong> {detectedLocation?.formattedAddress}</span>
+                </p>
+                <p className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span><strong>Express ETA:</strong> {detectedLocation?.deliveryEta}</span>
+                </p>
+                <p className="flex items-center gap-2 font-mono">
+                  <Phone className="w-4 h-4 text-[#d8611b] flex-shrink-0" />
+                  <span><strong>MoMo Phone:</strong> {detectedPhone || currentUser.phone || 'Not provided'}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-6">
+              <button
+                type="button"
+                onClick={async () => {
+                  const loc = await detectLocation();
+                  Swal.fire({
+                    icon: 'success',
+                    title: 'GPS Coordinates Localized',
+                    text: `Position: ${loc.district}, ${loc.province} (ETA: ${loc.deliveryEta})`,
+                    confirmButtonColor: '#000000'
+                  });
+                }}
+                disabled={isDetectingLocation}
+                className="w-full py-3.5 bg-[#d8611b] hover:bg-[#c05517] text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg"
+              >
+                <Navigation className={`w-4 h-4 ${isDetectingLocation ? 'animate-spin' : ''}`} />
+                <span>{isDetectingLocation ? 'Re-detecting GPS...' : 'Re-Detect GPS Location'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Rwanda District & Phone Localization Setup */}
+          <div className="lg:col-span-2 bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+            <h2 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950 mb-1">
+              Select Rwanda District & Customer Phone
+            </h2>
+            <p className="text-xs text-neutral-500 mb-6">
+              When you visit SANI Fashion, we immediately identify your district and MoMo phone for rapid one-click checkout and express delivery courier dispatch.
+            </p>
+
+            <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                    District
+                  </label>
+                  <select
+                    value={detectedLocation?.district || 'Gasabo'}
+                    onChange={(e) => {
+                      const d = RWANDA_DISTRICTS.find((item) => item.district === e.target.value);
+                      if (d) {
+                        setDetectedLocation({
+                          province: d.province,
+                          district: d.district,
+                          sector: d.sectors[0],
+                          neighborhood: `${d.sectors[0]} Sector`,
+                          formattedAddress: `${d.sectors[0]}, ${d.district}, ${d.province}, Rwanda`,
+                          deliveryEta: d.deliveryEta,
+                          deliveryFeeRwf: d.deliveryFeeRwf,
+                          latitude: d.approxLat,
+                          longitude: d.approxLng
+                        });
+                      }
+                    }}
+                    className="w-full px-3.5 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white font-medium"
+                  >
+                    {RWANDA_DISTRICTS.map((d) => (
+                      <option key={d.district} value={d.district}>
+                        {d.district} ({d.province}) - {d.deliveryFeeRwf.toLocaleString()} RWF
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                    Customer MoMo Contact Number
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
+                    <input
+                      type="tel"
+                      value={detectedPhone}
+                      onChange={(e) => setDetectedPhone(e.target.value)}
+                      placeholder="+250 788 123 456"
+                      className="w-full pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 flex-shrink-0" />
+                <p className="text-emerald-950 text-xs leading-relaxed">
+                  <strong>Rwanda Instant Courier:</strong> Your location is synchronized with Kigali central depot for 1-2 hour express motor delivery across Gasabo, Nyarugenge, and Kicukiro.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. TAB 4: MY ORDERS & INVOICES IN RWF */}
       {activeTab === 'orders' && (
         <div className="mt-8 space-y-6">
           {userOrders.length === 0 ? (
-            <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-12 text-center">
+            <div className="bg-neutral-50 border border-neutral-200 rounded-3xl p-12 text-center">
               <Package className="w-12 h-12 text-neutral-400 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-neutral-900">No Orders Yet</h3>
-              <p className="text-xs text-neutral-500 mt-1 mb-6">
-                Explore our luxury dress and ready-to-wear collections to place your first ticket.
+              <h3 className="text-base font-bold text-neutral-900">No Orders Placed Yet</h3>
+              <p className="text-xs text-neutral-500 mt-1 mb-6 max-w-sm mx-auto">
+                Explore our ready-to-wear dress catalog and place your first ticket in Rwandan Francs (RWF).
               </p>
               <button
                 onClick={() => setActiveView('shop')}
-                className="px-6 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-wider"
+                className="px-6 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-black transition-all shadow-md"
               >
                 Browse Collections
               </button>
@@ -208,18 +884,19 @@ export const AccountPage: React.FC = () => {
               const totalRwf = usdToRwf(order.total);
               const paidRwf = usdToRwf(order.amountPaid || 0);
               const remaining = order.remainingBalance ?? (order.total - (order.amountPaid || 0));
+              const remainingRwf = usdToRwf(remaining);
 
               return (
                 <div
                   key={order.id}
-                  className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+                  className="bg-white border border-neutral-200 rounded-3xl overflow-hidden shadow-xs hover:shadow-md transition-shadow"
                 >
                   {/* Order Header */}
-                  <div className="p-4 sm:p-6 bg-neutral-50 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="p-5 sm:p-6 bg-neutral-50/80 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-4">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
-                          Order Number
+                        <span className="text-[10px] uppercase font-extrabold text-neutral-400 block tracking-wider">
+                          Ticket #
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono text-sm font-bold text-neutral-950">
@@ -236,36 +913,36 @@ export const AccountPage: React.FC = () => {
                       </div>
 
                       <div className="border-l border-neutral-200 pl-4">
-                        <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
-                          Total Due
+                        <span className="text-[10px] uppercase font-extrabold text-neutral-400 block tracking-wider">
+                          Total Due (RWF)
                         </span>
-                        <span className="text-sm font-bold text-neutral-950">
-                          {formatPrice(order.total)}
+                        <span className="text-sm font-bold text-neutral-950 font-mono">
+                          {totalRwf.toLocaleString()} RWF
                         </span>
                       </div>
 
                       <div className="border-l border-neutral-200 pl-4">
-                        <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
+                        <span className="text-[10px] uppercase font-extrabold text-neutral-400 block tracking-wider">
                           Amount Paid
                         </span>
-                        <span className="text-sm font-bold text-emerald-700">
-                          +${(order.amountPaid || 0).toFixed(2)}
+                        <span className="text-sm font-bold text-emerald-700 font-mono">
+                          +{paidRwf.toLocaleString()} RWF
                         </span>
                       </div>
 
                       {remaining > 0 && (
                         <div className="border-l border-neutral-200 pl-4">
-                          <span className="text-[10px] uppercase font-bold text-neutral-400 block tracking-wider">
+                          <span className="text-[10px] uppercase font-extrabold text-neutral-400 block tracking-wider">
                             Remaining Balance
                           </span>
-                          <span className="text-sm font-bold text-amber-700">
-                            ${remaining.toFixed(2)}
+                          <span className="text-sm font-bold text-amber-700 font-mono">
+                            {remainingRwf.toLocaleString()} RWF
                           </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Payment Status & View Button */}
+                    {/* Status & View Ticket Action */}
                     <div className="flex items-center gap-3">
                       <span
                         className={`text-xs font-bold uppercase px-3 py-1 rounded-full ${
@@ -273,7 +950,7 @@ export const AccountPage: React.FC = () => {
                             ? 'bg-emerald-100 text-emerald-800'
                             : order.paymentStatus === 'Partially Paid'
                             ? 'bg-amber-100 text-amber-800'
-                            : 'bg-red-100 text-red-800'
+                            : 'bg-rose-100 text-rose-800'
                         }`}
                       >
                         {order.paymentStatus}
@@ -285,44 +962,45 @@ export const AccountPage: React.FC = () => {
                           setActiveView('order-confirmation');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="px-4 py-1.5 bg-black text-white text-xs font-bold uppercase rounded-lg hover:bg-neutral-800 transition-colors"
+                        className="px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase rounded-xl hover:bg-black transition-colors shadow-xs"
                       >
-                        View Ticket
+                        View Receipt
                       </button>
                     </div>
                   </div>
 
-                  {/* Order Body */}
-                  <div className="p-4 sm:p-6 space-y-4">
-                    {/* Items */}
+                  {/* Order Items */}
+                  <div className="p-5 sm:p-6 space-y-4">
                     <div className="divide-y divide-neutral-100">
                       {order.items?.map((it, idx) => (
                         <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-3">
-                            <img src={it.image} alt={it.name} className="w-10 h-12 object-cover rounded" />
+                            <img src={it.image} alt={it.name} className="w-12 h-14 object-cover rounded-lg" />
                             <div>
-                              <p className="font-semibold text-neutral-900">{it.name}</p>
+                              <p className="font-bold text-neutral-900">{it.name}</p>
                               <p className="text-neutral-500">Size: {it.size} • Qty: {it.quantity}</p>
                             </div>
                           </div>
-                          <span className="font-bold text-neutral-900">{formatPrice(it.price * it.quantity)}</span>
+                          <span className="font-bold text-neutral-900 font-mono">
+                            {usdToRwf(it.price * it.quantity).toLocaleString()} RWF
+                          </span>
                         </div>
                       ))}
                     </div>
 
-                    {/* Assigned Courier Card if active */}
+                    {/* Driver Card if Assigned */}
                     {order.driverId && (
-                      <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Truck className="w-4 h-4 text-emerald-700" />
+                      <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl text-xs flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Truck className="w-5 h-5 text-emerald-700" />
                           <div>
-                            <p className="font-bold text-emerald-950">Assigned Driver: {order.driverName}</p>
+                            <p className="font-bold text-emerald-950">Assigned Courier: {order.driverName}</p>
                             <p className="text-[11px] text-emerald-800">Phone: {order.driverPhone}</p>
                           </div>
                         </div>
                         <a
                           href={`tel:${order.driverPhone}`}
-                          className="px-3 py-1 bg-black text-white rounded text-[11px] font-bold"
+                          className="px-4 py-2 bg-black text-white rounded-xl text-xs font-bold"
                         >
                           Call Driver
                         </a>
@@ -336,228 +1014,185 @@ export const AccountPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: PROFILE SETTINGS */}
-      {activeTab === 'profile' && (
-        <form onSubmit={handleSaveProfile} className="mt-8 max-w-xl bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-neutral-100 flex items-center justify-center border border-neutral-200 overflow-hidden">
-              {selectedPhoto ? (
-                <img src={URL.createObjectURL(selectedPhoto)} alt="Preview" className="w-full h-full object-cover" />
-              ) : currentUser.avatar ? (
-                <img src={currentUser.avatar} alt="Avatar" className="w-full h-full object-cover" />
-              ) : (
-                <User className="w-8 h-8 text-neutral-400" />
-              )}
-            </div>
-            <div>
-              <label className="cursor-pointer bg-neutral-100 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-neutral-700 hover:bg-neutral-200 flex items-center gap-2">
-                <Camera className="w-4 h-4" />
-                Change Photo
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      setSelectedPhoto(e.target.files[0]);
-                    }
-                  }}
-                />
-              </label>
-            </div>
-          </div>
-          <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-900">
-            PERSONAL PROFILE INFORMATION
-          </h2>
-
-          <div className="space-y-4 text-xs">
-            <div>
-              <label className="block text-neutral-700 font-bold uppercase mb-1">Full Name</label>
-              <input
-                type="text"
-                value={profileName}
-                onChange={(e) => setProfileName(e.target.value)}
-                required
-                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-lg text-neutral-900 focus:outline-none focus:border-black focus:bg-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-neutral-700 font-bold uppercase mb-1">Email Address</label>
-              <input
-                type="email"
-                value={currentUser.email}
-                disabled
-                className="w-full px-4 py-2.5 bg-neutral-100 border border-neutral-300 rounded-lg text-neutral-500 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-neutral-700 font-bold uppercase mb-1">Mobile Phone (MoMo)</label>
-              <input
-                type="tel"
-                value={profilePhone}
-                onChange={(e) => setProfilePhone(e.target.value)}
-                placeholder="+250 788 123 456"
-                required
-                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-lg text-neutral-900 focus:outline-none focus:border-black focus:bg-white"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2 flex justify-end">
-            <button
-              type="submit"
-              className="px-6 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-neutral-800"
-            >
-              Save Changes
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* TAB 3: SAVED ADDRESS */}
+      {/* 7. TAB 5: SAVED RWANDA ADDRESSES */}
       {activeTab === 'addresses' && (
-        <form onSubmit={handleSaveProfile} className="mt-8 max-w-xl bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-6">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-900">
-            DEFAULT KIGALI DELIVERY ADDRESS
-          </h2>
-
-          <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-neutral-700 font-bold uppercase mb-1">District</label>
-                <input
-                  type="text"
-                  value={profileDistrict}
-                  onChange={(e) => setProfileDistrict(e.target.value)}
-                  placeholder="e.g. Gasabo"
-                  className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-lg text-neutral-900 focus:outline-none focus:border-black focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-neutral-700 font-bold uppercase mb-1">Sector</label>
-                <input
-                  type="text"
-                  value={profileSector}
-                  onChange={(e) => setProfileSector(e.target.value)}
-                  placeholder="e.g. Kimihurura"
-                  className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-lg text-neutral-900 focus:outline-none focus:border-black focus:bg-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-neutral-700 font-bold uppercase mb-1">Street / House Number</label>
-              <input
-                type="text"
-                value={profileAddress}
-                onChange={(e) => setProfileAddress(e.target.value)}
-                placeholder="e.g. KG 674 St, Villa 14"
-                className="w-full px-4 py-2.5 bg-neutral-50 border border-neutral-300 rounded-lg text-neutral-900 focus:outline-none focus:border-black focus:bg-white"
-              />
-            </div>
-          </div>
-
-          <div className="pt-2 flex justify-end">
-            <button
-              type="submit"
-              className="px-6 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-neutral-800"
-            >
-              Update Address
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* TAB 4: SAVED WISHLIST */}
-      {activeTab === 'wishlist' && (
         <div className="mt-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
+          <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-neutral-900">
-                Your Saved Seller Wishlist
+              <h2 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950">
+                Delivery Locations in Rwanda
               </h2>
               <p className="text-xs text-neutral-500 mt-0.5">
-                Garments saved to your profile are stored permanently across devices.
+                Saved destinations for home, office, and boutique pickup.
               </p>
             </div>
-            <span className="text-xs font-bold bg-neutral-100 text-neutral-800 px-3 py-1 rounded-full">
-              {wishlist.length} Items
-            </span>
+            <button
+              onClick={() => setShowAddAddressModal(true)}
+              className="px-5 py-2.5 bg-neutral-950 hover:bg-black text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-md"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add New Address</span>
+            </button>
           </div>
 
-          {wishlist.length === 0 ? (
-            <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-12 text-center">
-              <Heart className="w-12 h-12 text-neutral-400 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-neutral-900">Your Wishlist is Empty</h3>
-              <p className="text-xs text-neutral-500 mt-1 mb-6">
-                Save your favorite runway gowns, co-ords, and dresses while shopping.
-              </p>
-              <button
-                onClick={() => setActiveView('shop')}
-                className="px-6 py-2.5 bg-black text-white text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-neutral-800 transition-colors"
-              >
-                Explore Collection
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {wishlist.map((prod) => (
-                <div
-                  key={prod.id}
-                  className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm flex flex-col group"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(!currentUser.addresses || currentUser.addresses.length === 0) ? (
+              <div className="col-span-2 bg-neutral-50 border border-neutral-200 rounded-3xl p-8 text-center">
+                <MapPin className="w-10 h-10 text-neutral-400 mx-auto mb-2" />
+                <p className="font-bold text-neutral-800 text-xs">No saved addresses yet</p>
+                <p className="text-[11px] text-neutral-500 mt-1 mb-4">
+                  Add your Kigali street, cell, or sector for swift 1-click checkout.
+                </p>
+                <button
+                  onClick={() => setShowAddAddressModal(true)}
+                  className="px-4 py-2 bg-black text-white text-xs font-bold uppercase rounded-lg"
                 >
-                  <div className="relative aspect-[3/4] bg-neutral-100 overflow-hidden">
-                    <img
-                      src={prod.images[0]}
-                      alt={prod.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <button
-                      onClick={() => removeFromWishlist(prod.id)}
-                      className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-sm rounded-full text-neutral-700 hover:text-red-600 hover:bg-white shadow-sm transition-colors"
-                      aria-label="Remove from wishlist"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  Add Address Now
+                </button>
+              </div>
+            ) : (
+              currentUser.addresses.map((addr) => (
+                <div
+                  key={addr.id}
+                  className={`p-6 rounded-3xl border transition-all ${
+                    addr.isDefault
+                      ? 'bg-neutral-950 text-white border-neutral-950 shadow-md'
+                      : 'bg-white text-neutral-900 border-neutral-200'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-3">
                     <div>
-                      <p className="text-[10px] uppercase font-bold tracking-widest text-neutral-400">
-                        {prod.category}
-                      </p>
-                      <h4 className="text-xs font-bold text-neutral-900 line-clamp-1 mt-0.5">
-                        {prod.name}
+                      {addr.isDefault && (
+                        <span className="bg-[#d8611b] text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wider inline-block mb-1">
+                          DEFAULT ADDRESS
+                        </span>
+                      )}
+                      <h4 className="font-bold text-sm uppercase">
+                        {addr.district}, {addr.province}
                       </h4>
-                      <p className="text-xs font-bold text-neutral-900 mt-1">
-                        {formatPrice(prod.price)}
+                      <p className={`text-xs ${addr.isDefault ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                        {addr.sector} Sector • {addr.address}
                       </p>
                     </div>
 
-                    <button
-                      onClick={() => {
-                        addToCart(prod, 'M', 1);
-                        removeFromWishlist(prod.id);
-                        Swal.fire({
-                          toast: true,
-                          position: 'top-end',
-                          icon: 'success',
-                          title: 'Moved to Shopping Bag',
-                          timer: 1500,
-                          showConfirmButton: false
-                        });
-                      }}
-                      className="w-full py-2.5 bg-black text-white text-[11px] font-bold uppercase tracking-wider rounded-lg hover:bg-neutral-800 flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>Move to Bag</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {!addr.isDefault && (
+                        <button
+                          onClick={() => handleSetDefaultAddress(addr.id || '')}
+                          className="text-xs text-neutral-500 hover:text-black font-bold uppercase"
+                          title="Set as default"
+                        >
+                          Make Default
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleDeleteAddress(addr.id || '')}
+                        className={`p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-500 transition-colors`}
+                        title="Delete address"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/10 text-[11px] space-y-1 font-mono">
+                    <p>Recipient: {addr.fullName || currentUser.name}</p>
+                    <p>Phone: {addr.phone || currentUser.phone}</p>
+                    {addr.instructions && <p className="italic font-sans text-neutral-400">Note: {addr.instructions}</p>}
                   </div>
                 </div>
-              ))}
+              ))
+            )}
+          </div>
+
+          {/* Add Address Modal */}
+          {showAddAddressModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+              <div className="bg-white w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl border border-neutral-100 animate-in zoom-in-95">
+                <h3 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950 mb-1">
+                  Add Rwanda Delivery Address
+                </h3>
+                <p className="text-xs text-neutral-500 mb-6">
+                  Provide your Rwanda province, district, sector, and street info.
+                </p>
+
+                <form onSubmit={handleAddNewAddress} className="space-y-4 text-xs">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-neutral-800 uppercase mb-1">District *</label>
+                      <select
+                        value={newAddressDistrict}
+                        onChange={(e) => {
+                          setNewAddressDistrict(e.target.value);
+                          const d = RWANDA_DISTRICTS.find((x) => x.district === e.target.value);
+                          if (d) {
+                            setNewAddressProvince(d.province);
+                            setNewAddressSector(d.sectors[0] || 'Center');
+                          }
+                        }}
+                        className="w-full px-3 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl"
+                      >
+                        {RWANDA_DISTRICTS.map((d) => (
+                          <option key={d.district} value={d.district}>
+                            {d.district} ({d.province})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-neutral-800 uppercase mb-1">Sector *</label>
+                      <input
+                        type="text"
+                        value={newAddressSector}
+                        onChange={(e) => setNewAddressSector(e.target.value)}
+                        placeholder="e.g. Kimironko, Remera, Kacyiru"
+                        required
+                        className="w-full px-3 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-neutral-800 uppercase mb-1">Street / House / Landmark *</label>
+                    <input
+                      type="text"
+                      value={newAddressStreet}
+                      onChange={(e) => setNewAddressStreet(e.target.value)}
+                      placeholder="e.g. KG 11 Ave, House # 24 or near Simba Supermarket"
+                      required
+                      className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-neutral-800 uppercase mb-1">Delivery Instructions</label>
+                    <input
+                      type="text"
+                      value={newAddressInstructions}
+                      onChange={(e) => setNewAddressInstructions(e.target.value)}
+                      placeholder="e.g. Call when arriving at gate"
+                      className="w-full px-3.5 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl"
+                    />
+                  </div>
+
+                  <div className="pt-3 flex items-center justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddAddressModal(false)}
+                      className="px-4 py-2 border border-neutral-300 rounded-xl font-bold uppercase"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-6 py-2.5 bg-black text-white rounded-xl font-bold uppercase shadow-md"
+                    >
+                      Save Address
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           )}
         </div>

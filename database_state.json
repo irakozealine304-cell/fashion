@@ -1,0 +1,76 @@
+{
+  "products": [
+    {
+      "id": "prod-test1",
+      "name": "Test Product",
+      "slug": "test-product",
+      "category": "Dresses",
+      "categories": [
+        "Dresses",
+        "New In"
+      ],
+      "subcategory": "Maxi Dresses",
+      "style": "Maxi",
+      "colour": "Red",
+      "bodyFit": "Regular",
+      "collection": "Summer Edit",
+      "price": 50,
+      "originalPrice": 60,
+      "discountPercent": 10,
+      "rating": 5,
+      "reviewCount": 0,
+      "images": [
+        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80"
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "stock": 10
+        }
+      ],
+      "description": "Test",
+      "details": {
+        "fabric": "Test",
+        "fit": "Test",
+        "care": "Test",
+        "delivery": "Test"
+      },
+      "isNewArrival": true,
+      "isTrending": false,
+      "isFeatured": true,
+      "isSummer": false,
+      "isOccasion": false,
+      "isParty": false,
+      "stock": 10,
+      "sku": "TEST-001",
+      "createdAt": "2026-08-25T08:44:55.798Z"
+    }
+  ],
+  "orders": [],
+  "drivers": [],
+  "users": [
+    {
+      "id": "usr-admin",
+      "name": "Seller Director",
+      "email": "admin@sanifashion.rw",
+      "phone": "+250 788 123 456",
+      "password": "admin123",
+      "role": "admin",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+      "addresses": [
+        {
+          "fullName": "SANI Fashion Head Seller",
+          "phone": "+250 788 123 456",
+          "email": "admin@sanifashion.rw",
+          "province": "Kigali City",
+          "district": "Gasabo",
+          "sector": "Kimihurura",
+          "address": "KG 9 Ave, Fashion Boulevard",
+          "instructions": "Head Seller Desk"
+        }
+      ],
+      "createdAt": "2026-08-25T08:49:03.396Z"
+    }
+  ],
+  "settings": {}
+}

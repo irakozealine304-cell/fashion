@@ -14,7 +14,7 @@ async function seed() {
 
   try {
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    const db = getFirestore(app);
 
     // 1. Seed Store Settings
     console.log('📦 Seeding Store Settings...');

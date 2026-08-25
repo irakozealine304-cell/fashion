@@ -51,11 +51,11 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
         }
         Swal.fire({
           icon: 'success',
-          title: 'Admin Authentication Verified',
-          text: 'Welcome back to SANI FASHION Boutique Management.',
-          timer: 1800,
+          title: 'Secure Access Granted',
+          text: 'Welcome to the SANI FASHION Control Center.',
+          timer: 2000,
           showConfirmButton: false,
-          customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
+          customClass: { popup: 'rounded-2xl bg-black text-white border border-stone-800 shadow-2xl' }
         });
       } else {
         setErrorMessage('Invalid administrator credentials. Try demo credentials below.');

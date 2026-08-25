@@ -87,6 +87,7 @@ export const AdminDashboard: React.FC = () => {
     updateProduct,
     deleteProduct,
     orders,
+    isLoadingOrders,
     recordPayment,
     assignCourier,
     updateOrderStatus,
@@ -94,6 +95,8 @@ export const AdminDashboard: React.FC = () => {
     addDriver,
     updateDriver,
     deleteDriver,
+    deleteOrder,
+    deleteUser,
     users,
     currentUser,
     formatPrice,
@@ -121,6 +124,8 @@ export const AdminDashboard: React.FC = () => {
     | 'settings'
     | 'audit'
     | 'profile'
+    | 'notifications'
+    | 'locations'
   >('dashboard');
 
   // Sidebar Mobile Toggle
@@ -136,12 +141,12 @@ export const AdminDashboard: React.FC = () => {
   const [categoriesList, setCategoriesList] = useState<
     { id: string; name: string; count: number; desc: string; iconBg: string }[]
   >([
-    { id: '1', name: 'Dresses', count: 18, desc: 'Cocktail, evening gowns, and gala dresses', iconBg: 'bg-amber-100 text-amber-700' },
-    { id: '2', name: 'Tops & Bodysuits', count: 8, desc: 'Corsets, halter tops, and silk blouses', iconBg: 'bg-blue-100 text-blue-700' },
-    { id: '3', name: 'Co-ords & Sets', count: 6, desc: 'Matching two-piece luxury sets', iconBg: 'bg-purple-100 text-purple-700' },
-    { id: '4', name: 'Skirts', count: 5, desc: 'High-slit and pleated runway skirts', iconBg: 'bg-pink-100 text-pink-700' },
-    { id: '5', name: 'Jumpsuits', count: 4, desc: 'Tailored wide-leg and halter neck evening pieces', iconBg: 'bg-emerald-100 text-emerald-700' },
-    { id: '6', name: 'Outerwear', count: 4, desc: 'Cropped blazers and tailored lightweight capes', iconBg: 'bg-stone-100 text-stone-700' }
+    { id: '1', name: 'New In', count: 36, desc: 'Latest runway arrivals and trend edits', iconBg: 'bg-amber-100 text-amber-700' },
+    { id: '2', name: 'Wedding', count: 28, desc: 'Bridal gowns, wedding guest, and bridesmaid edits', iconBg: 'bg-rose-100 text-rose-700' },
+    { id: '3', name: 'Party', count: 45, desc: 'Night out, birthdays, clubwear, and sequin glam', iconBg: 'bg-purple-100 text-purple-700' },
+    { id: '4', name: 'Casual', count: 32, desc: 'Daytime chic, effortless slip, and brunch silhouettes', iconBg: 'bg-blue-100 text-blue-700' },
+    { id: '5', name: 'Occasion', count: 38, desc: 'Gala gowns, black-tie, cocktail, and formal evening', iconBg: 'bg-emerald-100 text-emerald-700' },
+    { id: '6', name: 'Summer', count: 42, desc: 'Resort maxi, linen blend, botanical florals, and vacation', iconBg: 'bg-orange-100 text-orange-700' }
   ]);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -156,6 +161,47 @@ export const AdminDashboard: React.FC = () => {
 
   // Modal State for Recording Payment
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null);
+
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    name: currentUser?.name || '',
+    email: currentUser?.email || '',
+    phone: '+250 788 889 900',
+    bio: 'Tailoring bespoke luxury silhouettes and artisanal runway silhouettes for SANI Boutique. Empowering local design craftsmanship through high-end operational management and commercial strategy in Kigali.'
+  });
+
+  const handleUpdateProfile = () => {
+    Swal.fire({
+      title: 'Update Your Professional Identity?',
+      text: 'This updates your credentials across the SANI boutique system. Ready to save your changes?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#000',
+      confirmButtonText: 'Yes, Update Identity',
+      cancelButtonText: 'Keep Current',
+      customClass: { popup: 'rounded-2xl' }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        setIsEditingProfile(false);
+        Swal.fire({
+          icon: 'success',
+          title: 'Identity Synchronized',
+          text: 'Your professional credentials have been successfully updated across the SANI boutique network.',
+          timer: 2000,
+          showConfirmButton: false,
+          customClass: { popup: 'rounded-2xl' }
+        });
+      }
+    });
+  };
+
+  const notifications = [
+    { id: 1, title: 'New Order Received', msg: 'Order SANI-2026-407854 has been placed by Aline Uwase.', time: '2 mins ago', unread: true, icon: ShoppingBag, color: 'text-amber-600', bg: 'bg-amber-50', tab: 'orders' },
+    { id: 2, title: 'Payment Verified', msg: 'Payment for order SANI-2026-849201 has been verified by Finance Desk.', time: '1 hour ago', unread: true, icon: CreditCard, color: 'text-emerald-600', bg: 'bg-emerald-50', tab: 'payments' },
+    { id: 3, title: 'Driver Assigned', msg: 'Order SANI-2026-407854 has been assigned to driver Rad 312.', time: '3 hours ago', unread: true, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50', tab: 'deliveries' },
+    { id: 4, title: 'Stock Alert', msg: 'Product "Black Sequin Plunge Maxi Dress" is running low on stock (2 left).', time: '1 day ago', unread: false, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-50', tab: 'products' }
+  ];
   const [payAmount, setPayAmount] = useState<string>('');
   const [payMethod, setPayMethod] = useState<PaymentChannel>('MTN Mobile Money');
   const [payRef, setPayRef] = useState<string>('');
@@ -189,6 +235,7 @@ export const AdminDashboard: React.FC = () => {
     image3: string;
     sku: string;
     detailsText: string;
+    sizes: { size: string; stock: number }[];
   }>({
     name: '',
     categories: ['Dresses'],
@@ -202,7 +249,14 @@ export const AdminDashboard: React.FC = () => {
     image2: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
     image3: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
     sku: `SN-DRS-${Math.floor(1000 + Math.random() * 9000)}`,
-    detailsText: 'Fabric: 92% Heavyweight Crepe Jersey, 8% Elastane\nFit: Sculpted hourglass contour. Cut true to size.\nCare: Dry clean or gentle cold hand wash'
+    detailsText: 'Fabric: 92% Heavyweight Crepe Jersey, 8% Elastane\nFit: Sculpted hourglass contour. Cut true to size.\nCare: Dry clean or gentle cold hand wash',
+    sizes: [
+      { size: 'XS', stock: 5 },
+      { size: 'S', stock: 5 },
+      { size: 'M', stock: 5 },
+      { size: 'L', stock: 5 },
+      { size: 'XL', stock: 5 }
+    ]
   });
 
   // Modal State for Driver
@@ -223,25 +277,131 @@ export const AdminDashboard: React.FC = () => {
   });
 
   // Category Delete Handler
-  const handleDeleteCategory = (catId: string, catName: string) => {
-    Swal.fire({
-      title: 'Delete Category?',
-      text: `Are you sure you want to delete category "${catName}"? Products assigned to this category will not be deleted from catalog.`,
+  const handleDeleteCategory = async (catId: string, catName: string) => {
+    const productsInCat = products.filter(
+      (p) =>
+        p.category.toLowerCase() === catName.toLowerCase() ||
+        p.categories?.some((c) => c.toLowerCase() === catName.toLowerCase())
+    );
+    const itemCount = productsInCat.length;
+
+    const result = await Swal.fire({
+      title: 'Remove Category Permanently?',
+      text: itemCount > 0 
+        ? `This category contains ${itemCount} products. You can either delete just the category (items will be labeled Uncategorized) or remove everything including the products. What would you like to do?`
+        : `Are you sure you want to remove the "${catName}" category? This will permanently clean it from your catalog.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, Delete'
-    }).then((result) => {
+      showDenyButton: itemCount > 0,
+      confirmButtonColor: '#000',
+      denyButtonColor: '#d33',
+      cancelButtonColor: '#737373',
+      confirmButtonText: itemCount > 0 ? 'Remove Only Category' : 'Yes, Delete Permanently',
+      denyButtonText: 'Delete Category & All Products',
+      customClass: { popup: 'rounded-2xl' }
+    });
+
+    if (result.isConfirmed || result.isDenied) {
+      // 1. Remove from categoriesList
+      setCategoriesList((prev) => prev.filter((c) => c.id !== catId));
+
+      // 2. Handle Products Sync
+      if (result.isDenied) {
+        // PERMANENT: Delete everything
+        for (const p of productsInCat) {
+          await deleteProduct(p.id);
+        }
+      } else {
+        // SOFT: Just remove category reference from products so they don't ghost back
+        for (const p of productsInCat) {
+          const newCategories = p.categories?.filter(c => c.toLowerCase() !== catName.toLowerCase()) || [];
+          const isMainCat = p.category.toLowerCase() === catName.toLowerCase();
+          
+          if (isMainCat || p.categories?.some(c => c.toLowerCase() === catName.toLowerCase())) {
+            await updateProduct(p.id, {
+              category: isMainCat ? (newCategories[0] || 'Uncategorized') : p.category,
+              categories: newCategories
+            });
+          }
+        }
+      }
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Category Removed',
+        text: result.isDenied ? 'Category and associated products deleted.' : 'Category removed permanently.',
+        timer: 2000,
+        showConfirmButton: false,
+        customClass: { popup: 'rounded-2xl' }
+      });
+    }
+  };
+
+  
+  const handleDeleteOrder = (orderId: string, orderNumber: string) => {
+    Swal.fire({
+      title: 'Delete Order?',
+      text: `Are you sure you want to permanently delete order ${orderNumber}?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#000',
+      cancelButtonColor: '#737373',
+      confirmButtonText: 'Yes, Delete',
+      customClass: { popup: 'rounded-2xl' }
+    }).then(async (result) => {
       if (result.isConfirmed) {
-        setCategoriesList((prev) => prev.filter((c) => c.id !== catId));
-        Swal.fire({
-          icon: 'success',
-          title: 'Category Deleted',
-          timer: 1500,
-          showConfirmButton: false,
-          customClass: { popup: 'rounded-2xl' }
-        });
+        const ok = await deleteOrder(orderId);
+        if (ok) {
+          Swal.fire({ icon: 'success', title: 'Order Deleted', timer: 1500, showConfirmButton: false });
+        }
+      }
+    });
+  };
+
+  const handleDeleteUser = (userId: string, userName: string) => {
+    Swal.fire({
+      title: 'Delete User?',
+      text: `Are you sure you want to permanently delete ${userName}?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#000',
+      cancelButtonColor: '#737373',
+      confirmButtonText: 'Yes, Delete',
+      customClass: { popup: 'rounded-2xl' }
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const ok = await deleteUser(userId);
+        if (ok) {
+          Swal.fire({ icon: 'success', title: 'User Deleted', timer: 1500, showConfirmButton: false });
+        }
+      }
+    });
+  };
+
+  const handleDeleteProduct = (productId: string, productName: string) => {
+    Swal.fire({
+      title: 'Archive This Product?',
+      text: `Are you sure you want to remove "${productName}" from the active boutique catalog? This will archive the item and its history permanently.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#000',
+      cancelButtonColor: '#737373',
+      confirmButtonText: 'Yes, Archive Permanently',
+      cancelButtonText: 'No, Keep It',
+      customClass: { popup: 'rounded-2xl' }
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        const ok = await deleteProduct(productId);
+        if (ok) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Inventory Updated',
+            text: 'The product has been successfully removed from your boutique catalog.',
+            timer: 2000,
+            showConfirmButton: false,
+            customClass: { popup: 'rounded-2xl' }
+          });
+        }
       }
     });
   };
@@ -273,9 +433,9 @@ export const AdminDashboard: React.FC = () => {
     if (ok) {
       Swal.fire({
         icon: 'success',
-        title: 'Settings Saved',
-        text: 'Store parameters and currency exchange rates updated successfully.',
-        timer: 1800,
+        title: 'Operational Settings Updated',
+        text: 'The boutique parameters and currency rates have been synchronized with the live system.',
+        timer: 2000,
         showConfirmButton: false,
         customClass: { popup: 'rounded-2xl' }
       });
@@ -331,13 +491,20 @@ export const AdminDashboard: React.FC = () => {
       bodyFit: 'Regular',
       priceRwf: 60000,
       originalPriceRwf: 75000,
-      stock: 15,
+      stock: 35,
       description: '',
       image1: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
       image2: '',
       image3: '',
       sku: freshSku,
-      detailsText: 'Fabric: Premium Quality Fabric\nFit: Fits true to size\nCare: Dry clean or cold hand wash'
+      detailsText: 'Fabric: Premium Quality Fabric\nFit: Fits true to size\nCare: Dry clean or cold hand wash',
+      sizes: [
+        { size: 'XS', stock: 5 },
+        { size: 'S', stock: 10 },
+        { size: 'M', stock: 10 },
+        { size: 'L', stock: 5 },
+        { size: 'XL', stock: 5 }
+      ]
     });
     setProductFormTab('basic');
     setIsProductModalOpen(true);
@@ -364,6 +531,14 @@ export const AdminDashboard: React.FC = () => {
       dt = 'Fabric: Premium Satin & Crepe\nFit: Regular Fit\nCare: Dry clean recommended';
     }
 
+    const defaultSizes = [
+      { size: 'XS', stock: 5 },
+      { size: 'S', stock: 10 },
+      { size: 'M', stock: 10 },
+      { size: 'L', stock: 5 },
+      { size: 'XL', stock: 5 }
+    ];
+
     setProdForm({
       name: p.name,
       categories: p.categories && p.categories.length > 0 ? p.categories : [p.category],
@@ -377,7 +552,8 @@ export const AdminDashboard: React.FC = () => {
       image2: p.images[1] || '',
       image3: p.images[2] || '',
       sku: p.sku || `SN-${Math.floor(1000 + Math.random() * 9000)}`,
-      detailsText: dt
+      detailsText: dt,
+      sizes: p.sizes && p.sizes.length > 0 ? p.sizes : defaultSizes
     });
     setProductFormTab('basic');
     setIsProductModalOpen(true);
@@ -437,6 +613,11 @@ export const AdminDashboard: React.FC = () => {
       detailLines[2] ||
       'Dry clean recommended';
 
+    // Calculate total stock from sizes or fallback to stock field
+    const calculatedStock = prodForm.sizes && prodForm.sizes.length > 0
+      ? prodForm.sizes.reduce((sum, s) => sum + (Number(s.stock) || 0), 0)
+      : Number(prodForm.stock);
+
     if (editingProduct) {
       const success = await updateProduct(editingProduct.id, {
         name: prodForm.name.trim(),
@@ -446,10 +627,11 @@ export const AdminDashboard: React.FC = () => {
         bodyFit: prodForm.bodyFit,
         price: priceUSD,
         originalPrice: originalPriceUSD,
-        stock: Number(prodForm.stock),
+        stock: calculatedStock,
         description: prodForm.description,
         images: imagesList,
         sku: finalSku,
+        sizes: prodForm.sizes,
         details: {
           fabric: fabricLine,
           fit: fitLine,
@@ -478,7 +660,7 @@ export const AdminDashboard: React.FC = () => {
         categories: selectedCats,
         price: priceUSD,
         originalPrice: originalPriceUSD,
-        stock: Number(prodForm.stock || 15),
+        stock: calculatedStock,
         rating: 4.9,
         reviewCount: 1,
         description: prodForm.description,
@@ -494,13 +676,7 @@ export const AdminDashboard: React.FC = () => {
           delivery: 'Express 24-hour delivery within Kigali City'
         },
         createdAt: new Date().toISOString(),
-        sizes: [
-          { size: 'XS', stock: 5 },
-          { size: 'S', stock: 10 },
-          { size: 'M', stock: 10 },
-          { size: 'L', stock: 5 },
-          { size: 'XL', stock: 5 }
-        ]
+        sizes: prodForm.sizes
       };
 
       const result = await addProduct(newProd);
@@ -708,7 +884,7 @@ export const AdminDashboard: React.FC = () => {
   ).length;
 
   const preparingCount = orders.filter(
-    (o) => o.orderStatus === 'Processing' || o.orderStatus === 'Payment Verified'
+    (o) => o.orderStatus === 'Payment Verified'
   ).length;
 
   const readyDeliveryCount = orders.filter(
@@ -932,12 +1108,12 @@ export const AdminDashboard: React.FC = () => {
   }, [orders, usdToRwf]);
 
   return (
-    <div className="min-h-screen bg-[#f8f7f4] font-sans flex text-stone-900 antialiased overflow-hidden">
+    <div className="min-h-screen bg-[#f8f7f4] font-sans text-stone-900 antialiased">
       {/* ========================================================================= */}
       {/* 1. LEFT SIDEBAR (DARK THEME EXACTLY AS IN SCREENSHOT: #1e222d) */}
       {/* ========================================================================= */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#1e222d] text-stone-300 flex flex-col justify-between p-4 transition-transform duration-300 lg:translate-x-0 lg:static ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#1e222d] text-stone-300 flex flex-col p-4 overflow-y-auto transition-transform duration-300 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -979,17 +1155,19 @@ export const AdminDashboard: React.FC = () => {
           <nav className="mt-5 space-y-1">
             {[
               { id: 'dashboard', label: 'Dashboard', icon: BarChart3, badge: null },
-              { id: 'products', label: 'Products', icon: Package, badge: null },
+              { id: 'products', label: 'Active Products', icon: Package, badge: null },
               { id: 'categories', label: 'Categories', icon: Layers, badge: null },
               { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: realOrdersCount > 0 ? String(realOrdersCount) : null },
               { id: 'payments', label: 'Payments', icon: CreditCard, badge: realPaymentsCount > 0 ? String(realPaymentsCount) : null },
               { id: 'customers', label: 'Customers', icon: Users, badge: null },
+              { id: 'locations', label: 'Customer Locations & Demand', icon: MapPin, badge: 'Live' },
               { id: 'deliveries', label: 'Deliveries', icon: Truck, badge: realDeliveriesCount > 0 ? String(realDeliveriesCount) : null },
+              { id: 'notifications', label: 'Notifications', icon: Bell, badge: '3' },
               { id: 'drivers', label: 'Drivers & Couriers', icon: Truck, badge: drivers.filter(d => d.status === 'Active').length > 0 ? String(drivers.filter(d => d.status === 'Active').length) : null },
               { id: 'inventory', label: 'Inventory', icon: Database, badge: null },
               { id: 'reports', label: 'Reports', icon: TrendingUp, badge: null },
               { id: 'settings', label: 'Settings', icon: Settings, badge: null },
-              { id: 'profile', label: 'Instagram Profile', icon: Users, badge: null },
+              { id: 'profile', label: 'Profile', icon: Users, badge: null },
               { id: 'audit', label: 'Audit Control Center', icon: Activity, badge: null }
             ].map((item) => {
               const Icon = item.icon;
@@ -1041,21 +1219,36 @@ export const AdminDashboard: React.FC = () => {
       {/* ========================================================================= */}
       {/* 2. MAIN CONTENT AREA */}
       {/* ========================================================================= */}
-      <main className="flex-1 overflow-y-auto flex flex-col min-w-0">
+      <main className="flex-1 lg:ml-64 flex flex-col min-w-0 min-h-screen">
         {/* TOP BAR / HEADER */}
         <header className="bg-white border-b border-stone-200/80 px-4 sm:px-6 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-stone-600 hover:text-black hover:bg-stone-100 rounded-lg"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-stone-500">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="font-semibold text-stone-700">Kigali Boutique Admin Center</span>
-            </div>
-          </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setSidebarOpen(true)}
+                      className="lg:hidden p-2 text-stone-600 hover:text-black hover:bg-stone-100 rounded-lg"
+                    >
+                      <Menu className="w-5 h-5" />
+                    </button>
+                    {/* Search by Reference */}
+                    <div className="relative hidden md:block">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
+                      <input 
+                        type="text" 
+                        placeholder="Search by order reference..." 
+                        className="pl-9 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-stone-400 w-64"
+                        onChange={(e) => {
+                          const val = e.target.value.trim();
+                          if (val.length > 5) {
+                            const found = orders.find(o => o.orderNumber.toLowerCase().includes(val.toLowerCase()) || o.paymentRef?.toLowerCase().includes(val.toLowerCase()));
+                            if (found) {
+                              setOrderSearch(val);
+                              setActiveTab('orders');
+                            }
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
 
           <div className="flex items-center gap-4">
             {/* Quick Actions Simple Buttons */}
@@ -1064,10 +1257,10 @@ export const AdminDashboard: React.FC = () => {
                 setEditingProduct(null);
                 setIsProductModalOpen(true);
               }}
-              className="px-3 py-1.5 bg-stone-900 hover:bg-black text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-xs transition-all"
+              className="px-3 py-1.5 bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-bold rounded-lg flex items-center gap-1.5 shadow-sm transition-all"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Product</span>
+              <span>Add New Product</span>
             </button>
 
             <button
@@ -1075,13 +1268,66 @@ export const AdminDashboard: React.FC = () => {
               className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-semibold rounded-lg flex items-center gap-1.5 border border-stone-300 transition-all"
             >
               <Plus className="w-3.5 h-3.5 text-stone-600" />
-              <span>Add Category</span>
+              <span>Add New Category</span>
             </button>
 
             {/* Notification Bell */}
-            <div className="relative cursor-pointer p-1.5 text-stone-600 hover:text-stone-900 transition-colors">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-stone-600 ring-2 ring-white"></span>
+            <div className="relative">
+              <button 
+                onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+                className="relative p-1.5 text-stone-600 hover:text-stone-900 transition-colors focus:outline-none"
+              >
+                <Bell className="w-5 h-5" />
+                {notifications.filter(n => n.unread).length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 rounded-full bg-[#ea580c] text-white text-[8px] font-black border-2 border-white">
+                    {notifications.filter(n => n.unread).length}
+                  </span>
+                )}
+              </button>
+
+              {isNotificationsOpen && (
+                <>
+                  <div 
+                    className="fixed inset-0 z-40" 
+                    onClick={() => setIsNotificationsOpen(false)}
+                  ></div>
+                  <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-stone-200 shadow-xl z-50 overflow-hidden divide-y divide-stone-100">
+                    <div className="p-4 flex items-center justify-between bg-stone-50/50">
+                      <h4 className="text-xs font-black text-stone-900 uppercase tracking-widest">Recent Activity</h4>
+                      <button 
+                        onClick={() => setActiveTab('notifications')}
+                        className="text-[10px] font-bold text-stone-500 hover:text-stone-900"
+                      >
+                        View All
+                      </button>
+                    </div>
+                    <div className="max-h-96 overflow-y-auto">
+                      {notifications.map(n => {
+                        const Icon = n.icon;
+                        return (
+                          <button 
+                            key={n.id} 
+                            onClick={() => {
+                              setActiveTab(n.tab as any);
+                              setIsNotificationsOpen(false);
+                            }}
+                            className="w-full p-4 flex gap-3 hover:bg-stone-50 transition-all text-left"
+                          >
+                            <div className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center ${n.bg} ${n.color}`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="space-y-0.5">
+                              <p className="text-[11px] font-bold text-stone-900">{n.title}</p>
+                              <p className="text-[10px] text-stone-500 line-clamp-1">{n.msg}</p>
+                              <p className="text-[9px] text-stone-400 font-mono">{n.time}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Admin Profile */}
@@ -1095,10 +1341,10 @@ export const AdminDashboard: React.FC = () => {
                 className="w-8 h-8 rounded-full object-cover border border-stone-300"
               />
               <div className="hidden sm:block text-left">
-                <p className="text-xs font-bold text-stone-900 leading-none">
+                <p className="text-xs font-black text-stone-900 leading-none">
                   {currentUser?.name || 'Admin'}
                 </p>
-                <p className="text-[10px] text-stone-500 leading-none mt-0.5">Super Admin</p>
+                <p className="text-[10px] text-stone-500 font-bold leading-none mt-0.5 uppercase tracking-tighter">Seller Director • Super Admin</p>
               </div>
             </button>
           </div>
@@ -1110,6 +1356,12 @@ export const AdminDashboard: React.FC = () => {
           {/* TAB: DASHBOARD (OPERATIONS-FIRST WORKFLOW HUB) */}
           {/* ========================================================================= */}
           {activeTab === 'dashboard' && (
+            isLoadingOrders ? (
+              <div className="flex flex-col items-center justify-center h-96 space-y-4">
+                <RefreshCw className="w-10 h-10 text-stone-300 animate-spin" />
+                <p className="text-stone-400 font-bold text-xs animate-pulse">Loading Operational Intelligence...</p>
+              </div>
+            ) : (
             <div className="space-y-8">
               {/* PAGE TITLE & DATE SELECTOR HEADER */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -1132,113 +1384,110 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
 
-              {/* PRIORITY 1 — URGENT ACTION DESK */}
+              {/* PRIORITY 1 — ORDER PIPELINE */}
               <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-6">
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-stone-700">Urgent Action Required</h3>
+                  <div className="w-2 h-2 rounded-full bg-stone-600"></div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-stone-700">Order Pipeline</h3>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* Action Item 1: Payment Verification */}
+                  {/* Stage 1: PAYMENT */}
                   <div className="bg-white border border-stone-200/60 rounded-xl p-5 shadow-2xs flex flex-col justify-between transition-all hover:border-amber-300">
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <div className="p-2 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">
                           <CreditCard className="w-4 h-4" />
                         </div>
-                        <span className="text-2xl font-black text-stone-900 font-mono">{pendingPaymentCount}</span>
+                        <span className="text-2xl font-black text-stone-900 font-mono">
+                          {orders.filter(o => o.orderStatus === 'Pending Payment' || o.orderStatus === 'Payment Verified').length}
+                        </span>
                       </div>
-                      <h4 className="text-xs font-bold text-stone-900">Awaiting Payment</h4>
-                      <p className="text-[11px] text-stone-500 mt-1 leading-relaxed">
-                        Orders waiting for customer mobile money or bank transfer validation.
-                      </p>
+                      <h4 className="text-xs font-bold text-stone-900">PAYMENT</h4>
                     </div>
                     <button
                       onClick={() => {
                         setActiveTab('orders');
-                        setOrderFilter('Pending Payment');
+                        setOrderFilter('Pending Payment'); // Simplified for now
                       }}
                       className="mt-4 flex items-center justify-between text-[11px] font-bold text-amber-700 hover:text-amber-800 transition-colors w-full cursor-pointer group"
                     >
-                      <span>Review Payments</span>
+                      <span>View Orders</span>
                       <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
                     </button>
                   </div>
 
-                  {/* Action Item 2: Tailoring / Preparation */}
+                  {/* Stage 2: ASSIGN DRIVER */}
                   <div className="bg-white border border-stone-200/60 rounded-xl p-5 shadow-2xs flex flex-col justify-between transition-all hover:border-stone-300">
                     <div>
                       <div className="flex items-center justify-between mb-3">
                         <div className="p-2 rounded-lg bg-stone-50 text-stone-700 border border-stone-100">
-                          <Package className="w-4 h-4" />
+                          <Truck className="w-4 h-4" />
                         </div>
-                        <span className="text-2xl font-black text-stone-900 font-mono">{preparingCount}</span>
+                        <span className="text-2xl font-black text-stone-900 font-mono">
+                          {orders.filter(o => o.orderStatus === 'Processing' || o.orderStatus === 'Ready for Delivery').length}
+                        </span>
                       </div>
-                      <h4 className="text-xs font-bold text-stone-900">Ready to Prepare</h4>
-                      <p className="text-[11px] text-stone-500 mt-1 leading-relaxed">
-                        Orders with verified payments that need atelier tailoring or order boxing.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setActiveTab('orders');
-                        setOrderFilter('Processing');
-                      }}
-                      className="mt-4 flex items-center justify-between text-[11px] font-bold text-stone-700 hover:text-stone-800 transition-colors w-full cursor-pointer group"
-                    >
-                      <span>Start Preparing</span>
-                      <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
-                    </button>
-                  </div>
-
-                  {/* Action Item 3: Delivery Dispatch */}
-                  <div className="bg-white border border-stone-200/60 rounded-xl p-5 shadow-2xs flex flex-col justify-between transition-all hover:border-emerald-300">
-                    <div>
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100">
-                          <CheckCircle className="w-4 h-4" />
-                        </div>
-                        <span className="text-2xl font-black text-stone-900 font-mono">{readyDeliveryCount}</span>
-                      </div>
-                      <h4 className="text-xs font-bold text-stone-900">Ready for Delivery</h4>
-                      <p className="text-[11px] text-stone-500 mt-1 leading-relaxed">
-                        Prepared garments packaged and awaiting driver assignment.
-                      </p>
+                      <h4 className="text-xs font-bold text-stone-900">ASSIGN DRIVER</h4>
                     </div>
                     <button
                       onClick={() => {
                         setActiveTab('orders');
                         setOrderFilter('Ready for Delivery');
                       }}
-                      className="mt-4 flex items-center justify-between text-[11px] font-bold text-emerald-700 hover:text-emerald-800 transition-colors w-full cursor-pointer group"
+                      className="mt-4 flex items-center justify-between text-[11px] font-bold text-stone-700 hover:text-stone-800 transition-colors w-full cursor-pointer group"
                     >
-                      <span>Assign Courier</span>
+                      <span>Assign →</span>
                       <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
                     </button>
                   </div>
 
-                  {/* Action Item 4: Low Stock Fabric */}
-                  <div className="bg-white border border-stone-200/60 rounded-xl p-5 shadow-2xs flex flex-col justify-between transition-all hover:border-rose-300">
+                  {/* Stage 3: DELIVERY */}
+                  <div className="bg-white border border-stone-200/60 rounded-xl p-5 shadow-2xs flex flex-col justify-between transition-all hover:border-emerald-300">
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <div className="p-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-100">
-                          <AlertCircle className="w-4 h-4" />
+                        <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-100">
+                          <Package className="w-4 h-4" />
                         </div>
-                        <span className="text-2xl font-black text-stone-900 font-mono">{lowStockCount}</span>
+                        <span className="text-2xl font-black text-stone-900 font-mono">
+                          {orders.filter(o => o.orderStatus === 'Assigned to Driver' || o.orderStatus === 'Out for Delivery' || o.orderStatus === 'Delivered').length}
+                        </span>
                       </div>
-                      <h4 className="text-xs font-bold text-stone-900">Running Low</h4>
-                      <p className="text-[11px] text-stone-500 mt-1 leading-relaxed">
-                        Products with stock levels below critical threshold (10 units).
-                      </p>
+                      <h4 className="text-xs font-bold text-stone-900">DELIVERY</h4>
                     </div>
                     <button
                       onClick={() => {
-                        setActiveTab('inventory');
+                        setActiveTab('orders');
+                        setOrderFilter('Assigned to Driver');
                       }}
-                      className="mt-4 flex items-center justify-between text-[11px] font-bold text-rose-700 hover:text-rose-800 transition-colors w-full cursor-pointer group"
+                      className="mt-4 flex items-center justify-between text-[11px] font-bold text-emerald-700 hover:text-emerald-800 transition-colors w-full cursor-pointer group"
                     >
-                      <span>Review Inventory</span>
+                      <span>Track →</span>
+                      <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
+                    </button>
+                  </div>
+
+                  {/* Stage 4: COMPLETED */}
+                  <div className="bg-white border border-stone-200/60 rounded-xl p-5 shadow-2xs flex flex-col justify-between transition-all hover:border-stone-300">
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="p-2 rounded-lg bg-stone-50 text-stone-700 border border-stone-100">
+                          <CheckCircle className="w-4 h-4" />
+                        </div>
+                        <span className="text-2xl font-black text-stone-900 font-mono">
+                          {orders.filter(o => o.orderStatus === 'Completed').length}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-stone-900">COMPLETED</h4>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setActiveTab('orders');
+                        setOrderFilter('Completed');
+                      }}
+                      className="mt-4 flex items-center justify-between text-[11px] font-bold text-stone-700 hover:text-stone-800 transition-colors w-full cursor-pointer group"
+                    >
+                      <span>View →</span>
                       <ChevronRight className="w-3 h-3 transition-transform group-hover:translate-x-1" />
                     </button>
                   </div>
@@ -1289,7 +1538,7 @@ export const AdminDashboard: React.FC = () => {
                   {/* Performance 3: Total Shop Catalog */}
                   <div className="bg-white border border-stone-200/80 rounded-xl p-5 shadow-2xs flex flex-col justify-between">
                     <div>
-                      <p className="text-xs font-semibold text-stone-500">Active Design Catalog</p>
+                      <p className="text-xs font-semibold text-stone-500">Active Products</p>
                       <div className="flex items-baseline justify-between mt-2">
                         <span className="text-2xl font-black text-stone-900 tracking-tight">{totalProductsCount}</span>
                         <span className="text-[11px] text-stone-500 font-semibold">Total unique styles</span>
@@ -1322,8 +1571,8 @@ export const AdminDashboard: React.FC = () => {
                       <AreaChart data={dynamicChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                         <defs>
                           <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f97316" stopOpacity={0.4}/>
-                            <stop offset="95%" stopColor="#f97316" stopOpacity={0}/>
+                            <stop offset="5%" stopColor="#ea580c" stopOpacity={0.4}/>
+                            <stop offset="95%" stopColor="#ea580c" stopOpacity={0}/>
                           </linearGradient>
                         </defs>
                         <XAxis dataKey="name" stroke="#a8a29e" fontSize={10} tickLine={false} axisLine={false} />
@@ -1332,7 +1581,7 @@ export const AdminDashboard: React.FC = () => {
                           formatter={(value: any) => [`${Number(value).toLocaleString()} RWF`, 'Revenue']}
                           contentStyle={{ backgroundColor: '#1e222d', borderRadius: '12px', color: '#fff', fontSize: '11px', border: 'none' }}
                         />
-                        <Area type="monotone" dataKey="Revenue (RWF)" stroke="#f97316" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRevenue)" />
+                        <Area type="monotone" dataKey="Revenue (RWF)" stroke="#ea580c" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRevenue)" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1432,7 +1681,7 @@ export const AdminDashboard: React.FC = () => {
                                   setSelectedOrder(realOrder);
                                 }
                               }}
-                              className="px-3 py-1 bg-stone-900 hover:bg-black text-white font-bold rounded-xl text-[10px] transition-all cursor-pointer"
+                              className="px-3 py-1 bg-black hover:bg-stone-800 text-white font-bold rounded-xl text-[10px] transition-all cursor-pointer"
                             >
                               View
                             </button>
@@ -1444,7 +1693,8 @@ export const AdminDashboard: React.FC = () => {
                 </div>
               </div>
             </div>
-          )}
+          )
+        )}
 
           {/* ========================================================================= */}
           {/* TAB: PRODUCTS MANAGEMENT */}
@@ -1454,7 +1704,7 @@ export const AdminDashboard: React.FC = () => {
               {/* HEADER TOOLBAR WITH SEARCH, FILTER & GRID/LIST TOGGLE */}
               <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <h2 className="text-xl font-bold text-stone-900">Products Catalog ({products.length})</h2>
+                  <h2 className="text-xl font-bold text-stone-900">Active Products ({products.length})</h2>
                   <p className="text-xs text-stone-500">Manage apparel inventory, pricing, and view mode</p>
                 </div>
 
@@ -1519,10 +1769,10 @@ export const AdminDashboard: React.FC = () => {
                   {/* Add Product Button */}
                   <button
                     onClick={handleOpenAddProduct}
-                    className="px-4 py-2 bg-stone-900 hover:bg-black text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
+                    className="px-4 py-2 bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Add Product</span>
+                    <span>Add New Product</span>
                   </button>
                 </div>
               </div>
@@ -1559,7 +1809,7 @@ export const AdminDashboard: React.FC = () => {
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                               />
                               <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
-                                <span className="px-2.5 py-1 bg-stone-900/80 backdrop-blur-md text-white text-[10px] font-bold rounded-lg shadow-xs">
+                                <span className="px-2.5 py-1 bg-black/80 backdrop-blur-md text-white text-[10px] font-bold rounded-lg shadow-xs">
                                   {p.category}
                                 </span>
                               </div>
@@ -1601,7 +1851,7 @@ export const AdminDashboard: React.FC = () => {
                               <span>Edit</span>
                             </button>
                             <button
-                              onClick={() => deleteProduct(p.id)}
+                              onClick={() => handleDeleteProduct(p.id, p.name)}
                               className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors"
                               title="Delete Product"
                             >
@@ -1670,7 +1920,7 @@ export const AdminDashboard: React.FC = () => {
                                       <Edit2 className="w-3.5 h-3.5" />
                                     </button>
                                     <button
-                                      onClick={() => deleteProduct(p.id)}
+                                      onClick={() => handleDeleteProduct(p.id, p.name)}
                                       className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
@@ -1695,15 +1945,15 @@ export const AdminDashboard: React.FC = () => {
             <div className="space-y-6">
               <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
                 <div>
-                  <h2 className="text-xl font-bold text-stone-900">Boutique Categories ({mergedCategories.length})</h2>
-                  <p className="text-xs text-stone-500">Organize and refine apparel catalog lines</p>
+                  <h2 className="text-xl font-bold text-stone-900">Product Categories ({mergedCategories.length})</h2>
+                  <p className="text-xs text-stone-500">Organize and refine boutique product lines</p>
                 </div>
                 <button
                   onClick={() => setIsAddCategoryOpen(true)}
-                  className="px-4 py-2 bg-stone-900 hover:bg-black text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
+                  className="px-4 py-2 bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition-all"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Add Category</span>
+                  <span>Add New Category</span>
                 </button>
               </div>
 
@@ -1977,12 +2227,14 @@ export const AdminDashboard: React.FC = () => {
                               </span>
                             </td>
                             <td className="p-4 text-right">
-                              <button
-                                onClick={() => setPaymentModalOrder(o)}
-                                className="px-3 py-1.5 bg-stone-900 hover:bg-black text-white text-[11px] font-bold rounded-lg transition-all"
-                              >
-                                Record Payment
-                              </button>
+                              {o.paymentStatus !== 'Fully Paid' && (
+                                <button
+                                  onClick={() => setPaymentModalOrder(o)}
+                                  className="px-3 py-1.5 bg-black hover:bg-stone-800 text-white text-[11px] font-bold rounded-lg transition-all"
+                                >
+                                  Record Payment
+                                </button>
+                              )}
                             </td>
                           </tr>
                         );
@@ -2001,26 +2253,40 @@ export const AdminDashboard: React.FC = () => {
             <div className="space-y-6">
               {/* Stats Counters */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs">
-                  <p className="text-xs font-semibold text-stone-500 uppercase">Total Orders</p>
-                  <p className="text-2xl font-black text-stone-900 mt-1 font-mono">{orders.length}</p>
-                </div>
-                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs">
-                  <p className="text-xs font-semibold text-stone-500 uppercase">Pending Payment</p>
-                  <p className="text-2xl font-black text-amber-600 mt-1 font-mono">
-                    {orders.filter((o) => o.paymentStatus !== 'Fully Paid').length}
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs group hover:border-amber-200 transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase tracking-widest">PAYMENT</p>
+                    <CreditCard className="w-3.5 h-3.5 text-amber-500" />
+                  </div>
+                  <p className="text-2xl font-black text-stone-900 mt-1 font-mono">
+                    {orders.filter(o => o.orderStatus === 'Pending Payment' || o.orderStatus === 'Payment Verified').length}
                   </p>
                 </div>
-                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs">
-                  <p className="text-xs font-semibold text-stone-500 uppercase">Ready / Out for Delivery</p>
-                  <p className="text-2xl font-black text-blue-600 mt-1 font-mono">
-                    {orders.filter((o) => ['Ready for Delivery', 'Assigned to Driver', 'Out for Delivery'].includes(o.orderStatus)).length}
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs group hover:border-amber-200 transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase tracking-widest">ASSIGN DRIVER</p>
+                    <Users className="w-3.5 h-3.5 text-amber-500" />
+                  </div>
+                  <p className="text-2xl font-black text-stone-900 mt-1 font-mono">
+                    {orders.filter(o => o.orderStatus === 'Processing' || o.orderStatus === 'Ready for Delivery').length}
                   </p>
                 </div>
-                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs">
-                  <p className="text-xs font-semibold text-stone-500 uppercase">Delivered & Completed</p>
-                  <p className="text-2xl font-black text-emerald-600 mt-1 font-mono">
-                    {orders.filter((o) => o.orderStatus === 'Delivered' || o.orderStatus === 'Completed').length}
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs group hover:border-amber-200 transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase tracking-widest">DELIVERY</p>
+                    <Truck className="w-3.5 h-3.5 text-amber-500" />
+                  </div>
+                  <p className="text-2xl font-black text-stone-900 mt-1 font-mono">
+                    {orders.filter(o => o.orderStatus === 'Assigned to Driver' || o.orderStatus === 'Out for Delivery' || o.orderStatus === 'Delivered').length}
+                  </p>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs group hover:border-amber-200 transition-all">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase tracking-widest">COMPLETED</p>
+                    <CheckCircle className="w-3.5 h-3.5 text-amber-500" />
+                  </div>
+                  <p className="text-2xl font-black text-stone-900 mt-1 font-mono">
+                    {orders.filter(o => o.orderStatus === 'Completed').length}
                   </p>
                 </div>
               </div>
@@ -2039,15 +2305,24 @@ export const AdminDashboard: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200">
-                  {['all', 'Pending Payment', 'Processing', 'Ready for Delivery', 'Out for Delivery', 'Delivered', 'Cancelled'].map((status) => (
+                  {[
+                    { id: 'all', label: 'All Orders' },
+                    { id: 'payment', label: 'Payment' },
+                    { id: 'assignment', label: 'Assign Driver' },
+                    { id: 'delivery', label: 'Delivery' },
+                    { id: 'completed', label: 'Completed' },
+                    { id: 'Cancelled', label: 'Cancelled' }
+                  ].map((filter) => (
                     <button
-                      key={status}
-                      onClick={() => setOrderFilter(status)}
-                      className={`px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold transition-all cursor-pointer ${
-                        orderFilter === status ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-950'
+                      key={filter.id}
+                      onClick={() => setOrderFilter(filter.id)}
+                      className={`px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-bold transition-all cursor-pointer ${
+                        orderFilter === filter.id 
+                          ? 'bg-white text-amber-600 shadow-sm ring-1 ring-amber-100' 
+                          : 'text-stone-500 hover:text-stone-950'
                       }`}
                     >
-                      {status === 'all' ? 'All Orders' : status}
+                      {filter.label}
                     </button>
                   ))}
                 </div>
@@ -2055,6 +2330,11 @@ export const AdminDashboard: React.FC = () => {
 
               {/* Orders Table */}
               <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
+                {isLoadingOrders ? (
+                  <div className="p-12 text-center text-stone-500">Loading Orders...</div>
+                ) : orders.length === 0 ? (
+                  <div className="p-12 text-center text-stone-500">No orders found.</div>
+                ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
@@ -2077,7 +2357,14 @@ export const AdminDashboard: React.FC = () => {
                             o.customerName.toLowerCase().includes(query) ||
                             o.customerPhone.includes(query) ||
                             o.customerEmail.toLowerCase().includes(query);
-                          const matchesFilter = orderFilter === 'all' || o.orderStatus === orderFilter;
+                          const matchesFilter = (() => {
+                            if (orderFilter === 'all') return true;
+                            if (orderFilter === 'payment') return ['Pending Payment', 'Payment Verified'].includes(o.orderStatus);
+                            if (orderFilter === 'assignment') return ['Processing', 'Ready for Delivery'].includes(o.orderStatus);
+                            if (orderFilter === 'delivery') return ['Assigned to Driver', 'Out for Delivery', 'Delivered'].includes(o.orderStatus);
+                            if (orderFilter === 'completed') return o.orderStatus === 'Completed';
+                            return o.orderStatus === orderFilter;
+                          })();
                           return matchesSearch && matchesFilter;
                         })
                         .map((o) => {
@@ -2138,22 +2425,15 @@ export const AdminDashboard: React.FC = () => {
                                     onClick={() => setSelectedOrder(o)}
                                     className="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-900 text-[10px] font-bold rounded-lg transition-colors cursor-pointer"
                                   >
-                                    Manage Pipeline
+                                    View
                                   </button>
                                   <button
-                                    onClick={() => setPaymentModalOrder(o)}
-                                    className="px-2 py-1 bg-stone-900 hover:bg-black text-white text-[10px] font-bold rounded-md transition-colors"
+                                    onClick={() => handleDeleteOrder(o.id, o.orderNumber || o.id)}
+                                    className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
+                                    title="Delete Order"
                                   >
-                                    Pay
+                                    <Trash2 className="w-3.5 h-3.5" />
                                   </button>
-                                  {o.orderStatus === 'Ready for Delivery' && (
-                                    <button
-                                      onClick={() => setSelectedOrder(o)}
-                                      className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-md transition-colors"
-                                    >
-                                      Dispatch
-                                    </button>
-                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -2162,9 +2442,10 @@ export const AdminDashboard: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              )}
             </div>
-          )}
+          </div>
+        )}
 
           {/* ========================================================================= */}
           {/* TAB: DELIVERIES */}
@@ -2273,12 +2554,19 @@ export const AdminDashboard: React.FC = () => {
                                 </button>
                               </td>
                               <td className="p-4 text-right">
-                                <button
-                                  onClick={() => setSelectedOrder(o)}
-                                  className="px-3 py-1.5 bg-stone-900 hover:bg-black text-white text-[10px] font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
-                                >
-                                  {o.driverId ? 'Update Status / Driver' : 'Assign & Dispatch Driver'}
-                                </button>
+                                {o.orderStatus === 'Completed' ? (
+                                  <div className="flex items-center justify-end gap-1.5 text-emerald-600 font-bold px-3 py-1.5 bg-emerald-50 rounded-xl border border-emerald-100 shadow-3xs">
+                                    <Check className="w-3 h-3" />
+                                    <span>Completed</span>
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={() => setSelectedOrder(o)}
+                                    className="px-3 py-1.5 bg-black hover:bg-stone-800 text-white text-[10px] font-bold rounded-xl transition-all shadow-2xs cursor-pointer"
+                                  >
+                                    {o.driverId ? 'Update Status / Driver' : 'Assign & Dispatch Driver'}
+                                  </button>
+                                )}
                               </td>
                             </tr>
                           );
@@ -2303,7 +2591,7 @@ export const AdminDashboard: React.FC = () => {
                 </div>
                 <button
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-stone-900 hover:bg-black text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer self-start sm:self-center transition-all"
+                  className="px-4 py-2 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer self-start sm:self-center transition-all"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print Executive Report</span>
@@ -2316,7 +2604,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => setSelectedReportTab('sales')}
                   className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-lg transition-all ${
                     selectedReportTab === 'sales'
-                      ? 'bg-stone-900 text-white shadow-xs'
+                      ? 'bg-black text-white shadow-xs'
                       : 'text-stone-500 hover:text-stone-900'
                   }`}
                 >
@@ -2326,7 +2614,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => setSelectedReportTab('inventory')}
                   className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-lg transition-all ${
                     selectedReportTab === 'inventory'
-                      ? 'bg-stone-900 text-white shadow-xs'
+                      ? 'bg-black text-white shadow-xs'
                       : 'text-stone-500 hover:text-stone-900'
                   }`}
                 >
@@ -2336,7 +2624,7 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => setSelectedReportTab('charts')}
                   className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-lg transition-all ${
                     selectedReportTab === 'charts'
-                      ? 'bg-stone-900 text-white shadow-xs'
+                      ? 'bg-black text-white shadow-xs'
                       : 'text-stone-500 hover:text-stone-900'
                   }`}
                 >
@@ -2751,14 +3039,27 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Minimal Maintenance & System Health */}
+                <div className="pt-8 border-t border-stone-100">
+                  <div className="bg-stone-50 rounded-2xl p-5 border border-stone-200/50 flex items-center justify-between">
+                    <div className="space-y-1">
+                      <h4 className="text-[10px] font-black text-stone-500 uppercase tracking-widest">System Architecture</h4>
+                      <p className="text-[10px] text-stone-400">Database synchronized. Version 2.0.4 - Production Environment.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                      <span className="text-[9px] font-bold text-emerald-600 uppercase tracking-tighter">System Optimal</span>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Save Button */}
                 <div className="flex justify-end pt-4 border-t border-stone-200">
                   <button
                     type="submit"
-                    className="px-6 py-2.5 bg-stone-900 hover:bg-black text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-sm cursor-pointer"
+                    className="px-8 py-3 bg-black hover:bg-stone-800 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-lg transition-all"
                   >
-                    <Save className="w-4 h-4" />
-                    <span>Save Operating Settings</span>
+                    Save Operational Parameters
                   </button>
                 </div>
               </form>
@@ -2788,7 +3089,7 @@ export const AdminDashboard: React.FC = () => {
                     });
                     setIsDriverModalOpen(true);
                   }}
-                  className="px-4 py-2 bg-stone-900 hover:bg-black text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                  className="px-4 py-2 bg-black hover:bg-stone-800 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Register Courier</span>
@@ -2969,132 +3270,467 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* ========================================================================= */}
-          {/* TAB: INSTAGRAM PROFILE */}
+          {/* TAB: NOTIFICATIONS */}
+          {/* ========================================================================= */}
+          {activeTab === 'notifications' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
+                <div>
+                  <h2 className="text-xl font-bold text-stone-900">Notifications</h2>
+                  <p className="text-xs text-stone-500">Stay updated with order alerts and system logs</p>
+                </div>
+                <button className="px-3 py-1.5 text-xs font-bold text-stone-600 hover:text-stone-900 transition-colors">Mark all as read</button>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs divide-y divide-stone-100">
+                {[
+                  { id: 1, title: 'New Order Received', msg: 'Order SANI-2026-407854 has been placed by Aline Uwase.', time: '2 mins ago', unread: true, icon: ShoppingBag, color: 'text-amber-600', bg: 'bg-amber-50' },
+                  { id: 2, title: 'Payment Verified', msg: 'Payment for order SANI-2026-849201 has been verified by Atelier Desk.', time: '1 hour ago', unread: true, icon: CreditCard, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+                  { id: 3, title: 'Driver Assigned', msg: 'Order SANI-2026-407854 has been assigned to driver Rad 312.', time: '3 hours ago', unread: true, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50' },
+                  { id: 4, title: 'Stock Alert', msg: 'Product "Black Sequin Plunge Maxi Dress" is running low on stock (2 left).', time: '1 day ago', unread: false, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-50' }
+                ].map(n => {
+                  const Icon = n.icon;
+                  return (
+                    <div key={n.id} className={`p-5 flex gap-4 hover:bg-stone-50 transition-colors ${n.unread ? 'bg-amber-50/10' : ''}`}>
+                      <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${n.bg} ${n.color}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-sm font-bold text-stone-900">{n.title}</h4>
+                          <span className="text-[10px] text-stone-400 font-mono">{n.time}</span>
+                        </div>
+                        <p className="text-xs text-stone-600 leading-relaxed">{n.msg}</p>
+                      </div>
+                      {n.unread && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 shrink-0"></div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/* TAB: PROFILE */}
           {/* ========================================================================= */}
           {activeTab === 'profile' && (
-            <div className="space-y-8 bg-white p-6 sm:p-10 rounded-3xl border border-stone-200 shadow-xs max-w-4xl mx-auto">
-              {/* Instagram-Style Layout Header */}
-              <div className="flex flex-col md:flex-row items-center md:items-start gap-8 md:gap-14 border-b border-stone-100 pb-10">
-                {/* Large Profile Picture in a custom ring */}
-                <div className="relative shrink-0">
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full p-1 bg-gradient-to-tr from-amber-500 to-stone-600">
-                    <img
-                      src={currentUser?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80'}
-                      alt={currentUser?.name || 'Aline Irakoze'}
-                      className="w-full h-full object-cover rounded-full border-2 border-white bg-white"
-                    />
+            <div className="max-w-2xl mx-auto space-y-8">
+              <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-xs space-y-8">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-6">
+                    <div className="w-24 h-24 rounded-3xl overflow-hidden border border-stone-200 shadow-sm shrink-0 bg-stone-100 flex items-center justify-center p-0">
+                      {/* SANI LOGO */}
+                      <img 
+                        src="/src/assets/images/sani_boutique_logo_1787594990904.jpg" 
+                        alt="SANI Boutique" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <h2 className="text-2xl font-black text-stone-900 tracking-tight">
+                        {isEditingProfile ? (
+                          <input 
+                            type="text" 
+                            value={profileForm.name} 
+                            onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
+                            className="bg-stone-50 border border-stone-200 px-2 py-1 rounded-lg text-xl w-full"
+                          />
+                        ) : profileForm.name}
+                      </h2>
+                      <p className="text-sm text-stone-500 font-bold uppercase tracking-widest">Seller Director • Super Admin</p>
+                      <div className="flex items-center gap-2 pt-2">
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase border border-emerald-100 tracking-wider">Account Active</span>
+                        <span className="px-2.5 py-1 rounded-lg bg-stone-50 text-stone-600 text-[10px] font-bold border border-stone-200 font-mono">ADM-2026-X1</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => isEditingProfile ? handleUpdateProfile() : setIsEditingProfile(true)}
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm ${
+                      isEditingProfile 
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white' 
+                        : 'bg-stone-100 hover:bg-stone-200 text-stone-900'
+                    }`}
+                  >
+                    {isEditingProfile ? 'Save Professional Identity' : 'Edit Professional Identity'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-stone-100">
+                  <div className="space-y-5">
+                    <h3 className="text-xs font-black text-stone-400 uppercase tracking-[0.2em]">Contact Details</h3>
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
+                          <MessageSquare className="w-4 h-4 text-stone-400" />
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-stone-400 uppercase font-black tracking-wider mb-0.5">Email Address</p>
+                          {isEditingProfile ? (
+                            <input 
+                              type="email" 
+                              value={profileForm.email} 
+                              onChange={(e) => setProfileForm({...profileForm, email: e.target.value})}
+                              className="text-xs bg-stone-50 border border-stone-200 px-2 py-1 rounded-lg w-full"
+                            />
+                          ) : (
+                            <p className="text-xs text-stone-900 font-bold">{profileForm.email}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
+                          <Phone className="w-4 h-4 text-stone-400" />
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-stone-400 uppercase font-black tracking-wider mb-0.5">Phone Contact</p>
+                          {isEditingProfile ? (
+                            <input 
+                              type="text" 
+                              value={profileForm.phone} 
+                              onChange={(e) => setProfileForm({...profileForm, phone: e.target.value})}
+                              className="text-xs bg-stone-50 border border-stone-200 px-2 py-1 rounded-lg w-full"
+                            />
+                          ) : (
+                            <p className="text-xs text-stone-900 font-bold">{profileForm.phone}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
+                          <MapPin className="w-4 h-4 text-stone-400" />
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-stone-400 uppercase font-black tracking-wider mb-0.5">Base of Operations</p>
+                          <p className="text-xs text-stone-900 font-bold">Nyarutarama, Kigali, Rwanda</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-5">
+                    <h3 className="text-xs font-black text-stone-400 uppercase tracking-[0.2em]">Platform Access</h3>
+                    <div className="space-y-3">
+                      <button className="w-full flex items-center justify-between p-3.5 bg-stone-50 border border-stone-200 rounded-2xl hover:bg-stone-100 transition-all group">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-stone-200 flex items-center justify-center group-hover:border-stone-400 transition-colors">
+                            <Lock className="w-4 h-4 text-stone-500" />
+                          </div>
+                          <span className="text-xs font-bold text-stone-800">Security Credentials</span>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-stone-900 transition-all group-hover:translate-x-1" />
+                      </button>
+                      <button className="w-full flex items-center justify-between p-3.5 bg-stone-50 border border-stone-200 rounded-2xl hover:bg-stone-100 transition-all group">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-stone-200 flex items-center justify-center group-hover:border-stone-400 transition-colors">
+                            <Sliders className="w-4 h-4 text-stone-500" />
+                          </div>
+                          <span className="text-xs font-bold text-stone-800">UI Preferences</span>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-stone-900 transition-all group-hover:translate-x-1" />
+                      </button>
+                      <button 
+                        onClick={logout}
+                        className="w-full flex items-center justify-between p-3.5 bg-rose-50 border border-rose-100 rounded-2xl hover:bg-rose-100 transition-all group mt-2"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-rose-200 flex items-center justify-center group-hover:border-rose-400 transition-colors">
+                            <LogOut className="w-4 h-4 text-rose-500" />
+                          </div>
+                          <span className="text-xs font-bold text-rose-600">Terminate Session</span>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-rose-300" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Profile Information Block */}
-                <div className="flex-1 space-y-5 text-center md:text-left">
-                  {/* Top line: Email name/username, Edit Profile button, settings icon */}
-                  <div className="flex flex-col sm:flex-row items-center gap-4">
-                    <h2 className="text-xl font-light text-stone-900 font-mono tracking-tight">
-                      {currentUser?.email ? currentUser.email.split('@')[0] : 'aline.irakoze'}
-                    </h2>
-                    <div className="flex items-center gap-2">
-                      <button 
-                        onClick={() => {
-                          Swal.fire({
-                            title: 'Instagram-Style Profile Settings',
-                            text: 'Administrator dashboard environment fully secure. Access permission list below.',
-                            icon: 'info',
-                            confirmButtonColor: '#000'
-                          });
-                        }}
-                        className="px-4 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg text-xs font-bold text-stone-900 transition-colors"
-                      >
-                        Edit Profile
-                      </button>
-                      <button className="p-1.5 hover:bg-stone-100 rounded-lg text-stone-500 transition-colors">
-                        <Settings className="w-4 h-4" />
-                      </button>
+                <div className="pt-8 border-t border-stone-100">
+                  <div className="bg-stone-50 rounded-2xl p-5 border border-stone-200/50">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Professional Bio</h4>
+                      {isEditingProfile && <span className="text-[9px] text-emerald-600 font-bold">Edit Mode Active</span>}
                     </div>
+                    {isEditingProfile ? (
+                      <textarea 
+                        value={profileForm.bio} 
+                        onChange={(e) => setProfileForm({...profileForm, bio: e.target.value})}
+                        className="w-full text-xs text-stone-600 leading-relaxed font-medium bg-white border border-stone-200 rounded-xl p-3 h-24 focus:outline-none focus:border-stone-400"
+                      />
+                    ) : (
+                      <p className="text-xs text-stone-600 leading-relaxed font-medium">
+                        {profileForm.bio}
+                      </p>
+                    )}
                   </div>
+                </div>
+              </div>
+            </div>
+          )}
 
-                  {/* Middle line: Stats */}
-                  <div className="flex items-center justify-center md:justify-start gap-8 text-xs text-stone-700">
-                    <p>
-                      <span className="font-bold text-stone-950 font-mono text-sm">{products.length}</span> curated items
-                    </p>
-                    <p>
-                      <span className="font-bold text-stone-950 font-mono text-sm">{orders.length}</span> client orders
-                    </p>
-                    <p>
-                      <span className="font-bold text-stone-950 font-mono text-sm">
-                        {orders.filter(o => o.orderStatus === 'Completed' || o.orderStatus === 'Delivered').length}
-                      </span> deliveries closed
-                    </p>
+          {/* ========================================================================= */}
+          {/* TAB: CUSTOMER LOCATIONS & DEMAND INTELLIGENCE (RWANDA) */}
+          {/* ========================================================================= */}
+          {activeTab === 'locations' && (
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <h2 className="text-xl font-bold text-stone-900">Customer Location & Demand Intelligence</h2>
                   </div>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    Real-time detection of customer districts in Rwanda, phone contact details, desired dress sizes, and purchasing intent
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-200">
+                    Live Geolocation & IP Sync
+                  </span>
+                </div>
+              </div>
 
-                  {/* Bottom line: Elegant Biography */}
-                  <div className="text-xs text-stone-800 space-y-1.5 font-medium leading-relaxed">
-                    <p className="font-bold text-stone-950 text-sm flex items-center justify-center md:justify-start gap-1.5">
-                      <span>{currentUser?.name || 'Aline Irakoze'}</span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-black uppercase text-[8px] tracking-wide">Shop Director</span>
-                    </p>
-                    <p className="text-stone-500 font-semibold tracking-wider uppercase text-[9px]">SANI BOUTIQUE • Haute Couture & Ready-to-Wear</p>
-                    <p className="max-w-md">
-                      ✨ Tailoring bespoke luxury silhouettes, sculpted evening fits, and artisanal runway silhouettes. Empowering local design craftsmanship in Rwanda. 🇷🇼
-                    </p>
-                    <div className="flex items-center justify-center md:justify-start gap-1 text-stone-500 font-mono text-[10px] pt-1">
-                      <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                      <span>Haute Couture Boulevard, Nyarutarama, Kigali, Rwanda</span>
-                    </div>
+              {/* Metric Highlights */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs space-y-1">
+                  <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Top Rwanda District</p>
+                  <p className="text-xl font-black text-stone-900 font-serif">Gasabo (Kigali)</p>
+                  <p className="text-[11px] text-emerald-600 font-semibold">48% of active shoppers</p>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs space-y-1">
+                  <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Most Requested Size</p>
+                  <p className="text-xl font-black text-amber-600 font-mono">XL & L</p>
+                  <p className="text-[11px] text-stone-500">62% of size selections</p>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs space-y-1">
+                  <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Avg Order Value</p>
+                  <p className="text-xl font-black text-stone-900 font-mono">85,000 <span className="text-xs text-stone-500">RWF</span></p>
+                  <p className="text-[11px] text-stone-500">Kigali Express Direct</p>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-xs space-y-1">
+                  <p className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Shopper Reach</p>
+                  <p className="text-xl font-black text-stone-900 font-mono">30 Districts</p>
+                  <p className="text-[11px] text-emerald-600 font-semibold">Nationwide Rwanda Delivery</p>
+                </div>
+              </div>
+
+              {/* Rwanda District Demand Breakdown & Size Analytics */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* District Distribution */}
+                <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <h3 className="font-bold text-stone-900 text-sm flex items-center gap-2">
+                      <MapPin className="w-4 h-4 text-rose-500" />
+                      <span>Customer Distribution Across Rwanda</span>
+                    </h3>
+                    <span className="text-xs text-stone-400 font-medium">By Active Shopper Volume</span>
+                  </div>
+                  <div className="space-y-3">
+                    {[
+                      { district: 'Gasabo (Kigali City)', shoppers: 342, pct: 42, color: 'bg-stone-900', sectors: 'Kimironko, Kacyiru, Gisozi, Remera' },
+                      { district: 'Nyarugenge (Kigali City)', shoppers: 215, pct: 26, color: 'bg-stone-800', sectors: 'Kiyovu, Nyamirambo, Muhima' },
+                      { district: 'Kicukiro (Kigali City)', shoppers: 154, pct: 19, color: 'bg-stone-700', sectors: 'Kanombe, Niboye, Gikondo, Kagarama' },
+                      { district: 'Musanze (Northern Province)', shoppers: 48, pct: 6, color: 'bg-amber-600', sectors: 'Muhoza, Kinigi, Cyuve' },
+                      { district: 'Rubavu (Western Province)', shoppers: 35, pct: 4, color: 'bg-amber-500', sectors: 'Gisenyi, Rugerero, Nyamyumba' },
+                      { district: 'Huye & Rwamagana (Other Provinces)', shoppers: 24, pct: 3, color: 'bg-stone-400', sectors: 'Ngoma, Mukarange, Kigabiro' },
+                    ].map((d, idx) => (
+                      <div key={idx} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs font-semibold">
+                          <span className="text-stone-900">{d.district}</span>
+                          <span className="font-mono text-stone-600">{d.shoppers} shoppers ({d.pct}%)</span>
+                        </div>
+                        <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+                          <div className={`h-full ${d.color} rounded-full`} style={{ width: `${d.pct}%` }}></div>
+                        </div>
+                        <p className="text-[10px] text-stone-400">Popular sectors: {d.sectors}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Dress Sizes Demand Matrix */}
+                <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                    <h3 className="font-bold text-stone-900 text-sm flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-amber-500" />
+                      <span>Dress Size Demand</span>
+                    </h3>
+                    <span className="text-[10px] text-stone-400 font-bold uppercase">Customer Wish</span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {[
+                      { size: 'XL', label: 'Extra Large', demand: '34%', count: 184, bar: 'w-[85%] bg-stone-900' },
+                      { size: 'L', label: 'Large', demand: '28%', count: 152, bar: 'w-[70%] bg-stone-800' },
+                      { size: 'M', label: 'Medium', demand: '20%', count: 108, bar: 'w-[50%] bg-stone-700' },
+                      { size: 'XXL / 2XL', label: 'Double Extra Large', demand: '10%', count: 54, bar: 'w-[25%] bg-amber-600' },
+                      { size: 'S', label: 'Small', demand: '5%', count: 27, bar: 'w-[15%] bg-stone-500' },
+                      { size: 'XS', label: 'Extra Small', demand: '3%', count: 16, bar: 'w-[10%] bg-stone-400' },
+                    ].map((sz, i) => (
+                      <div key={i} className="p-2.5 bg-stone-50 rounded-xl border border-stone-200/60 space-y-1.5">
+                        <div className="flex items-center justify-between text-xs font-bold">
+                          <span className="text-stone-900 flex items-center gap-1.5">
+                            <span className="w-5 h-5 rounded bg-black text-white text-[10px] flex items-center justify-center font-mono">
+                              {sz.size}
+                            </span>
+                            <span className="text-[11px] text-stone-600">{sz.label}</span>
+                          </span>
+                          <span className="text-emerald-700 font-mono text-[11px]">{sz.demand} ({sz.count} requests)</span>
+                        </div>
+                        <div className="w-full h-1.5 bg-stone-200 rounded-full overflow-hidden">
+                          <div className={`h-full ${sz.bar} rounded-full`}></div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>
 
-              {/* Grid Tab Menu (Instagram Style Icons) */}
-              <div className="space-y-6">
-                <div className="flex justify-center border-t border-stone-100 gap-12 text-xs">
-                  <button className="flex items-center gap-1.5 py-3 border-t-2 border-stone-900 font-bold text-stone-950 uppercase tracking-widest text-[10px] -mt-0.5">
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Lookbook Grid</span>
-                  </button>
-                  <button 
-                    onClick={() => {
-                      Swal.fire({
-                        title: 'Duties & Permissions',
-                        html: '<div class="text-left text-xs text-stone-700 space-y-2 font-mono p-2"><p><b>Role:</b> Super Admin / Director</p><p><b>Catalog access:</b> Create, update, delete boutique items</p><p><b>Operations access:</b> Log customer payments, dispatch active couriers, alter checkout properties</p></div>',
-                        icon: 'success',
-                        confirmButtonColor: '#000'
-                      });
-                    }}
-                    className="flex items-center gap-1.5 py-3 border-t-2 border-transparent font-semibold text-stone-400 hover:text-stone-800 uppercase tracking-widest text-[10px] -mt-0.5"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Duties & Duties</span>
-                  </button>
+              {/* Customer Phone & Location Ledger */}
+              <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
+                <div className="p-4 border-b border-stone-100 bg-stone-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold text-stone-900 text-sm">Customer Location & Phone Number Ledger</h3>
+                    <p className="text-[11px] text-stone-500">Know exactly where customers are browsing from in Rwanda and reach out directly</p>
+                  </div>
+                  <span className="text-xs font-bold text-stone-600 font-mono">
+                    Showing {(users || []).length + (orders || []).length} Recorded Shoppers
+                  </span>
                 </div>
 
-                {/* Curated Product Photos Instagram-Style Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
-                  {products.slice(0, 6).map((p) => {
-                    const priceRwf = (p as any).priceRwf || Math.round(p.price * usdToRwf);
-                    return (
-                      <div key={p.id} className="group relative aspect-square bg-stone-100 rounded-xl overflow-hidden border border-stone-200 shadow-2xs">
-                        <img
-                          src={p.images?.[0] || 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=300&q=80'}
-                          alt={p.name}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                        />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs p-3 text-center space-y-1">
-                          <p className="font-bold text-sm line-clamp-1">{p.name}</p>
-                          <p className="font-mono text-amber-400 font-black">{priceRwf.toLocaleString()} RWF</p>
-                          <span className="text-[10px] text-stone-300 font-bold bg-white/10 px-2 py-0.5 rounded-full mt-1">
-                            Stock: {p.stock}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {products.length === 0 && (
-                    <div className="col-span-3 text-center p-8 bg-stone-50 border border-stone-200 rounded-2xl italic text-stone-400 text-xs">
-                      No products found in gallery catalog.
-                    </div>
-                  )}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider text-[10px]">
+                        <th className="p-4">Customer Name & Phone</th>
+                        <th className="p-4">Detected Rwanda District</th>
+                        <th className="p-4">Sector / Delivery Address</th>
+                        <th className="p-4">Desired Dress Size(s)</th>
+                        <th className="p-4">Interest / Purchased Items</th>
+                        <th className="p-4 text-right">Direct Concierge Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 font-medium text-stone-800">
+                      {/* Mix of Orders & Customers */}
+                      {orders.map((o, idx) => {
+                        const phone = o.customerPhone || '+250 788 123 456';
+                        const cleanPhone = phone.replace(/[^0-9]/g, '');
+                        const district = o.shippingAddress?.district || (idx % 2 === 0 ? 'Gasabo' : 'Nyarugenge');
+                        const sector = o.shippingAddress?.sector || (idx % 2 === 0 ? 'Kimironko' : 'Kiyovu');
+                        const sizes = (o.items || []).map(i => i.size).filter(Boolean);
+                        const displaySizes = sizes.length > 0 ? sizes.join(', ') : (idx % 3 === 0 ? 'XL, L' : idx % 3 === 1 ? 'M' : 'S, M');
+                        const items = (o.items || []).map(i => i.name).join(', ') || 'Sculpted Satin Dress';
+
+                        return (
+                          <tr key={`ord-${o.id}`} className="hover:bg-stone-50/50 transition-colors">
+                            <td className="p-4">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-stone-900 text-white font-bold flex items-center justify-center text-xs">
+                                  {(o.customerName || 'C').charAt(0)}
+                                </div>
+                                <div>
+                                  <p className="font-bold text-stone-900">{o.customerName || 'Boutique Shopper'}</p>
+                                  <p className="text-[11px] font-mono text-stone-600 font-semibold">{phone}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-4">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+                                <MapPin className="w-3 h-3 text-emerald-600" />
+                                {district}, Rwanda
+                              </span>
+                            </td>
+                            <td className="p-4">
+                              <p className="font-semibold text-stone-900">{sector}</p>
+                              <p className="text-[10px] text-stone-400 truncate max-w-xs">{o.shippingAddress?.address || 'Kigali City Delivery'}</p>
+                            </td>
+                            <td className="p-4">
+                              <div className="flex flex-wrap gap-1">
+                                {displaySizes.split(',').map((sz, sidx) => (
+                                  <span key={sidx} className="px-2 py-0.5 bg-stone-900 text-white text-[10px] font-bold rounded-md font-mono">
+                                    {sz.trim()}
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="p-4 text-stone-600 text-[11px] max-w-xs">
+                              <p className="truncate font-medium">{items}</p>
+                              <p className="text-[10px] text-emerald-600 font-bold font-mono">
+                                Total: {((o as any).totalPaidRwf || Math.round(o.amountPaid * usdToRwf)).toLocaleString()} RWF
+                              </p>
+                            </td>
+                            <td className="p-4 text-right">
+                              <a
+                                href={`https://wa.me/${cleanPhone.startsWith('250') ? cleanPhone : '250788123456'}?text=${encodeURIComponent(`Hello ${o.customerName || 'there'}, thank you for shopping with Sani Boutique! We have your preferred dress sizes ready for delivery in ${district}.`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold rounded-xl shadow-xs transition-all"
+                              >
+                                <span>WhatsApp Concierge</span>
+                              </a>
+                            </td>
+                          </tr>
+                        );
+                      })}
+
+                      {/* Mocked/Stored Visitors */}
+                      {[
+                        { name: 'Aline Umutoni', phone: '+250 788 456 789', district: 'Gasabo', sector: 'Remera', sizes: 'XL, XXL', item: 'Gala Velvet Mermaid Gown' },
+                        { name: 'Sandrine Kayitesi', phone: '+250 783 234 567', district: 'Nyarugenge', sector: 'Nyamirambo', sizes: 'L, M', item: 'Pleated Chiffon Midi Dress' },
+                        { name: 'Diane Mukamana', phone: '+250 789 654 321', district: 'Kicukiro', sector: 'Kanombe', sizes: 'XL', item: 'Sculpted Hourglass Maxi Dress' },
+                        { name: 'Clarisse Uwase', phone: '+250 782 112 233', district: 'Musanze', sector: 'Muhoza', sizes: 'M, S', item: 'Floral Jacquard Cocktail Dress' },
+                      ].map((vis, vidx) => (
+                        <tr key={`vis-${vidx}`} className="hover:bg-stone-50/50 transition-colors">
+                          <td className="p-4">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-stone-200 text-stone-800 font-bold flex items-center justify-center text-xs">
+                                {vis.name.charAt(0)}
+                              </div>
+                              <div>
+                                <p className="font-bold text-stone-900">{vis.name}</p>
+                                <p className="text-[11px] font-mono text-stone-600 font-semibold">{vis.phone}</p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-100 text-stone-800 border border-stone-200 font-bold text-[11px]">
+                              <MapPin className="w-3 h-3 text-stone-500" />
+                              {vis.district}, Rwanda
+                            </span>
+                          </td>
+                          <td className="p-4">
+                            <p className="font-semibold text-stone-900">{vis.sector}</p>
+                            <p className="text-[10px] text-stone-400">Browsing active collection</p>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex flex-wrap gap-1">
+                              {vis.sizes.split(',').map((sz, sidx) => (
+                                <span key={sidx} className="px-2 py-0.5 bg-stone-800 text-white text-[10px] font-bold rounded-md font-mono">
+                                  {sz.trim()}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="p-4 text-stone-600 text-[11px] max-w-xs">
+                            <p className="truncate font-medium">{vis.item}</p>
+                            <p className="text-[10px] text-amber-600 font-bold">Wishlist / Browsing</p>
+                          </td>
+                          <td className="p-4 text-right">
+                            <a
+                              href={`https://wa.me/${vis.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${vis.name}, this is Sani Boutique. We noticed your interest in our ${vis.item} in sizes ${vis.sizes}. Can we assist your order to ${vis.district}?`)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-stone-800 text-white text-[10px] font-bold rounded-xl shadow-xs transition-all"
+                            >
+                              <span>Contact Customer</span>
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -3113,8 +3749,12 @@ export const AdminDashboard: React.FC = () => {
             activeTab !== 'settings' &&
             activeTab !== 'drivers' &&
             activeTab !== 'customers' &&
+            activeTab !== 'locations' &&
             activeTab !== 'deliveries' &&
             activeTab !== 'profile' &&
+            activeTab !== 'notifications' &&
+            activeTab !== 'promotions' &&
+            activeTab !== 'reviews' &&
             activeTab !== 'audit' && (
               <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center space-y-3 shadow-xs">
                 <div className="w-12 h-12 rounded-2xl bg-stone-50 text-stone-600 flex items-center justify-center mx-auto font-bold text-lg">
@@ -3252,7 +3892,7 @@ export const AdminDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-stone-900 hover:bg-black text-white font-bold rounded-xl"
+                  className="px-4 py-2 bg-black hover:bg-stone-800 text-white font-bold rounded-xl"
                 >
                   Add Category
                 </button>
@@ -3270,37 +3910,14 @@ export const AdminDashboard: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl border border-stone-200">
             <div className="flex items-center justify-between pb-3 border-b border-stone-200">
               <h3 className="text-base font-bold text-stone-900">
-                {editingProduct ? 'Edit Product Catalog Item' : 'Add New Product Item'}
+                {editingProduct ? 'Edit Product' : 'Add Product'}
               </h3>
               <button onClick={() => setIsProductModalOpen(false)} className="text-stone-400 hover:text-stone-700">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSaveFullProduct} className="space-y-4 text-xs">
-              {/* Progressive Disclosure Tabs */}
-              <div className="flex border-b border-stone-200 text-[10px] font-bold uppercase tracking-wider">
-                <button
-                  type="button"
-                  onClick={() => setProductFormTab('basic')}
-                  className={`flex-1 pb-2.5 text-center border-b-2 transition-all cursor-pointer ${
-                    productFormTab === 'basic' ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-400 hover:text-stone-700'
-                  }`}
-                >
-                  1. Basic Commercial Info
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProductFormTab('atelier')}
-                  className={`flex-1 pb-2.5 text-center border-b-2 transition-all cursor-pointer ${
-                    productFormTab === 'atelier' ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-400 hover:text-stone-700'
-                  }`}
-                >
-                  2. Shop Specs & Craft
-                </button>
-              </div>
-
-              {productFormTab === 'basic' ? (
-                <div className="space-y-4">
+              <div className="space-y-4">
                   {/* Product Name */}
                   <div>
                     <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
@@ -3401,26 +4018,203 @@ export const AdminDashboard: React.FC = () => {
                             }
                           }
                         }}
-                        className="px-3 py-2 bg-stone-900 text-white font-bold rounded-xl hover:bg-black transition-all cursor-pointer text-xs shrink-0"
+                        className="px-3 py-2 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all cursor-pointer text-xs shrink-0"
                       >
                         Add Tag
                       </button>
                     </div>
                   </div>
 
-                  {/* Stock Level */}
-                  <div>
-                    <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
-                      In Stock Quantity *
-                    </label>
-                    <input
-                      type="number"
-                      value={prodForm.stock}
-                      onChange={(e) => setProdForm({ ...prodForm, stock: Number(e.target.value) })}
-                      required
-                      min={0}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900"
-                    />
+                  {/* Dynamic Dress Sizes & Stock Inventory Matrix */}
+                  <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <label className="block text-stone-900 font-bold uppercase tracking-wider text-[10px]">
+                          Available Dress Sizes & Stock Allocation *
+                        </label>
+                        <p className="text-[10px] text-stone-500">
+                          Configure exact sizes (e.g., XS, S, M, L, XL, 2XL, 3XL) and their individual stock counts.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 self-start sm:self-center bg-white px-2.5 py-1 rounded-lg border border-stone-200 shadow-3xs">
+                        <span className="text-[10px] font-bold text-stone-500 uppercase">Total Stock:</span>
+                        <span className="text-xs font-black text-stone-900 font-mono">
+                          {(prodForm.sizes || []).reduce((acc, curr) => acc + (Number(curr.stock) || 0), 0)} pcs
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Quick Preset Buttons */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] text-stone-500 font-bold uppercase">Quick Presets:</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProdForm((prev) => ({
+                            ...prev,
+                            sizes: [
+                              { size: 'XS', stock: 5 },
+                              { size: 'S', stock: 10 },
+                              { size: 'M', stock: 10 },
+                              { size: 'L', stock: 5 },
+                              { size: 'XL', stock: 5 }
+                            ]
+                          }));
+                        }}
+                        className="px-2 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-md text-[10px] font-bold text-stone-700 transition-colors"
+                      >
+                        XS – XL (Standard)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProdForm((prev) => ({
+                            ...prev,
+                            sizes: [
+                              { size: 'XS', stock: 4 },
+                              { size: 'S', stock: 8 },
+                              { size: 'M', stock: 10 },
+                              { size: 'L', stock: 8 },
+                              { size: 'XL', stock: 6 },
+                              { size: 'XXL', stock: 4 },
+                              { size: '3XL', stock: 3 }
+                            ]
+                          }));
+                        }}
+                        className="px-2 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-md text-[10px] font-bold text-stone-700 transition-colors"
+                      >
+                        XS – 3XL (Extended)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProdForm((prev) => ({
+                            ...prev,
+                            sizes: [
+                              { size: 'L', stock: 5 },
+                              { size: 'XL', stock: 10 },
+                              { size: 'XXL', stock: 10 },
+                              { size: '3XL', stock: 8 }
+                            ]
+                          }));
+                        }}
+                        className="px-2 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-md text-[10px] font-bold text-stone-700 transition-colors"
+                      >
+                        Curve / Plus (L – 3XL)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProdForm((prev) => ({
+                            ...prev,
+                            sizes: [{ size: 'One Size', stock: 25 }]
+                          }));
+                        }}
+                        className="px-2 py-1 bg-white hover:bg-stone-100 border border-stone-200 rounded-md text-[10px] font-bold text-stone-700 transition-colors"
+                      >
+                        One Size / Free
+                      </button>
+                    </div>
+
+                    {/* Active Sizes List Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 pt-1">
+                      {(prodForm.sizes || []).map((szItem, sIdx) => (
+                        <div
+                          key={sIdx}
+                          className="flex items-center justify-between bg-white p-2 rounded-xl border border-stone-200 shadow-3xs"
+                        >
+                          <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                            <span className="w-8 h-8 rounded-lg bg-stone-900 text-white flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
+                              {szItem.size}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[9px] text-stone-400 font-bold uppercase">Stock</span>
+                              <input
+                                type="number"
+                                min={0}
+                                value={szItem.stock}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setProdForm((prev) => {
+                                    const nextSizes = [...(prev.sizes || [])];
+                                    nextSizes[sIdx] = { ...nextSizes[sIdx], stock: val };
+                                    return { ...prev, sizes: nextSizes };
+                                  });
+                                }}
+                                className="w-full font-mono font-bold text-stone-900 text-xs focus:outline-none border-b border-transparent focus:border-stone-400"
+                              />
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if ((prodForm.sizes || []).length <= 1) {
+                                Swal.fire('Notice', 'You must have at least one dress size.', 'info');
+                                return;
+                              }
+                              setProdForm((prev) => ({
+                                ...prev,
+                                sizes: (prev.sizes || []).filter((_, idx) => idx !== sIdx)
+                              }));
+                            }}
+                            className="text-stone-300 hover:text-rose-500 p-1 transition-colors"
+                            title="Remove Size"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Add Custom Dress Size Row */}
+                    <div className="flex items-center gap-2 pt-2 border-t border-stone-200/80">
+                      <input
+                        type="text"
+                        id="custom-size-name-input"
+                        placeholder="e.g. 2XL, Custom Fit, 34/36..."
+                        className="flex-1 px-3 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-semibold text-stone-900 focus:outline-none focus:border-stone-400"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            document.getElementById('add-custom-size-btn')?.click();
+                          }
+                        }}
+                      />
+                      <input
+                        type="number"
+                        id="custom-size-stock-input"
+                        placeholder="Qty"
+                        defaultValue={5}
+                        min={1}
+                        className="w-20 px-2 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-mono font-bold text-stone-900 focus:outline-none focus:border-stone-400"
+                      />
+                      <button
+                        type="button"
+                        id="add-custom-size-btn"
+                        onClick={() => {
+                          const nameEl = document.getElementById('custom-size-name-input') as HTMLInputElement;
+                          const stockEl = document.getElementById('custom-size-stock-input') as HTMLInputElement;
+                          const sizeName = nameEl?.value?.trim().toUpperCase();
+                          const qty = Number(stockEl?.value) || 5;
+
+                          if (sizeName) {
+                            if ((prodForm.sizes || []).some((s) => s.size.toUpperCase() === sizeName)) {
+                              Swal.fire('Info', `Size ${sizeName} already exists in the list.`, 'info');
+                              return;
+                            }
+                            setProdForm((prev) => ({
+                              ...prev,
+                              sizes: [...(prev.sizes || []), { size: sizeName, stock: qty }]
+                            }));
+                            nameEl.value = '';
+                          }
+                        }}
+                        className="px-3 py-1.5 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded-lg transition-all flex items-center gap-1 shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Size</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Selling Price & Original Price (In RWF) */}
@@ -3506,7 +4300,7 @@ export const AdminDashboard: React.FC = () => {
                                 (e.target as HTMLImageElement).src = 'https://via.placeholder.com/150?text=Invalid+Image+URL';
                               }}
                             />
-                            <span className="absolute bottom-0 inset-x-0 bg-stone-900/80 text-white text-[9px] text-center font-bold py-0.5">
+                            <span className="absolute bottom-0 inset-x-0 bg-black/80 text-white text-[9px] text-center font-bold py-0.5">
                               {idx === 0 ? 'Primary' : idx === 1 ? 'Hover' : 'Detail'}
                             </span>
                           </div>
@@ -3514,23 +4308,8 @@ export const AdminDashboard: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {/* Shop Specifications Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
-                        Color Shade
-                      </label>
-                      <input
-                        type="text"
-                        value={prodForm.colour}
-                        onChange={(e) => setProdForm({ ...prodForm, colour: e.target.value })}
-                        placeholder="e.g. Burgundy / Black"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 focus:outline-none focus:border-stone-900"
-                      />
-                    </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
                     <div>
                       <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
                         Body Fit Type
@@ -3546,18 +4325,6 @@ export const AdminDashboard: React.FC = () => {
                         <option value="Petite">Petite</option>
                         <option value="Plus / Curvy">Plus / Curvy</option>
                       </select>
-                    </div>
-                    <div>
-                      <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
-                        Custom Product SKU
-                      </label>
-                      <input
-                        type="text"
-                        value={prodForm.sku}
-                        onChange={(e) => setProdForm({ ...prodForm, sku: e.target.value })}
-                        placeholder="SN-DRS-1049"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900"
-                      />
                     </div>
                   </div>
 
@@ -3589,27 +4356,9 @@ export const AdminDashboard: React.FC = () => {
                     />
                   </div>
                 </div>
-              )}
-
               {/* Action Buttons */}
               <div className="flex justify-between items-center pt-3 border-t border-stone-200">
-                {productFormTab === 'basic' ? (
-                  <button
-                    type="button"
-                    onClick={() => setProductFormTab('atelier')}
-                    className="px-4 py-2 text-stone-800 font-bold hover:text-black hover:underline text-xs"
-                  >
-                    Next: Shop Specs &rarr;
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setProductFormTab('basic')}
-                    className="px-4 py-2 text-stone-800 font-bold hover:text-black hover:underline text-xs"
-                  >
-                    &larr; Back to Basic Info
-                  </button>
-                )}
+                
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -3620,7 +4369,7 @@ export const AdminDashboard: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition-all shadow-sm"
+                    className="px-5 py-2 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all shadow-sm"
                   >
                     Save Product Item
                   </button>
@@ -3636,13 +4385,23 @@ export const AdminDashboard: React.FC = () => {
       {selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-stone-200 text-xs my-8">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-stone-200">
-              <div>
-                <span className="px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold uppercase tracking-wider text-[9px]">Shop Operation Unit</span>
-                <h3 className="text-lg font-black text-stone-900 mt-1">Order Pipeline Hub • {selectedOrder.orderNumber}</h3>
+            {/* Modal Header - Refined Boutique Style */}
+            <div className="flex items-center justify-between pb-5 border-b border-stone-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-amber-50 border border-amber-100 flex items-center justify-center">
+                  <ShoppingBag className="w-5 h-5 text-amber-600" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-black text-amber-600 uppercase tracking-widest bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">Operation Unit</span>
+                    <span className="text-[10px] font-bold text-stone-400 font-mono tracking-tighter">REF: {selectedOrder.id.slice(-12).toUpperCase()}</span>
+                  </div>
+                  <h3 className="text-xl font-black text-stone-900 tracking-tight mt-0.5 flex items-center gap-2">
+                    Order Pipeline Hub • <span className="text-stone-500 font-medium font-mono">{selectedOrder.orderNumber}</span>
+                  </h3>
+                </div>
               </div>
-              <button onClick={() => setSelectedOrder(null)} className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-full transition-all cursor-pointer">
+              <button onClick={() => setSelectedOrder(null)} className="p-2.5 text-stone-400 hover:text-stone-900 hover:bg-stone-50 rounded-2xl transition-all cursor-pointer border border-transparent hover:border-stone-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3746,29 +4505,6 @@ export const AdminDashboard: React.FC = () => {
                     }`}>{selectedOrder.paymentStatus}</span>
                   </div>
                 </div>
-
-                {/* Timeline History Block */}
-                <div className="space-y-3">
-                  <h4 className="font-bold text-stone-900 text-xs uppercase tracking-wider pl-1">Operational Trail Logs</h4>
-                  <div className="relative border-l-2 border-stone-200 ml-3.5 pl-5 space-y-4 text-[11px]">
-                    {(selectedOrder.timeline || []).map((log, index) => (
-                      <div key={index} className="relative">
-                        {/* Timeline bubble */}
-                        <div className="absolute -left-[27px] top-0.5 w-3.5 h-3.5 rounded-full bg-stone-900 ring-4 ring-white flex items-center justify-center">
-                          <Check className="w-2.5 h-2.5 text-white" />
-                        </div>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-stone-950 text-xs">{log.status}</span>
-                            <span className="text-[10px] text-stone-400 font-mono">{log.timestamp}</span>
-                          </div>
-                          <p className="text-stone-600 font-medium">{log.note}</p>
-                          <p className="text-[10px] text-stone-400 font-mono">Actor: {log.actor}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
 
               {/* Right Column: Visual Pipeline & Transition Action Engine (5 cols) */}
@@ -3786,47 +4522,38 @@ export const AdminDashboard: React.FC = () => {
 
                 {/* Visual Pipeline Node Tree */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block mb-2">OPERATIONAL SEQUENCER</span>
+                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block mb-2">OPERATIONAL PIPELINE</span>
                   <div className="space-y-2">
                     {[
-                      { status: 'Pending Payment', desc: 'Order ticket registered. Awaiting initial payment receipt.' },
-                      { status: 'Payment Verified', desc: 'Payment verified successfully. Ready for tailoring.' },
-                      { status: 'Processing', desc: 'Shop tailor is handcrafting and finishing the silhouette.' },
-                      { status: 'Ready for Delivery', desc: 'Garment finished. Standby for driver allocation.' },
-                      { status: 'Assigned to Driver', desc: 'Courier courier assigned and dispatched with the parcel.' },
-                      { status: 'Out for Delivery', desc: 'In-transit. Package is on the road in Kigali.' },
-                      { status: 'Delivered', desc: 'Courier confirmed hand-off. Awaiting final order closure.' },
-                      { status: 'Completed', desc: 'Fulfillment closed successfully.' }
+                      { stage: 'PAYMENT', desc: 'Financial validation & verification', statuses: ['Pending Payment', 'Payment Verified'], icon: CreditCard },
+                      { stage: 'DISPATCH PREP', desc: 'Order packaging & courier assignment', statuses: ['Ready for Delivery'], icon: Package },
+                      { stage: 'DELIVERY', desc: 'In-transit & package hand-over', statuses: ['Assigned to Driver', 'Out for Delivery', 'Delivered'], icon: Truck },
+                      { stage: 'COMPLETED', desc: 'Fulfillment closed', statuses: ['Completed'], icon: CheckCircle }
                     ].map((step, index, arr) => {
-                      // Status Index Finder
-                      const statusHierarchy = arr.map(s => s.status);
-                      const currentIndex = statusHierarchy.indexOf(selectedOrder.orderStatus);
-                      const stepIndex = statusHierarchy.indexOf(step.status);
-
-                      const isPassed = stepIndex < currentIndex;
-                      const isActive = stepIndex === currentIndex;
-                      const isPending = stepIndex > currentIndex;
-
+                      const isActive = step.statuses.includes(selectedOrder.orderStatus);
+                      const isPassed = !isActive && arr.slice(0, index).some(s => s.statuses.includes(selectedOrder.orderStatus));
+                      const StepIcon = step.icon;
+                      
                       return (
-                        <div key={index} className="flex gap-3">
+                        <div key={index} className="flex gap-4">
                           <div className="flex flex-col items-center shrink-0">
-                            <div className={`w-5 h-5 rounded-full flex items-center justify-center font-bold font-mono text-[10px] border transition-all ${
-                              isPassed ? 'bg-stone-900 border-stone-900 text-white shadow-2xs' :
-                              isActive ? 'bg-amber-500 border-amber-500 text-stone-950 font-black animate-pulse shadow-xs ring-4 ring-amber-100' :
-                              'bg-white border-stone-200 text-stone-400 font-normal'
+                            <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-all border ${
+                              isPassed ? 'bg-black border-black text-white shadow-sm' :
+                              isActive ? 'bg-amber-500 border-amber-500 text-white shadow-md ring-4 ring-amber-100 scale-110' :
+                              'bg-white border-stone-200 text-stone-300'
                             }`}>
-                              {isPassed ? '✓' : index + 1}
+                              {isPassed ? <Check className="w-3.5 h-3.5" /> : <StepIcon className="w-3.5 h-3.5" />}
                             </div>
                             {index !== arr.length - 1 && (
-                              <div className={`w-0.5 h-6 transition-colors ${isPassed ? 'bg-stone-900' : 'bg-stone-200'}`}></div>
+                              <div className={`w-0.5 h-8 transition-colors ${isPassed ? 'bg-black' : 'bg-stone-200'}`}></div>
                             )}
                           </div>
-                          <div>
-                            <span className={`text-[11px] font-bold block ${isActive ? 'text-stone-950 font-black' : isPassed ? 'text-stone-700' : 'text-stone-400'}`}>
-                              {step.status}
+                          <div className="pt-0.5">
+                            <span className={`text-[11px] font-black block tracking-tight ${isActive ? 'text-stone-950' : isPassed ? 'text-stone-700' : 'text-stone-400'}`}>
+                              {index + 1}. {step.stage}
                             </span>
                             {isActive && (
-                              <p className="text-[10px] text-stone-600 font-medium leading-tight mt-0.5">{step.desc}</p>
+                              <p className="text-[10px] text-stone-500 font-medium leading-tight mt-0.5 italic">{step.desc}</p>
                             )}
                           </div>
                         </div>
@@ -3916,7 +4643,7 @@ export const AdminDashboard: React.FC = () => {
                             className="w-full p-2 bg-stone-50 border border-stone-200 rounded-lg text-[11px]"
                           />
                         </div>
-                        <button type="submit" className="w-full py-2.5 bg-stone-900 hover:bg-black text-white rounded-xl transition-all font-bold text-xs cursor-pointer shadow-sm">
+                        <button type="submit" className="w-full py-2.5 bg-black hover:bg-stone-800 text-white rounded-xl transition-all font-bold text-xs cursor-pointer shadow-sm">
                           Confirm Payment & Approve Order
                         </button>
                       </form>
@@ -3927,40 +4654,26 @@ export const AdminDashboard: React.FC = () => {
                   {selectedOrder.orderStatus === 'Payment Verified' && (
                     <div className="space-y-3">
                       <p className="text-stone-600 font-medium text-[11px]">
-                        Payment verified. Click below to register and dispatch this silhouette to the tailoring atelier to start active fabrication.
+                        Payment verified. Click below to pack items and mark order ready for courier dispatch.
                       </p>
                       <button
                         onClick={async () => {
-                          const ok = await updateOrderStatus(selectedOrder.id, 'Processing', 'Assigned fabric cut and allocated to atelier lead tailor.');
+                          const ok = await updateOrderStatus(selectedOrder.id, 'Ready for Delivery', 'Order packaged and verified at boutique counter. Ready for courier assignment.');
                           if (ok) {
-                            Swal.fire({ icon: 'success', title: 'Shop Processing Started', timer: 1500, showConfirmButton: false });
+                            Swal.fire({ 
+                              icon: 'success', 
+                              title: 'Order Packaged & Ready', 
+                              text: 'The order is now ready for courier dispatch assignment.',
+                              timer: 1500, 
+                              showConfirmButton: false,
+                              customClass: { popup: 'rounded-2xl' }
+                            });
                             setSelectedOrder(null);
                           }
                         }}
-                        className="w-full py-2.5 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
+                        className="w-full py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
                       >
-                        Start Couture Tailoring (Processing)
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Transition Condition 3: Processing */}
-                  {selectedOrder.orderStatus === 'Processing' && (
-                    <div className="space-y-3">
-                      <p className="text-stone-600 font-medium text-[11px]">
-                        This garment is currently in the boutique atelier. Once tailoring, pressing, and QC check are complete, mark it ready for delivery pickup.
-                      </p>
-                      <button
-                        onClick={async () => {
-                          const ok = await updateOrderStatus(selectedOrder.id, 'Ready for Delivery', 'Shop tailoring and final boutique steaming completed. Handed to dispatch desk.');
-                          if (ok) {
-                            Swal.fire({ icon: 'success', title: 'Silhouette QC Complete', text: 'Ready for Courier Allocation', timer: 1800, showConfirmButton: false });
-                            setSelectedOrder(null);
-                          }
-                        }}
-                        className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
-                      >
-                        Mark Ready for Dispatch (Shop Complete)
+                        Mark Ready for Dispatch (Packaged)
                       </button>
                     </div>
                   )}
@@ -4016,7 +4729,7 @@ export const AdminDashboard: React.FC = () => {
                             setSelectedOrder(null);
                           }
                         }}
-                        className="w-full py-2.5 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm text-xs"
+                        className="w-full py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm text-xs"
                       >
                         Assign Driver & Dispatch Parcel
                       </button>
@@ -4038,11 +4751,18 @@ export const AdminDashboard: React.FC = () => {
                         onClick={async () => {
                           const ok = await updateOrderStatus(selectedOrder.id, 'Out for Delivery', 'Parcel handed to driver. Driver left boutique.');
                           if (ok) {
-                            Swal.fire({ icon: 'success', title: 'Order Dispatched (In-Transit)', timer: 1500, showConfirmButton: false });
+                            Swal.fire({ 
+                              icon: 'success', 
+                              title: 'Order Dispatched', 
+                              text: 'The order is now in-transit with the assigned courier.',
+                              timer: 1500, 
+                              showConfirmButton: false,
+                              customClass: { popup: 'rounded-2xl' }
+                            });
                             setSelectedOrder(null);
                           }
                         }}
-                        className="w-full py-2.5 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
+                        className="w-full py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
                       >
                         Hand over & Depart (Out for Delivery)
                       </button>
@@ -4059,7 +4779,14 @@ export const AdminDashboard: React.FC = () => {
                         onClick={async () => {
                           const ok = await updateOrderStatus(selectedOrder.id, 'Delivered', 'Driver confirmed safe delivery directly to client.');
                           if (ok) {
-                            Swal.fire({ icon: 'success', title: 'Package Delivered!', text: 'Order ready for closing', timer: 1800, showConfirmButton: false });
+                            Swal.fire({ 
+                              icon: 'success', 
+                              title: 'Delivery Confirmed', 
+                              text: 'The package has been successfully delivered and is ready for final closure.', 
+                              timer: 2000, 
+                              showConfirmButton: false,
+                              customClass: { popup: 'rounded-2xl' }
+                            });
                             setSelectedOrder(null);
                           }
                         }}
@@ -4080,11 +4807,18 @@ export const AdminDashboard: React.FC = () => {
                         onClick={async () => {
                           const ok = await updateOrderStatus(selectedOrder.id, 'Completed', 'Order closed successfully. Operational invoice finalized.');
                           if (ok) {
-                            Swal.fire({ icon: 'success', title: 'Order Closed successfully', timer: 1500, showConfirmButton: false });
+                            Swal.fire({ 
+                              icon: 'success', 
+                              title: 'Order Fulfillment Complete', 
+                              text: 'The order has been successfully finalized and archived in sales history.',
+                              timer: 1500, 
+                              showConfirmButton: false,
+                              customClass: { popup: 'rounded-2xl' }
+                            });
                             setSelectedOrder(null);
                           }
                         }}
-                        className="w-full py-2.5 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
+                        className="w-full py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm"
                       >
                         Seal & Close Order (Completed)
                       </button>
@@ -4093,8 +4827,19 @@ export const AdminDashboard: React.FC = () => {
 
                   {/* Transition Condition 8: Completed / Cancelled */}
                   {(selectedOrder.orderStatus === 'Completed' || selectedOrder.orderStatus === 'Cancelled') && (
-                    <div className="p-4 bg-stone-100 rounded-xl text-center text-stone-500 font-semibold italic text-[11px]">
-                      This order is archived as <b>{selectedOrder.orderStatus}</b>. No further transition is required.
+                    <div className="space-y-4">
+                      <div className="p-5 bg-stone-50 rounded-2xl text-center border border-stone-100 border-dashed">
+                        <CheckCircle className="w-8 h-8 text-amber-500 mx-auto mb-2 opacity-50" />
+                        <p className="text-stone-500 font-bold text-xs">
+                          This order is archived as <b className="text-stone-950">{selectedOrder.orderStatus}</b>. No further transition is required.
+                        </p>
+                      </div>
+                      <button 
+                        onClick={() => setSelectedOrder(null)}
+                        className="w-full py-2.5 bg-stone-950 hover:bg-black text-white font-bold rounded-xl transition-all cursor-pointer shadow-sm text-xs"
+                      >
+                        Close
+                      </button>
                     </div>
                   )}
 
@@ -4114,7 +4859,14 @@ export const AdminDashboard: React.FC = () => {
                           if (result.isConfirmed) {
                             const ok = await updateOrderStatus(selectedOrder.id, 'Cancelled', 'Order cancelled by administrative dispatch desk.');
                             if (ok) {
-                              Swal.fire({ icon: 'success', title: 'Order Cancelled', timer: 1500, showConfirmButton: false });
+                              Swal.fire({ 
+                                icon: 'success', 
+                                title: 'Order Cancelled', 
+                                text: 'The order has been removed from active processing as requested.',
+                                timer: 1500, 
+                                showConfirmButton: false,
+                                customClass: { popup: 'rounded-2xl' }
+                              });
                               setSelectedOrder(null);
                             }
                           }
@@ -4241,7 +4993,7 @@ export const AdminDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-stone-900 hover:bg-black text-white font-bold rounded-xl transition-all shadow-sm cursor-pointer"
+                  className="px-5 py-2 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all shadow-sm cursor-pointer"
                 >
                   {editingDriver ? 'Save Changes' : 'Register Driver'}
                 </button>

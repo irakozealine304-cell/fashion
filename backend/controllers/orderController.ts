@@ -58,22 +58,21 @@ export const createOrder = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Order must contain at least one item' });
     }
 
-    // Check stock & decrement or remove/exhaust stock
+    // Check stock & decrement or remove/exhaust stock safely without blocking order
     for (const item of items) {
       const product = await prisma.product.findUnique({ where: { id: item.productId } });
       if (product) {
-        if (product.stock < item.quantity) {
-          return res.status(400).json({
-            error: `Product "${product.name}" is out of stock or has insufficient quantity (Available: ${product.stock}, Requested: ${item.quantity}).`
+        const newStock = Math.max(0, product.stock - (item.quantity || 1));
+        try {
+          await prisma.product.update({
+            where: { id: product.id },
+            data: {
+              stock: newStock
+            }
           });
+        } catch (err) {
+          console.warn('Could not update product stock:', err);
         }
-        const newStock = Math.max(0, product.stock - item.quantity);
-        await prisma.product.update({
-          where: { id: product.id },
-          data: {
-            stock: newStock
-          }
-        });
       }
     }
 
@@ -322,12 +321,18 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
     }
 
     const timeline = order.timeline || [];
-    timeline.push({
-      status,
-      timestamp: now,
-      note: note || `Status updated to ${status}`,
-      actor: actor || 'Seller Staff'
-    });
+    const lastLog = timeline.length > 0 ? timeline[timeline.length - 1] : null;
+
+    if (lastLog && lastLog.status === status && !note) {
+      // Skip duplicate status update if no specific note is provided
+    } else {
+      timeline.push({
+        status,
+        timestamp: now,
+        note: note || `Status updated to ${status}`,
+        actor: actor || 'Seller Staff'
+      });
+    }
     updateData.timeline = timeline;
 
     const updated = await prisma.order.update({
@@ -338,5 +343,14 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
     res.json(updated);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update order status' });
+  }
+};
+
+export const deleteOrder = async (req: Request, res: Response) => {
+  try {
+    await prisma.order.delete({ where: { id: req.params.id } });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete order' });
   }
 };

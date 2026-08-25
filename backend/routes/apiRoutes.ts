@@ -12,8 +12,7 @@ import {
   createOrder,
   recordOrderPayment,
   assignCourier,
-  updateOrderStatus
-} from '../controllers/orderController';
+  updateOrderStatus, deleteOrder } from '../controllers/orderController';
 import {
   getDrivers,
   createDriver,
@@ -24,7 +23,9 @@ import {
   getUsers,
   login,
   register,
-  updateUser
+  updateUser,
+  changePassword,
+  deleteUser
 } from '../controllers/userController';
 import {
   getSettings,
@@ -59,6 +60,7 @@ apiRouter.post('/orders', createOrder);
 apiRouter.post('/orders/:id/payment', recordOrderPayment);
 apiRouter.post('/orders/:id/assign-driver', assignCourier);
 apiRouter.put('/orders/:id/status', updateOrderStatus);
+apiRouter.delete('/orders/:id', deleteOrder);
 
 // Drivers / Courier Routes
 apiRouter.get('/drivers', getDrivers);
@@ -71,6 +73,8 @@ apiRouter.get('/users', getUsers);
 apiRouter.post('/auth/login', login);
 apiRouter.post('/auth/register', register);
 apiRouter.put('/users/:id', updateUser);
+apiRouter.post('/users/:id/change-password', changePassword);
+apiRouter.delete('/users/:id', deleteUser);
 
 // Settings Routes
 apiRouter.get('/settings', getSettings);

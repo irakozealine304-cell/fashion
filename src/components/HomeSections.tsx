@@ -9,7 +9,32 @@ export const HomeSections: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
 
-  const newArrivals = products.slice(0, 12);
+  const newArrivals = React.useMemo(() => {
+    if (activeTab === 'ALL') return products.slice(0, 12);
+    const tabLower = activeTab.toLowerCase();
+    return products.filter((p) => {
+      const pCats = (p.categories || [p.category]).map(c => c.toLowerCase());
+      if (tabLower === 'new in') {
+        return p.isNewArrival || pCats.includes('new in');
+      }
+      if (tabLower === 'wedding') {
+        return pCats.includes('wedding') || p.isOccasion || p.name.toLowerCase().includes('gown');
+      }
+      if (tabLower === 'party') {
+        return p.isParty || pCats.includes('party');
+      }
+      if (tabLower === 'casual') {
+        return pCats.includes('casual') || p.bodyFit?.toLowerCase().includes('regular') || p.subcategory?.toLowerCase().includes('midi');
+      }
+      if (tabLower === 'occasion') {
+        return p.isOccasion || pCats.includes('occasion');
+      }
+      if (tabLower === 'summer') {
+        return p.isSummer || pCats.includes('summer');
+      }
+      return pCats.includes(tabLower) || p.category.toLowerCase() === tabLower;
+    }).slice(0, 12);
+  }, [products, activeTab]);
 
   const occasions = [
     { name: 'WEDDING', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=85' },
@@ -135,7 +160,7 @@ export const HomeSections: React.FC = () => {
           
           <div className="flex-1 overflow-x-auto no-scrollbar">
             <div className="flex space-x-6 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-neutral-500">
-              {['ALL', 'DRESSES', 'WEDDING', 'PARTY', 'OCCASION', 'SUMMER'].map((tab) => (
+              {['ALL', 'NEW IN', 'WEDDING', 'PARTY', 'CASUAL', 'OCCASION', 'SUMMER'].map((tab) => (
                 <button 
                   key={tab}
                   onClick={() => setActiveTab(tab)}

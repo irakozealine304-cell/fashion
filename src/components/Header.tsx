@@ -11,7 +11,9 @@ import {
   Globe,
   Store,
   LogIn,
-  LogOut
+  LogOut,
+  MapPin,
+  Lock
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -73,7 +75,7 @@ export const Header: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <div className="flex items-center justify-center gap-2 font-bold text-[11px] tracking-widest uppercase mx-auto sm:mx-0 sm:absolute sm:left-1/2 sm:-translate-x-1/2">
             <span className="text-[#d8611b]">NEW COLLECTION NOW AVAILABLE</span>
-            <span className="text-white">• FREE DELIVERY ON ORDERS OVER 50,000 RWF</span>
+            <span className="text-white">• FREE DELIVERY IN KIGALI OVER 50,000 RWF</span>
           </div>
 
           <div className="hidden sm:flex items-center gap-4 text-white text-[11px] font-medium ml-auto">
@@ -171,63 +173,119 @@ export const Header: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                className="flex items-center gap-1.5 hover:text-[#d8611b] transition-colors group"
+                className="flex items-center gap-2 hover:text-[#d8611b] transition-colors group"
+                aria-label="User Account Menu"
               >
-                <User className="w-5 h-5 stroke-[1.5]" />
-                <span className="hidden lg:block text-xs font-bold uppercase tracking-wider group-hover:text-black">ACCOUNT</span>
+                {currentUser ? (
+                  <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#d8611b] shadow-xs relative">
+                    <img
+                      src={currentUser.avatar || '/sani.JPG'}
+                      alt={currentUser.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <User className="w-5 h-5 stroke-[1.5]" />
+                )}
+                <span className="hidden lg:block text-xs font-bold uppercase tracking-wider group-hover:text-black">
+                  {currentUser ? currentUser.name.split(' ')[0] : 'ACCOUNT'}
+                </span>
               </button>
 
               {userDropdownOpen && (
                 <div
-                  className="absolute right-0 mt-3 w-64 bg-white rounded-2xl shadow-2xl border border-neutral-100 py-3 z-50 animate-in fade-in slide-in-from-top-2"
+                  className="absolute right-0 mt-3 w-72 bg-white rounded-2xl shadow-2xl border border-neutral-100 py-3 z-50 animate-in fade-in slide-in-from-top-2"
                   onMouseLeave={() => setUserDropdownOpen(false)}
                 >
                   {currentUser ? (
                     <>
-                      <div className="px-4 py-2 border-b border-neutral-100">
-                        <p className="text-xs text-neutral-500">Signed in as</p>
-                        <p className="text-sm font-semibold text-neutral-900 truncate">
-                          {currentUser.name}
-                        </p>
-                        <p className="text-[11px] text-neutral-400 truncate">{currentUser.email}</p>
-                        <span className="inline-block mt-1 px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-full bg-neutral-100 text-neutral-700">
-                          {currentUser.role}
-                        </span>
+                      <div className="px-4 py-3 border-b border-neutral-100 flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#d8611b] shadow-xs flex-shrink-0">
+                          <img
+                            src={currentUser.avatar || '/sani.JPG'}
+                            alt={currentUser.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-neutral-900 truncate">
+                            {currentUser.name}
+                          </p>
+                          <p className="text-[11px] text-neutral-500 truncate font-mono">{currentUser.phone || currentUser.email}</p>
+                          <span className="inline-block mt-0.5 px-2 py-0.2 text-[9px] uppercase font-extrabold tracking-wider rounded-md bg-neutral-900 text-white">
+                            {currentUser.role === 'admin' ? 'Executive Admin' : 'VIP Client'}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="py-1 text-sm">
+                      <div className="py-1 text-xs">
                         <button
                           onClick={() => {
                             setActiveView('account');
                             setUserDropdownOpen(false);
                           }}
-                          className="w-full text-left px-4 py-2 text-neutral-700 hover:bg-neutral-50 font-medium"
+                          className="w-full text-left px-4 py-2.5 text-neutral-700 hover:bg-neutral-50 font-bold flex items-center justify-between"
                         >
-                          My Orders & Addresses
+                          <span className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-[#d8611b]" />
+                            <span>My Profile & Avatar</span>
+                          </span>
+                          <span className="text-[10px] text-neutral-400 font-normal">sani.JPG</span>
                         </button>
+
+                        <button
+                          onClick={() => {
+                            setActiveView('account');
+                            setUserDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-neutral-700 hover:bg-neutral-50 font-medium flex items-center gap-2"
+                        >
+                          <Lock className="w-4 h-4 text-neutral-500" />
+                          <span>Change Password</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setActiveView('account');
+                            setUserDropdownOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-2.5 text-neutral-700 hover:bg-neutral-50 font-medium flex items-center gap-2"
+                        >
+                          <MapPin className="w-4 h-4 text-emerald-600" />
+                          <span>Rwanda Location & MoMo</span>
+                        </button>
+
                         <button
                           onClick={() => {
                             setActiveView('wishlist');
                             setUserDropdownOpen(false);
                           }}
-                          className="w-full text-left px-4 py-2 text-neutral-700 hover:bg-neutral-50 font-medium flex justify-between items-center"
+                          className="w-full text-left px-4 py-2.5 text-neutral-700 hover:bg-neutral-50 font-medium flex justify-between items-center"
                         >
-                          <span>Wishlist</span>
+                          <span className="flex items-center gap-2">
+                            <Heart className="w-4 h-4 text-rose-500" />
+                            <span>Wishlist</span>
+                          </span>
                           <span className="text-xs bg-neutral-100 px-2 py-0.5 rounded-full font-bold">
                             {wishlistIds.length}
                           </span>
                         </button>
-                        <button
-                          onClick={() => {
-                            setIsAdminMode(true);
-                            setActiveView('admin');
-                            setUserDropdownOpen(false);
-                          }}
-                          className="w-full text-left px-4 py-2 text-amber-800 bg-amber-50/60 hover:bg-amber-100/70 font-semibold flex items-center justify-between"
-                        >
-                          <span>Admin Control Center</span>
-                          <ShieldCheck className="w-4 h-4 text-amber-600" />
-                        </button>
+
+                        {currentUser.role === 'admin' && (
+                          <button
+                            onClick={() => {
+                              setIsAdminMode(true);
+                              setActiveView('admin');
+                              setUserDropdownOpen(false);
+                            }}
+                            className="w-full text-left px-4 py-2.5 text-amber-900 bg-amber-50/80 hover:bg-amber-100 font-bold flex items-center justify-between"
+                          >
+                            <span className="flex items-center gap-2">
+                              <ShieldCheck className="w-4 h-4 text-amber-700" />
+                              <span>Admin Portal</span>
+                            </span>
+                          </button>
+                        )}
                       </div>
 
                       <div className="pt-1 border-t border-neutral-100">
@@ -236,7 +294,7 @@ export const Header: React.FC = () => {
                             logout();
                             setUserDropdownOpen(false);
                           }}
-                          className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 font-medium flex items-center gap-1.5"
+                          className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50 font-bold flex items-center gap-2"
                         >
                           <LogOut className="w-4 h-4" />
                           <span>Sign Out</span>
@@ -246,14 +304,14 @@ export const Header: React.FC = () => {
                   ) : (
                     <div className="px-4 py-3 space-y-3">
                       <p className="text-xs text-neutral-600">
-                        Sign in or register to place orders, save addresses, and track your delivery.
+                        Sign in or register to place orders, save Rwanda addresses, and track express courier delivery.
                       </p>
                       <button
                         onClick={() => {
                           openAuthModal('login');
                           setUserDropdownOpen(false);
                         }}
-                        className="w-full py-2.5 bg-black text-white text-xs uppercase tracking-wider font-semibold rounded-xl hover:bg-neutral-800 transition-colors flex items-center justify-center gap-1.5"
+                        className="w-full py-2.5 bg-black text-white text-xs uppercase tracking-wider font-semibold rounded-xl hover:bg-neutral-800 transition-colors flex items-center justify-center gap-1.5 shadow-md"
                       >
                         <LogIn className="w-4 h-4" />
                         <span>Login / Register</span>

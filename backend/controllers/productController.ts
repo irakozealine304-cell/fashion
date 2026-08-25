@@ -137,9 +137,9 @@ export const getProductById = async (req: Request, res: Response) => {
 export const createProduct = async (req: Request, res: Response) => {
   try {
     const data: Product = {
-      id: `prod-${Date.now()}`,
+      id: req.body.id || `prod-${Date.now()}`,
       name: req.body.name || 'New Fashion Product',
-      slug: req.body.slug || req.body.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `prod-${Date.now()}`,
+      slug: req.body.slug || req.body.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `prod-${Date.now()}`,
       category: req.body.category || (Array.isArray(req.body.categories) && req.body.categories[0]) || 'Dresses',
       categories: Array.isArray(req.body.categories) && req.body.categories.length > 0 
         ? req.body.categories 
@@ -152,19 +152,21 @@ export const createProduct = async (req: Request, res: Response) => {
       price: Number(req.body.price) || 0,
       originalPrice: req.body.originalPrice ? Number(req.body.originalPrice) : undefined,
       discountPercent: req.body.discountPercent ? Number(req.body.discountPercent) : undefined,
-      rating: 5.0,
-      reviewCount: 0,
+      rating: Number(req.body.rating) || 5.0,
+      reviewCount: Number(req.body.reviewCount) || 0,
       images: Array.isArray(req.body.images) && req.body.images.length > 0
         ? req.body.images
         : ['https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80'],
-      sizes: req.body.sizes || [
-        { size: 'XS', stock: 5 },
-        { size: 'S', stock: 10 },
-        { size: 'M', stock: 12 },
-        { size: 'L', stock: 8 },
-        { size: 'XL', stock: 4 }
-      ],
-      description: req.body.description || 'Luxury ready-to-wear dress available at SANI boutique in Kigali.',
+      sizes: Array.isArray(req.body.sizes) && req.body.sizes.length > 0
+        ? req.body.sizes
+        : [
+            { size: 'XS', stock: 5 },
+            { size: 'S', stock: 10 },
+            { size: 'M', stock: 12 },
+            { size: 'L', stock: 8 },
+            { size: 'XL', stock: 4 }
+          ],
+      description: req.body.description || 'Luxury ready-to-wear piece available at SANI boutique in Kigali.',
       details: req.body.details || {
         fabric: 'Sculpting luxury blend',
         fit: 'True to size',
@@ -179,7 +181,7 @@ export const createProduct = async (req: Request, res: Response) => {
       isParty: req.body.isParty ?? false,
       stock: Number(req.body.stock) || 25,
       sku: req.body.sku || `SN-${Math.floor(100 + Math.random() * 900)}`,
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: req.body.createdAt || new Date().toISOString()
     };
 
     const created = await prisma.product.create({ data });

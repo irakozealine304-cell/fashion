@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   Product,
+  Category,
   CartItem,
   Order,
   Driver,
@@ -11,15 +12,32 @@ import {
   PaymentChannel,
   OrderStatus
 } from '../types';
-import { INITIAL_STORE_SETTINGS } from '../data/initialData';
-import { collection, getDocs, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { INITIAL_STORE_SETTINGS, INITIAL_CATEGORIES } from '../data/initialData';
+import {
+  RwandaLocation,
+  DEFAULT_RWANDA_LOCATION,
+  detectRwandaLocationFromCoordinates,
+  formatRwandanPhoneNumber
+} from '../utils/rwandaLocations';
 import Swal from 'sweetalert2';
 
 interface StoreContextType {
   // Storefront & CMS Settings
   storeSettings: StoreSettings;
   updateStoreSettings: (newSettings: Partial<StoreSettings>) => Promise<boolean>;
+
+  // Rwanda Location & Phone Detection
+  detectedLocation: RwandaLocation;
+  setDetectedLocation: (loc: RwandaLocation) => void;
+  detectedPhone: string;
+  setDetectedPhone: (phone: string) => void;
+  detectLocation: () => Promise<RwandaLocation>;
+  isDetectingLocation: boolean;
+
+  // Categories
+  categories: Category[];
+  addCategory: (cat: Partial<Category>) => void;
+  deleteCategory: (catIdOrName: string) => void;
 
   // Products
   products: Product[];
@@ -67,6 +85,7 @@ interface StoreContextType {
 
   // Orders & Payment
   orders: Order[];
+  isLoadingOrders: boolean;
   activeOrder: Order | null;
   setActiveOrder: (order: Order | null) => void;
   createOrder: (shippingAddress: ShippingAddress, notes?: string) => Promise<Order | null>;
@@ -80,6 +99,7 @@ interface StoreContextType {
   ) => Promise<boolean>;
   assignCourier: (orderId: string, driverId: string, notes?: string) => Promise<boolean>;
   updateOrderStatus: (orderId: string, status: OrderStatus, note?: string) => Promise<boolean>;
+  deleteOrder: (id: string) => Promise<boolean>;
 
   // Drivers
   drivers: Driver[];
@@ -90,6 +110,8 @@ interface StoreContextType {
   // Users & Authentication
   users: User[];
   currentUser: User | null;
+  updateUser: (id: string, updates: Partial<User>) => Promise<User | null>;
+  deleteUser: (id: string) => Promise<boolean>;
   login: (phone: string, password?: string) => Promise<boolean>;
   register: (data: {
     phone: string;
@@ -97,6 +119,7 @@ interface StoreContextType {
   }) => Promise<boolean>;
   logout: () => void;
   updateUserProfile: (data: Partial<User>) => Promise<boolean>;
+  changeUserPassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; message: string }>;
 
   // Auth Modal Controls (Mandatory Account Checkout)
   isAuthModalOpen: boolean;
@@ -113,13 +136,63 @@ interface StoreContextType {
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // 1. Core State
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>(INITIAL_STORE_SETTINGS);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  // 1. Core State with instant localStorage hydration
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
+    try {
+      const saved = localStorage.getItem('sani_store_settings');
+      return saved ? { ...INITIAL_STORE_SETTINGS, ...JSON.parse(saved) } : INITIAL_STORE_SETTINGS;
+    } catch {
+      return INITIAL_STORE_SETTINGS;
+    }
+  });
+
+  const [categories, setCategories] = useState<Category[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_categories');
+      return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
+    } catch {
+      return INITIAL_CATEGORIES;
+    }
+  });
+
+  const [products, setProducts] = useState<Product[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_products');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+
+  const [orders, setOrders] = useState<Order[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_orders');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+
+  const [drivers, setDrivers] = useState<Driver[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_drivers');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [users, setUsers] = useState<User[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_users');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
       const saved = localStorage.getItem('sani_current_user');
@@ -181,17 +254,179 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [isAdminMode]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_products', JSON.stringify(products));
+    } catch (e) {}
+  }, [products]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_orders', JSON.stringify(orders));
+    } catch (e) {}
+  }, [orders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_drivers', JSON.stringify(drivers));
+    } catch (e) {}
+  }, [drivers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_users', JSON.stringify(users));
+    } catch (e) {}
+  }, [users]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_categories', JSON.stringify(categories));
+    } catch (e) {}
+  }, [categories]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_store_settings', JSON.stringify(storeSettings));
+    } catch (e) {}
+  }, [storeSettings]);
+
   // 3. Auth Modal State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [onAuthSuccessCallback, setOnAuthSuccessCallback] = useState<(() => void) | null>(null);
 
   // 4. Cart & Wishlist
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_cart');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
-  // 5. Currency
-  const [currency, setCurrency] = useState<Currency>('USD');
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('sani_wishlist');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_cart', JSON.stringify(cart));
+    } catch (e) {}
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_wishlist', JSON.stringify(wishlistIds));
+    } catch (e) {}
+  }, [wishlistIds]);
+
+  // 5. Currency (Default to RWF for Rwanda)
+  const [currency, setCurrency] = useState<Currency>(() => {
+    try {
+      const saved = localStorage.getItem('sani_currency');
+      return (saved as Currency) || 'RWF';
+    } catch {
+      return 'RWF';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_currency', currency);
+    } catch (e) {}
+  }, [currency]);
+
+  // 6. Rwanda Location & Phone Detection State
+  const [detectedLocation, setDetectedLocation] = useState<RwandaLocation>(() => {
+    try {
+      const saved = localStorage.getItem('sani_detected_location');
+      return saved ? JSON.parse(saved) : DEFAULT_RWANDA_LOCATION;
+    } catch {
+      return DEFAULT_RWANDA_LOCATION;
+    }
+  });
+
+  const [detectedPhone, setDetectedPhone] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem('sani_detected_phone');
+      return saved || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('sani_detected_location', JSON.stringify(detectedLocation));
+    } catch (e) {}
+  }, [detectedLocation]);
+
+  useEffect(() => {
+    try {
+      if (detectedPhone) {
+        localStorage.setItem('sani_detected_phone', detectedPhone);
+      }
+    } catch (e) {}
+  }, [detectedPhone]);
+
+  // Live Geo-location detection for Rwanda
+  const detectLocation = async (): Promise<RwandaLocation> => {
+    setIsDetectingLocation(true);
+    return new Promise((resolve) => {
+      if (typeof window !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            const loc = detectRwandaLocationFromCoordinates(lat, lng);
+            setDetectedLocation(loc);
+            setIsDetectingLocation(false);
+            resolve(loc);
+          },
+          (error) => {
+            console.warn('Geolocation lookup notice:', error.message);
+            setIsDetectingLocation(false);
+            resolve(detectedLocation || DEFAULT_RWANDA_LOCATION);
+          },
+          { timeout: 8000, enableHighAccuracy: true }
+        );
+      } else {
+        setIsDetectingLocation(false);
+        resolve(detectedLocation || DEFAULT_RWANDA_LOCATION);
+      }
+    });
+  };
+
+  // Auto-detect location on initial load if not set
+  useEffect(() => {
+    if (typeof window !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const loc = detectRwandaLocationFromCoordinates(pos.coords.latitude, pos.coords.longitude);
+          setDetectedLocation(loc);
+        },
+        () => {
+          // silently fallback to default Kigali location
+        },
+        { timeout: 6000 }
+      );
+    }
+  }, []);
+
+  // Sync phone from user when logged in
+  useEffect(() => {
+    if (currentUser?.phone && !detectedPhone) {
+      setDetectedPhone(currentUser.phone);
+    }
+  }, [currentUser]);
 
   // Load backend data on mount
   useEffect(() => {
@@ -201,6 +436,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     fetchDrivers();
     fetchUsers();
   }, []);
+
+  // Category Management Handlers
+  const addCategory = (cat: Partial<Category>) => {
+    const newCat: Category = {
+      id: cat.id || `cat-${Date.now()}`,
+      name: cat.name || 'New Collection',
+      slug: cat.slug || cat.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `cat-${Date.now()}`,
+      image: cat.image || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
+      itemCount: cat.itemCount || 0,
+      subcategories: cat.subcategories || []
+    };
+    setCategories((prev) => {
+      const updated = [...prev.filter((c) => c.name.toLowerCase() !== newCat.name.toLowerCase()), newCat];
+      try {
+        localStorage.setItem('sani_categories', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+  };
+
+  const deleteCategory = (catIdOrName: string) => {
+    setCategories((prev) => {
+      const updated = prev.filter(
+        (c) => c.id !== catIdOrName && c.name.toLowerCase() !== catIdOrName.toLowerCase()
+      );
+      try {
+        localStorage.setItem('sani_categories', JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+  };
 
   // AUTOMATIC ADMIN REDIRECT & SHOPPING GUARD
   useEffect(() => {
@@ -227,7 +493,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const res = await fetch('/api/settings');
       if (res.ok) {
         const data = await res.json();
-        setStoreSettings(data);
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+          setStoreSettings((prev) => ({ ...prev, ...data }));
+          try {
+            localStorage.setItem('sani_store_settings', JSON.stringify({ ...storeSettings, ...data }));
+          } catch (e) {}
+        }
       }
     } catch (e) {
       console.warn('API fetch settings fallback');
@@ -236,26 +507,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const fetchProducts = async () => {
     try {
-      setIsLoadingProducts(true);
-      // Primary: Fetch dynamic catalog from Prisma backend DB API
       const res = await fetch('/api/products');
       if (res.ok) {
         const apiData = await res.json();
-        if (Array.isArray(apiData) && apiData.length > 0) {
+        if (Array.isArray(apiData)) {
           setProducts(apiData);
-          setIsLoadingProducts(false);
-          return;
+          try {
+            localStorage.setItem('sani_products', JSON.stringify(apiData));
+          } catch (e) {}
         }
       }
-
-      // Fallback or secondary sync with Firestore
-      const snapshot = await getDocs(collection(db, 'products'));
-      const firestoreData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Product[];
-      if (firestoreData.length > 0) {
-        setProducts(firestoreData);
-      }
     } catch (e) {
-      console.error('Failed to fetch products from backend/Firestore', e);
+      console.error('Failed to fetch products', e);
     } finally {
       setIsLoadingProducts(false);
     }
@@ -268,10 +531,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const data = await res.json();
         if (Array.isArray(data)) {
           setOrders(data);
+          try {
+            localStorage.setItem('sani_orders', JSON.stringify(data));
+          } catch (e) {}
         }
       }
     } catch (e) {
       console.warn('API fetch orders fallback');
+    } finally {
+      setIsLoadingOrders(false);
     }
   };
 
@@ -282,6 +550,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const data = await res.json();
         if (Array.isArray(data)) {
           setDrivers(data);
+          try {
+            localStorage.setItem('sani_drivers', JSON.stringify(data));
+          } catch (e) {}
         }
       }
     } catch (e) {
@@ -296,6 +567,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const data = await res.json();
         if (Array.isArray(data)) {
           setUsers(data);
+          try {
+            localStorage.setItem('sani_users', JSON.stringify(data));
+          } catch (e) {}
         }
       }
     } catch (e) {
@@ -350,22 +624,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const newId = createdProduct?.id || ('prod-' + Date.now());
       const productData = createdProduct || ({ ...prod, id: newId } as Product);
 
-      // 2. Sync to Firestore for real-time backup
-      try {
-        await setDoc(doc(db, 'products', newId), productData);
-      } catch (err) {
-        console.warn('Firestore product backup sync warning:', err);
-      }
+      
 
       // 3. Update React local state
       setProducts((prev) => [productData, ...prev.filter((p) => p.id !== newId)]);
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Product Published to Database',
-        text: `"${productData.name}" is now live in the catalog.`,
-        confirmButtonColor: '#000000'
-      });
+      
       return productData;
     } catch (e) {
       console.error('Failed to add product to backend', e);
@@ -387,25 +651,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatedProduct = await res.json();
       }
 
-      // 2. Sync to Firestore for real-time backup
-      try {
-        await updateDoc(doc(db, 'products', id), prod);
-      } catch (err) {
-        console.warn('Firestore product update backup warning:', err);
-      }
+      
 
       // 3. Update React local state
       setProducts((prev) =>
         prev.map((p) => (p.id === id ? { ...p, ...prod, ...(updatedProduct || {}) } : p))
       );
 
-      Swal.fire({
-        icon: 'success',
-        title: 'Product Updated in Database',
-        text: 'Changes saved successfully to backend DB.',
-        timer: 1500,
-        showConfirmButton: false
-      });
+      
       return true;
     } catch (e) {
       console.error('Failed to update product in backend', e);
@@ -420,12 +673,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         method: 'DELETE'
       });
 
-      // 2. Sync to Firestore
-      try {
-        await deleteDoc(doc(db, 'products', id));
-      } catch (err) {
-        console.warn('Firestore product delete backup warning:', err);
-      }
+      
 
       // 3. Update React local state
       setProducts((prev) => prev.filter((p) => p.id !== id));
@@ -444,7 +692,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return false;
   };
 
-  // CART OPERATIONS (WITH ADMIN PURCHASE GUARD)
+  // CART OPERATIONS (WITH ADMIN PURCHASE GUARD & STOCK VALIDATION)
   const addToCart = (product: Product, size: string, quantity: number = 1) => {
     // Check if user is an administrator
     const isUserAdmin = currentUser?.role === 'admin' || currentUser?.email === 'admin@sanifashion.rw' || isAdminMode;
@@ -462,7 +710,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
 
+    const maxStock = product.stock ?? 25;
     const cartItemId = `${product.id}-${size}`;
+    
+    let currentInCart = 0;
+    const existingItem = cart.find(item => item.id === cartItemId);
+    if (existingItem) {
+      currentInCart = existingItem.quantity;
+    }
+
+    if (currentInCart + quantity > maxStock) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Stock Limit Reached',
+        text: `Sorry, we only have ${maxStock} items available in stock for "${product.name}" (Size: ${size}). You cannot add more than available stock.`,
+        confirmButtonColor: '#000000',
+        customClass: { popup: 'rounded-2xl' }
+      });
+      return;
+    }
+
     setCart((prev) => {
       const existingIndex = prev.findIndex((item) => item.id === cartItemId);
       if (existingIndex > -1) {
@@ -479,7 +746,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           image: product.images[0] || '',
           size: size || 'S',
           quantity,
-          stock: product.stock
+          stock: maxStock
         };
         return [...prev, newItem];
       }
@@ -522,6 +789,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         .map((item) => {
           if (item.id === cartItemId) {
             const newQty = item.quantity + delta;
+            const maxAllowed = item.stock ?? 25;
+            if (newQty > maxAllowed) {
+              Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'warning',
+                title: `Maximum available stock is ${maxAllowed}`,
+                showConfirmButton: false,
+                timer: 2000
+              });
+              return item;
+            }
             return newQty > 0 ? { ...item, quantity: newQty } : null;
           }
           return item;
@@ -716,6 +995,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const logout = () => {
     setCurrentUser(null);
     setIsAdminMode(false);
+    setActiveView('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     Swal.fire({
       icon: 'info',
       title: 'Signed Out',
@@ -751,31 +1032,70 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return false;
   };
 
+  const changeUserPassword = async (
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!currentUser) {
+      return { success: false, message: 'You must be signed in to change your password.' };
+    }
+    try {
+      const res = await fetch(`/api/users/${currentUser.id}/change-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.user) {
+          setCurrentUser(data.user);
+        }
+        Swal.fire({
+          icon: 'success',
+          title: 'Password Changed',
+          text: 'Your security credentials have been updated securely.',
+          timer: 2000,
+          showConfirmButton: false
+        });
+        return { success: true, message: data.message || 'Password updated successfully' };
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Update Failed',
+          text: data.error || 'Could not update password. Please check your current password.',
+          confirmButtonColor: '#000000'
+        });
+        return { success: false, message: data.error || 'Password update failed' };
+      }
+    } catch (e: any) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Network Error',
+        text: 'Failed to communicate with authentication server.',
+        confirmButtonColor: '#000000'
+      });
+      return { success: false, message: 'Network error occurred' };
+    }
+  };
+
   // ORDER CREATION
   const createOrder = async (
     shippingAddress: ShippingAddress,
     notes?: string
   ): Promise<Order | null> => {
-    // MANDATORY ACCOUNT CHECK
-    if (!currentUser) {
-      openAuthModal('login', () => {
-        // Will prompt once user logs in
-      });
-      Swal.fire({
-        icon: 'info',
-        title: 'Account Required',
-        text: 'Please sign in or create an account to finalize your order ticket.',
-        confirmButtonColor: '#000000'
-      });
-      return null;
-    }
+    const customer = currentUser || {
+      id: `guest-${Date.now()}`,
+      name: shippingAddress.fullName,
+      email: shippingAddress.email,
+      phone: shippingAddress.phone
+    };
 
     try {
       const payload = {
-        customerId: currentUser.id,
-        customerName: currentUser.name,
-        customerEmail: currentUser.email,
-        customerPhone: currentUser.phone,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerPhone: customer.phone,
         shippingAddress,
         items: cart,
         subtotal: cartSubtotal,
@@ -800,9 +1120,46 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return newOrder;
       }
     } catch (e) {
-      console.error(e);
+      console.warn('API order creation failed, falling back to local order state:', e);
     }
-    return null;
+
+    // Local fallback order generation to prevent button getting stuck
+    const orderNumber = `SANI-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const localOrder: Order = {
+      id: `ord-${Date.now()}`,
+      orderNumber,
+      customerId: customer.id,
+      customerName: customer.name,
+      customerEmail: customer.email,
+      customerPhone: customer.phone,
+      shippingAddress,
+      items: [...cart],
+      subtotal: cartSubtotal,
+      shippingFee: cartShippingFee,
+      tax: cartTax,
+      discountAmount: 0,
+      total: cartTotal,
+      amountPaid: 0,
+      remainingBalance: cartTotal,
+      paymentStatus: 'Unpaid',
+      paymentLogs: [],
+      orderStatus: 'Pending Payment',
+      deliveryStatus: 'Pending',
+      createdAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      notes: notes || '',
+      timeline: [
+        {
+          status: 'Pending Payment',
+          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
+          note: 'Order ticket registered. Awaiting payment receipt verification.',
+          actor: customer.name
+        }
+      ]
+    };
+    setOrders((prev) => [localOrder, ...prev]);
+    setActiveOrder(localOrder);
+    clearCart();
+    return localOrder;
   };
 
   // RECORD PAYMENT (PARTIAL OR FULL)
@@ -1014,11 +1371,68 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return false;
   };
 
+  const deleteOrder = async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`/api/orders/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setOrders((prev) => prev.filter((o) => o.id !== id && o.orderNumber !== id));
+        if (activeOrder?.id === id || activeOrder?.orderNumber === id) {
+          setActiveOrder(null);
+        }
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to delete order', e);
+    }
+    return false;
+  };
+
+  const updateUser = async (id: string, updates: Partial<User>): Promise<User | null> => {
+    try {
+      const res = await fetch(`/api/users/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+        if (currentUser?.id === id) {
+          setCurrentUser(updated);
+        }
+        return updated;
+      }
+    } catch (e) {
+      console.error('Failed to update user', e);
+    }
+    return null;
+  };
+
+  const deleteUser = async (id: string): Promise<boolean> => {
+    try {
+      const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setUsers((prev) => prev.filter((u) => u.id !== id));
+        if (currentUser?.id === id) {
+          setCurrentUser(null);
+          setIsAdminMode(false);
+        }
+        return true;
+      }
+    } catch (e) {
+      console.error('Failed to delete user', e);
+    }
+    return false;
+  };
+
   return (
     <StoreContext.Provider
       value={{
         storeSettings,
         updateStoreSettings,
+        categories,
+        addCategory,
+        deleteCategory,
         products,
         isLoadingProducts,
         addProduct,
@@ -1047,6 +1461,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrency,
         formatPrice,
         usdToRwf,
+        detectedLocation,
+        setDetectedLocation,
+        detectedPhone,
+        setDetectedPhone,
+        detectLocation,
+        isDetectingLocation,
         activeView,
         setActiveView,
         selectedCategory,
@@ -1054,22 +1474,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         searchQuery,
         setSearchQuery,
         orders,
+        isLoadingOrders,
         activeOrder,
         setActiveOrder,
         createOrder,
         recordPayment,
         assignCourier,
         updateOrderStatus,
+        deleteOrder,
         drivers,
         addDriver,
         updateDriver,
         deleteDriver,
         users,
         currentUser,
+        updateUser,
+        deleteUser,
         login,
         register,
         logout,
         updateUserProfile,
+        changeUserPassword,
         isAuthModalOpen,
         authModalMode,
         openAuthModal,

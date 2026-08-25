@@ -239,34 +239,87 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             )}
 
-            {/* Size Selector */}
+            {/* Dynamic Dress Size Selector */}
             <div className="mt-6">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold text-neutral-900">
-                  Size:
-                </label>
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-bold text-neutral-900 uppercase tracking-wider">
+                    Available Dress Sizes:
+                  </label>
+                  <span className="text-xs font-extrabold text-[#d8611b]">
+                    {selectedSize ? `Selected: ${selectedSize}` : 'Please choose a size'}
+                  </span>
+                </div>
                 <button
                   onClick={() => setActiveTab('fit')}
                   className="text-xs text-neutral-600 underline hover:text-black font-medium"
                 >
-                  Size Guide
+                  Size Guide & Chart
                 </button>
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {['XS', 'S', 'M', 'L', 'XL'].map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setSelectedSize(s)}
-                    className={`py-2.5 text-xs font-bold transition-all ${
-                      selectedSize === s
-                        ? 'border-2 border-[#d8611b] text-[#d8611b] font-bold bg-white'
-                        : 'border border-neutral-200 text-neutral-800 bg-neutral-50 hover:border-black'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
+
+              {/* Dynamic Size Buttons */}
+              <div className="flex flex-wrap gap-2">
+                {product.sizes && product.sizes.length > 0 ? (
+                  product.sizes.map((s, idx) => {
+                    const isSelected = selectedSize === s.size;
+                    const inStock = s.stock > 0;
+                    return (
+                      <button
+                        key={idx}
+                        disabled={!inStock}
+                        onClick={() => setSelectedSize(s.size)}
+                        className={`min-w-[56px] px-3.5 py-2.5 text-xs font-bold uppercase transition-all rounded border flex flex-col items-center justify-center relative ${
+                          isSelected
+                            ? 'border-2 border-[#d8611b] text-[#d8611b] bg-white shadow-xs font-extrabold ring-2 ring-[#d8611b]/20'
+                            : inStock
+                            ? 'border-neutral-200 text-neutral-800 bg-neutral-50 hover:border-black hover:bg-white'
+                            : 'border-neutral-200/60 bg-neutral-100 text-neutral-400 line-through cursor-not-allowed opacity-60'
+                        }`}
+                      >
+                        <span>{s.size}</span>
+                        {inStock ? (
+                          <span className={`text-[9px] font-medium ${isSelected ? 'text-[#d8611b]' : 'text-neutral-500'}`}>
+                            {s.stock <= 3 ? `Only ${s.stock}` : `${s.stock} left`}
+                          </span>
+                        ) : (
+                          <span className="text-[8px] font-normal text-neutral-400">Sold out</span>
+                        )}
+                      </button>
+                    );
+                  })
+                ) : (
+                  ['XS', 'S', 'M', 'L', 'XL'].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setSelectedSize(s)}
+                      className={`py-2.5 px-4 text-xs font-bold transition-all ${
+                        selectedSize === s
+                          ? 'border-2 border-[#d8611b] text-[#d8611b] font-bold bg-white'
+                          : 'border border-neutral-200 text-neutral-800 bg-neutral-50 hover:border-black'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))
+                )}
               </div>
+
+              {/* Selected Size Stock Banner */}
+              {selectedSize && product.sizes && (
+                <div className="mt-2.5 flex items-center gap-2 text-xs">
+                  {(() => {
+                    const currentSizeObj = product.sizes.find(s => s.size === selectedSize);
+                    if (!currentSizeObj || currentSizeObj.stock === 0) {
+                      return <span className="text-rose-600 font-semibold">⚠️ Size {selectedSize} is currently out of stock. Contact concierge for bespoke tailoring.</span>;
+                    }
+                    if (currentSizeObj.stock <= 3) {
+                      return <span className="text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded">⚡ High Demand: Only {currentSizeObj.stock} units left in Size {selectedSize}!</span>;
+                    }
+                    return <span className="text-emerald-700 font-medium">✓ Size {selectedSize} is ready for same-day dispatch in Rwanda ({currentSizeObj.stock} available).</span>;
+                  })()}
+                </div>
+              )}
             </div>
 
             {/* Quantity & Buttons Row */}

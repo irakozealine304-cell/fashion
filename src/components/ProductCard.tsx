@@ -31,14 +31,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
   return (
     <div
-      className="group relative flex flex-col bg-white rounded-none transition-all duration-300"
+      id={`product-card-${product.id}`}
+      className="group relative flex flex-col bg-white rounded-xl transition-all duration-300 hover:shadow-sm"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* IMAGE CONTAINER WITH HOVER IMAGE SWAP & ACTIONS */}
       <div
         onClick={handleProductClick}
-        className="relative aspect-[3/4] w-full overflow-hidden bg-[#fbf9f4] cursor-pointer"
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#fbf9f4] cursor-pointer"
       >
         {/* Primary Image */}
         <img
@@ -65,10 +66,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         {/* DISCOUNT BADGE */}
         {product.discountPercent && product.discountPercent > 0 && (
           <div className="absolute top-3 left-3 flex flex-col gap-1 z-10">
-            <span className="bg-[#d8611b] text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase shadow-sm text-center">
+            <span className="bg-[#ea580c] text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase shadow-xs rounded-md text-center">
               SALE
             </span>
-            <span className="bg-white text-black text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase shadow-sm">
+            <span className="bg-white/95 backdrop-blur-xs text-neutral-900 text-[10px] font-extrabold tracking-wider px-2 py-0.5 uppercase shadow-xs rounded-md">
               -{product.discountPercent}%
             </span>
           </div>
@@ -76,42 +77,45 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         {/* NEW ARRIVAL BADGE */}
         {product.isNewArrival && (!product.discountPercent || product.discountPercent === 0) && (
-          <span className="absolute top-3 left-3 bg-black text-white text-[10px] font-bold tracking-wider px-2 py-0.5 uppercase z-10 shadow-sm">
+          <span className="absolute top-3 left-3 bg-neutral-900 text-white text-[10px] font-bold tracking-wider px-2.5 py-0.5 uppercase z-10 shadow-xs rounded-md">
             NEW
           </span>
         )}
 
         {/* WISHLIST HEART BUTTON */}
         <button
+          id={`wishlist-btn-${product.id}`}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             toggleWishlist(product.id);
           }}
-          className="absolute top-3 right-3 p-1.5 transition-all duration-200 z-10 hover:scale-110"
+          className="absolute top-3 right-3 p-2 bg-white/80 backdrop-blur-md rounded-full shadow-xs transition-all duration-200 z-10 hover:scale-110 hover:bg-white"
           aria-label="Toggle Wishlist"
         >
-          <Heart className={`w-5 h-5 ${wishlisted ? 'fill-black text-black' : 'text-neutral-400 stroke-[1.5]'}`} />
+          <Heart className={`w-4 h-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : 'text-neutral-600 stroke-[2]'}`} />
         </button>
 
         {/* HOVER QUICK ACTIONS BAR */}
         <div className="absolute inset-x-3 bottom-3 flex items-center gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-10">
           <button
+            id={`quickview-btn-${product.id}`}
             onClick={(e) => {
               e.stopPropagation();
               setQuickViewProduct(product);
             }}
-            className="flex-1 py-2.5 bg-white/95 backdrop-blur-sm hover:bg-white text-black text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-md hover:shadow-lg transition-all"
+            className="flex-1 py-2.5 bg-white/95 backdrop-blur-sm hover:bg-white text-neutral-900 text-[11px] font-bold tracking-wider uppercase rounded-lg flex items-center justify-center gap-1.5 shadow-md hover:shadow-lg transition-all"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Quick View</span>
           </button>
           <button
+            id={`details-btn-${product.id}`}
             onClick={(e) => {
               e.stopPropagation();
               handleProductClick();
             }}
-            className="p-2.5 bg-black text-white hover:bg-neutral-800 shadow-md transition-all"
+            className="p-2.5 bg-neutral-900 text-white hover:bg-black rounded-lg shadow-md transition-all"
             title="View Details"
           >
             <ShoppingBag className="w-4 h-4" />
@@ -120,34 +124,76 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       </div>
 
       {/* PRODUCT DETAILS */}
-      <div className="pt-3 pb-2 flex flex-col flex-1">
+      <div className="pt-3 pb-1 flex flex-col flex-1">
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
+            {product.category}
+          </span>
+          {product.stock <= 5 && product.stock > 0 && (
+            <span className="text-[10px] font-bold text-amber-600">
+              Only {product.stock} left
+            </span>
+          )}
+        </div>
+
         {/* Title */}
         <h3
           onClick={handleProductClick}
-          className="text-sm font-medium text-neutral-900 line-clamp-1 hover:text-neutral-600 transition-colors cursor-pointer"
+          className="text-sm font-semibold text-neutral-900 line-clamp-1 hover:text-neutral-600 transition-colors cursor-pointer leading-snug"
         >
           {product.name}
         </h3>
 
         {/* Price Row */}
-        <div className="flex items-center gap-2 mt-1">
+        <div className="flex items-center gap-2 mt-1.5">
           {product.originalPrice && product.originalPrice > product.price ? (
             <>
-              <span className="text-sm text-neutral-400 line-through">
+              <span className="text-xs text-neutral-400 line-through font-medium">
                 {formatPrice(product.originalPrice)}
               </span>
-              <span className="text-sm font-bold text-[#d8611b]">
+              <span className="text-sm font-bold text-[#ea580c]">
                 {formatPrice(product.price)}
               </span>
             </>
           ) : (
-            <span className="text-sm font-bold text-neutral-950">
+            <span className="text-sm font-bold text-neutral-900">
               {formatPrice(product.price)}
             </span>
           )}
         </div>
 
-
+        {/* AVAILABLE DRESS SIZES ROW */}
+        {product.sizes && product.sizes.length > 0 && (
+          <div className="mt-2.5 pt-2 border-t border-neutral-100 flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+              {product.sizes.map((s, sIdx) => {
+                const inStock = s.stock > 0;
+                return (
+                  <button
+                    key={sIdx}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedProductSlug(product.slug);
+                      setActiveView('product');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    title={inStock ? `Size ${s.size} (${s.stock} in stock)` : `Size ${s.size} (Sold Out)`}
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded border transition-all ${
+                      inStock
+                        ? 'border-neutral-200 bg-neutral-50 text-neutral-800 hover:border-black hover:bg-black hover:text-white'
+                        : 'border-neutral-100 bg-neutral-100/60 text-neutral-400 line-through cursor-not-allowed'
+                    }`}
+                  >
+                    {s.size}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[10px] text-neutral-400 font-medium whitespace-nowrap">
+              {product.sizes.filter(s => s.stock > 0).length} Sizes
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -39,21 +39,33 @@ class SaniPrismaClient {
       if (fs.existsSync(DATA_FILE)) {
         const content = fs.readFileSync(DATA_FILE, 'utf-8');
         const parsed = JSON.parse(content);
+        const users = Array.isArray(parsed.users) ? parsed.users : [];
+        // Ensure default admin user is present
+        const hasAdmin = users.some((u: User) => u.email === 'admin@sanifashion.rw' || u.role === 'admin');
+        if (!hasAdmin && INITIAL_USERS.length > 0) {
+          users.push(INITIAL_USERS[0]);
+        }
+
+        const settings = {
+          ...INITIAL_STORE_SETTINGS,
+          ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {})
+        };
+
         return {
-          products: parsed.products && parsed.products.length ? parsed.products : INITIAL_PRODUCTS,
-          orders: parsed.orders || INITIAL_ORDERS,
-          drivers: parsed.drivers || INITIAL_DRIVERS,
-          users: parsed.users || INITIAL_USERS,
-          settings: parsed.settings || INITIAL_STORE_SETTINGS
+          products: Array.isArray(parsed.products) ? parsed.products : [],
+          orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+          drivers: Array.isArray(parsed.drivers) ? parsed.drivers : [],
+          users,
+          settings
         };
       }
     } catch (e) {
       console.warn('Could not read persistent database file, initializing defaults:', e);
     }
     return {
-      products: [...INITIAL_PRODUCTS],
-      orders: [...INITIAL_ORDERS],
-      drivers: [...INITIAL_DRIVERS],
+      products: [],
+      orders: [],
+      drivers: [],
       users: [...INITIAL_USERS],
       settings: { ...INITIAL_STORE_SETTINGS }
     };
@@ -61,7 +73,8 @@ class SaniPrismaClient {
 
   public save() {
     try {
-      fs.writeFileSync(DATA_FILE, JSON.stringify(this.data, null, 2), 'utf-8');
+      const payload = JSON.stringify(this.data, null, 2);
+      fs.writeFileSync(DATA_FILE, payload, 'utf-8');
     } catch (err) {
       console.error('Error saving state to database_state.json:', err);
     }
@@ -122,14 +135,14 @@ class SaniPrismaClient {
       return args.data;
     },
     update: async (args: { where: { id: string }; data: Partial<Product> }) => {
-      const idx = this.data.products.findIndex((p) => p.id === args.where.id);
+      const idx = this.data.products.findIndex((p) => p.id === args.where.id || p.slug === args.where.id);
       if (idx === -1) throw new Error(`Product ${args.where.id} not found`);
       this.data.products[idx] = { ...this.data.products[idx], ...args.data };
       this.save();
       return this.data.products[idx];
     },
     delete: async (args: { where: { id: string } }) => {
-      const idx = this.data.products.findIndex((p) => p.id === args.where.id);
+      const idx = this.data.products.findIndex((p) => p.id === args.where.id || p.slug === args.where.id);
       if (idx === -1) throw new Error(`Product ${args.where.id} not found`);
       const [removed] = this.data.products.splice(idx, 1);
       this.save();
@@ -164,6 +177,13 @@ class SaniPrismaClient {
       this.data.orders[idx] = { ...this.data.orders[idx], ...args.data };
       this.save();
       return this.data.orders[idx];
+    },
+    delete: async (args: { where: { id: string } }) => {
+      const idx = this.data.orders.findIndex((o) => o.id === args.where.id || o.orderNumber === args.where.id);
+      if (idx === -1) throw new Error(`Order ${args.where.id} not found`);
+      const [removed] = this.data.orders.splice(idx, 1);
+      this.save();
+      return removed;
     }
   };
 
@@ -221,6 +241,13 @@ class SaniPrismaClient {
       this.data.users[idx] = { ...this.data.users[idx], ...args.data };
       this.save();
       return this.data.users[idx];
+    },
+    delete: async (args: { where: { id: string } }) => {
+      const idx = this.data.users.findIndex((u) => u.id === args.where.id);
+      if (idx === -1) throw new Error(`User ${args.where.id} not found`);
+      const [removed] = this.data.users.splice(idx, 1);
+      this.save();
+      return removed;
     }
   };
 

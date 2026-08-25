@@ -39,6 +39,7 @@ export const ShopPage: React.FC = () => {
 
   // Active Open Dropdown Tracker
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(12);
   const filterBarRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside
@@ -52,27 +53,39 @@ export const ShopPage: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Sync with global selectedCategory from Header nav (NEW IN, SUMMER, OCCASION, PARTY, DRESSES)
+  // Sync with global selectedCategory from Header nav (NEW IN, WEDDING, PARTY, CASUAL, OCCASION, SUMMER)
   useEffect(() => {
     if (selectedCategory) {
-      if (selectedCategory === 'New In' || selectedCategory === 'Summer' || selectedCategory === 'Occasion' || selectedCategory === 'Party') {
-        // keep as is or set
-      } else if (selectedCategory === 'Dresses') {
-        setSelectedCategoryFilter('Dresses');
-      }
+      // If user selected a specific category from nav, reset local category filter dropdown to avoid conflicting filters
+      setSelectedCategoryFilter('All');
     }
   }, [selectedCategory]);
 
   // Options Definitions
-  const categoryOptions = ['All', 'Dresses', 'Tops & Bodysuits', 'Co-ords & Sets', 'Skirts', 'Jumpsuits', 'Outerwear'];
+  const categoryOptions = [
+    'All',
+    'New In',
+    'Wedding',
+    'Party',
+    'Casual',
+    'Occasion',
+    'Summer',
+    'Dresses',
+    'Tops & Bodysuits',
+    'Co-ords & Sets',
+    'Skirts',
+    'Outerwear'
+  ];
   const styleOptions = ['All', 'Maxi', 'Midi', 'Mini', 'Bodycon', 'Slip', 'Corset', 'Cut-out', 'Ruched', 'Square Neck'];
   const sizeOptions = [
     { label: 'All Sizes', value: 'All' },
-    { label: 'XS (UK 6)', value: 'XS' },
+    { label: 'XS (UK 6 / Petite)', value: 'XS' },
     { label: 'S (UK 8)', value: 'S' },
     { label: 'M (UK 10)', value: 'M' },
     { label: 'L (UK 12)', value: 'L' },
-    { label: 'XL (UK 14)', value: 'XL' }
+    { label: 'XL (UK 14 / Curve)', value: 'XL' },
+    { label: 'XXL (UK 16 / Plus)', value: 'XXL' },
+    { label: '3XL (UK 18+)', value: '3XL' }
   ];
   const bodyFitOptions = ['All', 'Regular', 'Hourglass', 'Tall', 'Petite', 'Plus / Curvy'];
   const sortOptions = [
@@ -112,6 +125,11 @@ export const ShopPage: React.FC = () => {
   };
 
   // Active Filter Count
+  
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [selectedCategoryFilter, selectedStyle, selectedSize, selectedBodyFit, priceRange, selectedFabric, searchQuery, sortBy, selectedCategory]);
+
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (selectedCategoryFilter !== 'All') count++;
@@ -120,7 +138,7 @@ export const ShopPage: React.FC = () => {
     if (selectedBodyFit !== 'All') count++;
     if (priceRange !== 'all') count++;
     if (selectedFabric !== 'All') count++;
-    if (selectedCategory && (selectedCategory === 'Summer' || selectedCategory === 'Occasion' || selectedCategory === 'Party' || selectedCategory === 'New In')) count++;
+    if (selectedCategory) count++;
     return count;
   }, [selectedCategoryFilter, selectedStyle, selectedSize, selectedBodyFit, priceRange, selectedFabric, selectedCategory]);
 
@@ -129,17 +147,42 @@ export const ShopPage: React.FC = () => {
     return products.filter((item) => {
       // 1. Navigation Category / Collection filter
       if (selectedCategory) {
-        const itemCats = Array.isArray(item.categories) ? item.categories.map(c => c.toLowerCase()) : [item.category.toLowerCase()];
-        if (selectedCategory === 'New In') {
-          if (!item.isNewArrival && !itemCats.includes('new in')) return false;
-        } else if (selectedCategory === 'Summer') {
-          if (!item.isSummer && !itemCats.includes('summer') && !item.collection?.toLowerCase().includes('summer')) return false;
-        } else if (selectedCategory === 'Occasion') {
-          if (!item.isOccasion && !itemCats.includes('occasion') && !item.collection?.toLowerCase().includes('occasion')) return false;
-        } else if (selectedCategory === 'Party') {
+        const itemCats = Array.isArray(item.categories) 
+          ? item.categories.map(c => c.toLowerCase()) 
+          : [item.category.toLowerCase()];
+        const selLower = selectedCategory.toLowerCase().trim();
+
+        if (selLower === 'new in') {
+          if (!item.isNewArrival && !itemCats.includes('new in') && !item.name.toLowerCase().includes('new')) return false;
+        } else if (selLower === 'wedding') {
+          const isWed = itemCats.includes('wedding') || 
+            item.name.toLowerCase().includes('wedding') || 
+            item.name.toLowerCase().includes('bridal') || 
+            item.name.toLowerCase().includes('gala') || 
+            item.name.toLowerCase().includes('gown') || 
+            item.isOccasion;
+          if (!isWed) return false;
+        } else if (selLower === 'party') {
           if (!item.isParty && !itemCats.includes('party') && !item.collection?.toLowerCase().includes('party')) return false;
-        } else if (selectedCategory === 'Dresses') {
-          if (!itemCats.some(c => c.includes('dress'))) return false;
+        } else if (selLower === 'casual') {
+          const isCas = itemCats.includes('casual') || 
+            item.bodyFit?.toLowerCase().includes('regular') || 
+            item.style?.toLowerCase().includes('slip') || 
+            item.subcategory?.toLowerCase().includes('midi') || 
+            item.subcategory?.toLowerCase().includes('mini');
+          if (!isCas) return false;
+        } else if (selLower === 'occasion') {
+          if (!item.isOccasion && !itemCats.includes('occasion') && !item.collection?.toLowerCase().includes('occasion')) return false;
+        } else if (selLower === 'summer') {
+          if (!item.isSummer && !itemCats.includes('summer') && !item.collection?.toLowerCase().includes('summer')) return false;
+        } else if (selLower === 'dresses') {
+          if (!itemCats.some(c => c.includes('dress')) && !item.name.toLowerCase().includes('dress') && !item.name.toLowerCase().includes('gown')) return false;
+        } else {
+          // General match for other categories
+          const matches = itemCats.some(c => c === selLower || c.includes(selLower)) ||
+            item.category.toLowerCase() === selLower ||
+            item.collection?.toLowerCase().includes(selLower);
+          if (!matches) return false;
         }
       }
 
@@ -179,7 +222,7 @@ export const ShopPage: React.FC = () => {
       if (selectedBodyFit !== 'All') {
         const bf = selectedBodyFit.toLowerCase();
         const matchBf = item.bodyFit?.toLowerCase() === bf ||
-          item.details.fit.toLowerCase().includes(bf);
+          item.details?.fit.toLowerCase().includes(bf);
         if (!matchBf) return false;
       }
 
@@ -193,7 +236,7 @@ export const ShopPage: React.FC = () => {
 
       // 8. Fabric
       if (selectedFabric !== 'All') {
-        if (!item.details.fabric.toLowerCase().includes(selectedFabric.toLowerCase())) return false;
+        if (!item.details?.fabric.toLowerCase().includes(selectedFabric.toLowerCase())) return false;
       }
 
       // 9. Search Query
@@ -653,9 +696,21 @@ export const ShopPage: React.FC = () => {
               : 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8'
           }
         >
-          {filteredProducts.map((product) => (
+          {filteredProducts.slice(0, visibleCount).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
+        </div>
+      )}
+      
+      {/* Load More Button */}
+      {visibleCount < filteredProducts.length && (
+        <div className="flex justify-center mt-12 mb-8">
+          <button
+            onClick={() => setVisibleCount((prev) => prev + 12)}
+            className="px-8 py-3 bg-white border border-stone-200 text-stone-900 font-bold text-xs uppercase tracking-wider hover:bg-stone-50 transition-colors rounded-xl shadow-xs cursor-pointer"
+          >
+            Load More Products
+          </button>
         </div>
       )}
     </div>
