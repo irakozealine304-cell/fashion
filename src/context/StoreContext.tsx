@@ -10,7 +10,8 @@ import {
   Currency,
   StoreSettings,
   PaymentChannel,
-  OrderStatus
+  OrderStatus,
+  AuditLog
 } from '../types';
 import { INITIAL_STORE_SETTINGS, INITIAL_CATEGORIES } from '../data/initialData';
 import {
@@ -131,6 +132,10 @@ interface StoreContextType {
   // Admin Portal Mode
   isAdminMode: boolean;
   setIsAdminMode: (admin: boolean) => void;
+
+  // Audit Logs
+  auditLogs: AuditLog[];
+  recordAuditLog: (action: string, details?: string) => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
@@ -192,6 +197,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return [];
     }
   });
+
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+
+  const fetchAuditLogs = async () => {
+    try {
+      const res = await fetch('/api/audit-logs');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setAuditLogs(data);
+      }
+    } catch (e) {
+      console.warn('API fetch audit logs fallback');
+    }
+  };
+
+  const recordAuditLog = async (action: string, details?: string) => {
+    try {
+      const performedBy = currentUser?.name || (isAdminMode ? 'Admin User' : 'Guest Client');
+      const userEmail = currentUser?.email || (isAdminMode ? 'admin@sanifashion.rw' : 'guest@sanifashion.rw');
+      const role = currentUser?.role || (isAdminMode ? 'admin' : 'customer');
+      const res = await fetch('/api/audit-logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, performedBy, userEmail, role, details })
+      });
+      if (res.ok) {
+        await fetchAuditLogs();
+      }
+    } catch (e) {
+      console.warn('Record audit log error:', e);
+    }
+  };
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
@@ -435,6 +472,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     fetchOrders();
     fetchDrivers();
     fetchUsers();
+    fetchAuditLogs();
   }, []);
 
   // Category Management Handlers
@@ -1501,7 +1539,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         closeAuthModal,
         onAuthSuccessCallback,
         isAdminMode,
-        setIsAdminMode
+        setIsAdminMode,
+        auditLogs,
+        recordAuditLog
       }}
     >
       {children}

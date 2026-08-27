@@ -76,6 +76,11 @@ apiRouter.put('/users/:id', updateUser);
 apiRouter.post('/users/:id/change-password', changePassword);
 apiRouter.delete('/users/:id', deleteUser);
 
+// Audit Logs Routes
+import { getAuditLogs, createAuditLog } from '../controllers/auditController';
+apiRouter.get('/audit-logs', getAuditLogs);
+apiRouter.post('/audit-logs', createAuditLog);
+
 // Settings Routes
 apiRouter.get('/settings', getSettings);
 apiRouter.put('/settings', updateSettings);

@@ -53,7 +53,14 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
           {/* BRAND */}
           <div className="lg:col-span-2 flex flex-col gap-4 pr-8">
-            <img src="/sani.JPG" alt="Sani Fashion Boutique" className="h-28 w-auto object-contain bg-white rounded-lg p-2 self-start" />
+            <img 
+              src="/sani.jpg" 
+              alt="Sani Fashion Boutique" 
+              className="h-20 sm:h-24 w-auto object-contain bg-white rounded-lg p-2 self-start"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = '/sani.JPG';
+              }}
+            />
             <p className="text-sm text-neutral-400 font-serif leading-relaxed mt-4">
               Dresses for every moment.<br />
               Designed to make you feel<br />

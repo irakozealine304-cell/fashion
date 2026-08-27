@@ -25,6 +25,7 @@ export interface Product {
   bodyFit?: string; // e.g. "Regular", "Hourglass", "Tall", "Petite", "Plus / Curvy"
   collection?: string; // e.g. "Summer Edit", "Occasion 2026", "Party Wear"
   price: number; // in USD
+  purchasePrice?: number; // purchase / cost price in USD
   originalPrice?: number;
   discountPercent?: number;
   rating: number;
@@ -70,6 +71,9 @@ export type OrderStatus =
   | 'Processing'
   | 'Ready for Delivery'
   | 'Assigned to Driver'
+  | 'Driver Accepted Assignment'
+  | 'Handed to Driver'
+  | 'Driver Accepted Package'
   | 'Out for Delivery'
   | 'Delivered'
   | 'Completed'
@@ -183,7 +187,7 @@ export interface User {
   email: string;
   phone: string;
   password?: string;
-  role: 'customer' | 'admin';
+  role: 'customer' | 'admin' | 'driver';
   avatar?: string;
   addresses?: ShippingAddress[];
   createdAt: string;
@@ -231,3 +235,13 @@ export interface StoreSettings {
 }
 
 export type Currency = 'USD' | 'RWF';
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  performedBy: string;
+  userEmail?: string;
+  role?: string;
+  details?: string;
+  timestamp: string;
+}

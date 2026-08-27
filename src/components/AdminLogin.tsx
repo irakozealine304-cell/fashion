@@ -73,6 +73,12 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
     setErrorMessage(null);
   };
 
+  const handleDriverDemoFill = () => {
+    setEmail('jp.mugisha@sanifashion.rw');
+    setPassword('driver123');
+    setErrorMessage(null);
+  };
+
   return (
     <div className="min-h-screen bg-neutral-950 flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12 relative overflow-hidden selection:bg-amber-400 selection:text-black">
       {/* AMBIENT RUNWAY GLOW BACKGROUND */}
@@ -189,7 +195,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
           </form>
 
           {/* QUICK DEMO CREDENTIALS SHORTCUT */}
-          <div className="mt-6 pt-6 border-t border-neutral-800">
+          <div className="mt-6 pt-6 border-t border-neutral-800 space-y-3">
             <button
               type="button"
               onClick={handleQuickDemoFill}
@@ -201,6 +207,19 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({ onSuccess }) => {
               </div>
               <span className="text-[10px] uppercase font-mono text-neutral-500 group-hover:text-amber-400">
                 admin@sanifashion.rw
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDriverDemoFill}
+              className="w-full py-2.5 px-4 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl text-xs text-neutral-300 hover:text-white flex items-center justify-between transition-all group"
+            >
+              <div className="flex items-center gap-2 text-left">
+                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                <span className="font-semibold text-neutral-200">Fill Demo Driver Portal Credentials</span>
+              </div>
+              <span className="text-[10px] uppercase font-mono text-neutral-500 group-hover:text-blue-400">
+                jp.mugisha@sanifashion.rw
               </span>
             </button>
           </div>

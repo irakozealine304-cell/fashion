@@ -108,7 +108,14 @@ export const Header: React.FC = () => {
               }}
               className="text-left group flex items-center -ml-2"
             >
-              <img src="/sani.JPG" alt="Sani Fashion Boutique" className="h-20 lg:h-[90px] w-auto object-contain mix-blend-multiply" />
+              <img 
+                src="/sani.JPG" 
+                alt="Sani Fashion Boutique" 
+                className="h-12 sm:h-16 lg:h-20 w-auto object-contain"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = '/sani.JPG';
+                }}
+              />
             </button>
           </div>
 

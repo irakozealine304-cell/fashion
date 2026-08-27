@@ -1,7 +1,8 @@
 // Prisma schema for SANI FASHION Luxury Haute Couture E-Commerce Platform
 
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
@@ -18,7 +19,8 @@ model Product {
   colour          String?        // e.g. "Burgundy", "Soft Pink", "Brown Floral", "Black", "Sage"
   bodyFit         String?        // e.g. "Regular", "Hourglass", "Tall", "Petite", "Plus / Curvy"
   collection      String?        // e.g. "Summer Edit", "Occasion 2026", "Party Wear"
-  price           Float          // in USD
+  price           Float          // in USD (selling price)
+  purchasePrice   Float          @default(0) // purchase / cost price in USD
   originalPrice   Float?
   discountPercent Float?
   rating          Float          @default(5.0)
@@ -189,4 +191,14 @@ model StoreSettings {
   storeNotice             String   @default("Atelier orders received on Sunday will be processed on Monday morning.")
   isStoreNoticeActive     Boolean  @default(false)
   updatedAt               DateTime @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String
+  performedBy String
+  userEmail   String?
+  role        String?
+  details     String?
+  timestamp   DateTime @default(now())
 }

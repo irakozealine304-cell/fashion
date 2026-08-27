@@ -102,7 +102,9 @@ export const AdminDashboard: React.FC = () => {
     formatPrice,
     setActiveView,
     setIsAdminMode,
-    logout
+    logout,
+    auditLogs,
+    recordAuditLog
   } = useStore();
 
   const usdToRwf = storeSettings?.rwfRate || 1350;
@@ -230,9 +232,7 @@ export const AdminDashboard: React.FC = () => {
     originalPriceRwf: number;
     stock: number;
     description: string;
-    image1: string;
-    image2: string;
-    image3: string;
+    images: string[];
     sku: string;
     detailsText: string;
     sizes: { size: string; stock: number }[];
@@ -245,9 +245,11 @@ export const AdminDashboard: React.FC = () => {
     originalPriceRwf: 80000,
     stock: 25,
     description: 'Refined sculpted silhouette crafted from premium double-layered crepe jersey.',
-    image1: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
-    image2: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-    image3: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
+    images: [
+      'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
+      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85'
+    ],
     sku: `SN-DRS-${Math.floor(1000 + Math.random() * 9000)}`,
     detailsText: 'Fabric: 92% Heavyweight Crepe Jersey, 8% Elastane\nFit: Sculpted hourglass contour. Cut true to size.\nCare: Dry clean or gentle cold hand wash',
     sizes: [
@@ -493,9 +495,7 @@ export const AdminDashboard: React.FC = () => {
       originalPriceRwf: 75000,
       stock: 35,
       description: '',
-      image1: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
-      image2: '',
-      image3: '',
+      images: ['https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85'],
       sku: freshSku,
       detailsText: 'Fabric: Premium Quality Fabric\nFit: Fits true to size\nCare: Dry clean or cold hand wash',
       sizes: [
@@ -548,9 +548,7 @@ export const AdminDashboard: React.FC = () => {
       originalPriceRwf: origRwf,
       stock: p.stock,
       description: p.description || '',
-      image1: p.images[0] || '',
-      image2: p.images[1] || '',
-      image3: p.images[2] || '',
+      images: p.images && p.images.length > 0 ? [...p.images] : ['https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85'],
       sku: p.sku || `SN-${Math.floor(1000 + Math.random() * 9000)}`,
       detailsText: dt,
       sizes: p.sizes && p.sizes.length > 0 ? p.sizes : defaultSizes
@@ -571,8 +569,8 @@ export const AdminDashboard: React.FC = () => {
       return;
     }
 
-    const imagesList = [prodForm.image1, prodForm.image2, prodForm.image3].filter(
-      (img) => !!img && img.trim().length > 0
+    const imagesList = (prodForm.images || []).map((img) => img.trim()).filter(
+      (img) => img.length > 0
     );
     if (imagesList.length === 0) {
       imagesList.push(
@@ -1123,7 +1121,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl overflow-hidden bg-gradient-to-tr from-stone-800 to-stone-700 flex items-center justify-center text-white shadow-md shadow-stone-900/30 border border-stone-700/50 flex-shrink-0">
                 <img
-                  src="/sani.JPG"
+                  src="/sani.jpg"
                   alt="Sani"
                   className="w-full h-full object-cover"
                   onError={(e) => {
@@ -1778,6 +1776,26 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {/* PRODUCTS CONTAINER: GRID OR LIST VIEW */}
+              <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                  <div>
+                    <h3 className="font-bold text-stone-900 text-sm">Apparel Catalog Roster</h3>
+                    <p className="text-[11px] text-stone-500">Active products matching filter criteria</p>
+                  </div>
+                  <span className="px-3 py-1 bg-stone-100 text-stone-800 text-xs font-bold rounded-lg font-mono">
+                    {products.filter((p) => {
+                      const matchesSearch =
+                        p.name.toLowerCase().includes(productSearch.toLowerCase()) ||
+                        p.sku?.toLowerCase().includes(productSearch.toLowerCase()) ||
+                        p.category.toLowerCase().includes(productSearch.toLowerCase());
+                      const matchesCat =
+                        productCatFilter === 'all' ||
+                        p.category.toLowerCase() === productCatFilter.toLowerCase() ||
+                        p.categories?.some((c) => c.toLowerCase() === productCatFilter.toLowerCase());
+                      return matchesSearch && matchesCat;
+                    }).length} items
+                  </span>
+                </div>
               {productViewMode === 'grid' ? (
                 /* GRID VIEW */
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -1935,6 +1953,7 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
               )}
+              </div>
             </div>
           )}
 
@@ -2074,7 +2093,24 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {/* Inventory Table */}
-              <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
+              <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+                  <div>
+                    <h3 className="font-bold text-stone-900 text-sm">Inventory Stock Ledger & Quantities</h3>
+                    <p className="text-[11px] text-stone-500">Real-time stock tracking and inventory management</p>
+                  </div>
+                  <span className="px-3 py-1 bg-stone-100 text-stone-800 text-xs font-bold rounded-lg font-mono">
+                    {products.filter((p) => {
+                      const matchesQuery =
+                        p.name.toLowerCase().includes(inventorySearch.toLowerCase()) ||
+                        p.sku?.toLowerCase().includes(inventorySearch.toLowerCase());
+                      if (!matchesQuery) return false;
+                      if (inventoryFilter === 'low') return p.stock <= 10 && p.stock > 0;
+                      if (inventoryFilter === 'out') return p.stock === 0;
+                      return true;
+                    }).length} records
+                  </span>
+                </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
@@ -3767,25 +3803,55 @@ export const AdminDashboard: React.FC = () => {
               </div>
             )}
           {activeTab === 'audit' && (
-            <div className="bg-white border border-stone-200 rounded-2xl p-8 shadow-xs">
-              <h3 className="text-lg font-bold text-stone-900">Audit Control Center</h3>
-              <div className="mt-4 overflow-x-auto">
+            <div className="bg-white border border-stone-200 rounded-2xl p-8 shadow-xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-bold text-stone-900">Audit Control Center</h3>
+                  <p className="text-xs text-stone-500">Comprehensive real-time activity logs tracking every click, action, and state change across clients, admin, and drivers.</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-mono bg-stone-100 text-stone-800 px-3 py-1.5 rounded-xl font-bold border border-stone-200">
+                    {auditLogs.length} Recorded Events
+                  </span>
+                  <button
+                    onClick={() => recordAuditLog('Manual Audit Refresh', 'Administrator refreshed audit control center telemetry.')}
+                    className="px-3.5 py-1.5 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
+                  >
+                    Log Event & Refresh
+                  </button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
                  <table className="w-full text-left text-xs">
                    <thead>
                      <tr className="border-b border-stone-200 text-stone-400 font-bold uppercase tracking-wider text-[10px]">
-                       <th className="pb-3">Order Number</th>
-                       <th className="pb-3">Last Activity</th>
-                       <th className="pb-3">Notes</th>
+                       <th className="pb-3 px-3">Timestamp</th>
+                       <th className="pb-3 px-3">Action Performed</th>
+                       <th className="pb-3 px-3">Performed By</th>
+                       <th className="pb-3 px-3">User Email & Role</th>
+                       <th className="pb-3 px-3">Activity Details</th>
                      </tr>
                    </thead>
-                   <tbody className="divide-y divide-stone-100">
-                     {orders.map((order) => (
-                       <tr key={order.id}>
-                         <td className="py-3 font-semibold text-stone-800">{order.orderNumber}</td>
-                         <td className="py-3 text-stone-600">{new Date(order.createdAt).toLocaleDateString()}</td>
-                         <td className="py-3 text-stone-600">{order.notes || 'No notes'}</td>
+                   <tbody className="divide-y divide-stone-100 font-medium">
+                     {auditLogs.length === 0 ? (
+                       <tr>
+                         <td colSpan={5} className="py-12 text-center text-stone-400">No audit logs recorded yet.</td>
                        </tr>
-                     ))}
+                     ) : (
+                       auditLogs.map((log) => (
+                         <tr key={log.id} className="hover:bg-stone-50/60 transition-colors">
+                           <td className="py-3.5 px-3 font-mono text-stone-500 whitespace-nowrap">{log.timestamp}</td>
+                           <td className="py-3.5 px-3 font-bold text-stone-900">{log.action}</td>
+                           <td className="py-3.5 px-3 font-semibold text-stone-800">{log.performedBy}</td>
+                           <td className="py-3.5 px-3">
+                             <div className="text-stone-700 font-mono text-[11px]">{log.userEmail || 'System'}</div>
+                             <span className="text-[10px] uppercase font-bold px-2 py-0.5 bg-stone-100 text-stone-700 rounded-full">{log.role || 'user'}</span>
+                           </td>
+                           <td className="py-3.5 px-3 text-stone-600 max-w-sm">{log.details || '—'}</td>
+                         </tr>
+                       ))
+                     )}
                    </tbody>
                  </table>
               </div>
@@ -4258,38 +4324,66 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   {/* Photo URLs & Image Preview */}
-                  <div className="space-y-2 pt-1 border-t border-stone-100">
-                    <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px]">
-                      Product Photo URLs & Previews
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input
-                        type="url"
-                        value={prodForm.image1}
-                        onChange={(e) => setProdForm({ ...prodForm, image1: e.target.value })}
-                        required
-                        placeholder="Primary Image URL *"
-                        className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono text-[11px]"
-                      />
-                      <input
-                        type="url"
-                        value={prodForm.image2}
-                        onChange={(e) => setProdForm({ ...prodForm, image2: e.target.value })}
-                        placeholder="Hover / Secondary Image URL"
-                        className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono text-[11px]"
-                      />
-                      <input
-                        type="url"
-                        value={prodForm.image3}
-                        onChange={(e) => setProdForm({ ...prodForm, image3: e.target.value })}
-                        placeholder="Detail / Angle Image URL"
-                        className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono text-[11px]"
-                      />
+                  <div className="space-y-3 pt-1 border-t border-stone-100">
+                    <div className="flex items-center justify-between">
+                      <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px]">
+                        Product Photo URLs & Previews ({prodForm.images.length})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProdForm((prev) => ({
+                            ...prev,
+                            images: [...prev.images, '']
+                          }));
+                        }}
+                        className="px-3 py-1 bg-black hover:bg-stone-800 text-white font-bold text-[11px] rounded-lg transition-all flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add New Image URL</span>
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {prodForm.images.map((imgUrl, imgIdx) => (
+                        <div key={imgIdx} className="flex items-center gap-2">
+                          <input
+                            type="url"
+                            value={imgUrl}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setProdForm((prev) => {
+                                const nextImgs = [...prev.images];
+                                nextImgs[imgIdx] = val;
+                                return { ...prev, images: nextImgs };
+                              });
+                            }}
+                            required={imgIdx === 0}
+                            placeholder={`Image URL #${imgIdx + 1} ${imgIdx === 0 ? '(Primary Required)' : ''}`}
+                            className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono text-[11px]"
+                          />
+                          {prodForm.images.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProdForm((prev) => ({
+                                  ...prev,
+                                  images: prev.images.filter((_, idx) => idx !== imgIdx)
+                                }));
+                              }}
+                              className="p-2 bg-stone-100 hover:bg-rose-50 text-stone-500 hover:text-rose-600 rounded-xl transition-colors cursor-pointer"
+                              title="Remove Image"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
                     </div>
 
                     {/* Image Previews Row */}
-                    <div className="flex items-center gap-3 pt-1">
-                      {[prodForm.image1, prodForm.image2, prodForm.image3].map((imgUrl, idx) => (
+                    <div className="flex items-center gap-3 pt-2 overflow-x-auto pb-2">
+                      {prodForm.images.map((imgUrl, idx) => (
                         imgUrl ? (
                           <div key={idx} className="relative w-16 h-20 rounded-lg overflow-hidden border border-stone-200 bg-stone-100 shrink-0 shadow-2xs">
                             <img
@@ -4297,11 +4391,11 @@ export const AdminDashboard: React.FC = () => {
                               alt={`Preview ${idx + 1}`}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = 'https://via.placeholder.com/150?text=Invalid+Image+URL';
+                                (e.target as HTMLImageElement).src = 'https://via.placeholder.com/150?text=Invalid';
                               }}
                             />
-                            <span className="absolute bottom-0 inset-x-0 bg-black/80 text-white text-[9px] text-center font-bold py-0.5">
-                              {idx === 0 ? 'Primary' : idx === 1 ? 'Hover' : 'Detail'}
+                            <span className="absolute bottom-0 inset-x-0 bg-black/80 text-white text-[9px] text-center font-bold py-0.5 truncate px-1">
+                              {idx === 0 ? 'Primary' : `#${idx + 1}`}
                             </span>
                           </div>
                         ) : null

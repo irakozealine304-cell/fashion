@@ -23,6 +23,7 @@ export interface DatabaseSchema {
   drivers: Driver[];
   users: User[];
   settings: StoreSettings;
+  auditLogs: any[];
 }
 
 const DATA_FILE = path.join(process.cwd(), 'database_state.json');
@@ -56,7 +57,8 @@ class SaniPrismaClient {
           orders: Array.isArray(parsed.orders) ? parsed.orders : [],
           drivers: Array.isArray(parsed.drivers) ? parsed.drivers : [],
           users,
-          settings
+          settings,
+          auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : []
         };
       }
     } catch (e) {
@@ -67,7 +69,8 @@ class SaniPrismaClient {
       orders: [],
       drivers: [],
       users: [...INITIAL_USERS],
-      settings: { ...INITIAL_STORE_SETTINGS }
+      settings: { ...INITIAL_STORE_SETTINGS },
+      auditLogs: []
     };
   }
 
@@ -257,6 +260,21 @@ class SaniPrismaClient {
       this.data.settings = { ...this.data.settings, ...data };
       this.save();
       return this.data.settings;
+    }
+  };
+
+  public auditLog = {
+    findMany: async () => [...(this.data.auditLogs || [])],
+    create: async (args: { data: any }) => {
+      const item = {
+        id: `aud-${Date.now()}`,
+        timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
+        ...args.data
+      };
+      if (!this.data.auditLogs) this.data.auditLogs = [];
+      this.data.auditLogs.unshift(item);
+      this.save();
+      return item;
     }
   };
 }

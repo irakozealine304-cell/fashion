@@ -39,13 +39,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       {/* IMAGE CONTAINER WITH HOVER IMAGE SWAP & ACTIONS */}
       <div
         onClick={handleProductClick}
-        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#fbf9f4] cursor-pointer"
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#fbf9f4] cursor-pointer flex items-center justify-center p-2.5"
       >
         {/* Primary Image */}
         <img
           src={primaryImage}
           alt={product.name}
-          className={`absolute inset-0 h-full w-full object-cover object-top transition-all duration-700 ease-out ${
+          className={`absolute inset-0 h-full w-full object-contain object-center p-2 transition-all duration-700 ease-out ${
             isHovered && product.images.length > 1
               ? 'opacity-0 scale-105'
               : 'opacity-100 scale-100 group-hover:scale-105'
@@ -57,7 +57,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <img
             src={hoverImage}
             alt={`${product.name} alternate view`}
-            className={`absolute inset-0 h-full w-full object-cover object-top transition-all duration-700 ease-out ${
+            className={`absolute inset-0 h-full w-full object-contain object-center p-2 transition-all duration-700 ease-out ${
               isHovered ? 'opacity-100 scale-105' : 'opacity-0 scale-100'
             }`}
           />

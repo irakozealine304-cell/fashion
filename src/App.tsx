@@ -13,6 +13,7 @@ import { AccountPage } from './components/AccountPage';
 import { WishlistPage } from './components/WishlistPage';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AdminLogin } from './components/AdminLogin';
+import { DriverPortal } from './components/DriverPortal';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
@@ -20,6 +21,10 @@ import { ContactWidget } from './components/ContactWidget';
 
 const AppContent: React.FC = () => {
   const { activeView, isAdminMode, currentUser } = useStore();
+
+  if (currentUser && currentUser.role === 'driver') {
+    return <DriverPortal />;
+  }
 
   // If in Admin Mode, check admin role or show luxury Admin Login
   if (isAdminMode) {
