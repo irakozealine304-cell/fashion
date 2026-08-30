@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Heart, ChevronLeft, ChevronRight, Instagram, MessageCircle } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 
@@ -58,6 +58,29 @@ export const HomeSections: React.FC = () => {
     { name: 'SUMMER EDIT', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' },
     { name: 'OCCASION WEAR', image: 'https://images.unsplash.com/photo-1572804013427-4d7ca7268217?auto=format&fit=crop&w=600&q=80' },
   ];
+
+  const instagramFeed = React.useMemo(() => {
+    const list: { url: string; likes: string; comments: string; caption: string }[] = [];
+    products.forEach((p, idx) => {
+      if (p.images && p.images[0]) {
+        list.push({
+          url: p.images[0],
+          likes: `${(idx + 1) * 142 + 25}k`,
+          comments: `${(idx + 1) * 18 + 4}`,
+          caption: `${p.name} - #SaniFashionRw #LuxuryStyle`
+        });
+      }
+    });
+    if (list.length < 6) {
+      list.push(
+        { url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85', likes: '1.4k', comments: '62', caption: 'Editorial Runways #SaniFashion' },
+        { url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=85', likes: '2.1k', comments: '115', caption: 'Luxury Evening Celebration' },
+        { url: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=85', likes: '3.5k', comments: '240', caption: 'Tailored Precision & Elegance' },
+        { url: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=85', likes: '1.9k', comments: '89', caption: 'Party Edit Collection' }
+      );
+    }
+    return list.slice(0, 6);
+  }, [products]);
 
   // Smooth continuous autoscroll effect
   useEffect(() => {
@@ -185,7 +208,7 @@ export const HomeSections: React.FC = () => {
       </section>
 
       {/* 3. SHOP BY COLLECTION */}
-      <section className="max-w-[1400px] mx-auto px-4 pb-8">
+      <section className="max-w-[1400px] mx-auto px-4">
         <h2 className="text-xl font-bold uppercase tracking-wider mb-6">SHOP BY COLLECTION</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {collections.map((coll) => (
@@ -200,6 +223,60 @@ export const HomeSections: React.FC = () => {
                 <button className="px-6 py-2 bg-transparent border border-white text-white text-[10px] font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors">
                   SHOP NOW
                 </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. INSTAGRAM COMMUNITY FEED (@SaniFashionOfficial) */}
+      <section className="max-w-[1400px] mx-auto px-4 pb-8">
+        <div className="flex flex-col sm:flex-row items-center justify-between mb-8">
+          <div>
+            <div className="flex items-center gap-2 text-[#d8611b] font-bold uppercase tracking-widest text-xs mb-1">
+              <Instagram className="w-4 h-4" />
+              <span>@SaniFashionOfficial</span>
+            </div>
+            <h2 className="text-xl font-bold uppercase tracking-wider">INSTAGRAM COMMUNITY FEED</h2>
+          </div>
+          <a
+            href="https://instagram.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 sm:mt-0 text-xs font-bold uppercase tracking-wider bg-black text-white px-5 py-2.5 rounded-lg hover:bg-neutral-800 transition-colors inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Instagram className="w-3.5 h-3.5" />
+            <span>Follow on Instagram</span>
+          </a>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {instagramFeed.map((post, index) => (
+            <div
+              key={index}
+              className="group relative aspect-square bg-neutral-100 rounded-xl overflow-hidden shadow-2xs cursor-pointer"
+            >
+              <img
+                src={post.url}
+                alt={`Instagram post ${index + 1}`}
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85';
+                }}
+              />
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center text-white p-3 text-center">
+                <Instagram className="w-6 h-6 mb-2 text-white" />
+                <div className="flex items-center gap-4 text-xs font-bold mb-1">
+                  <span className="flex items-center gap-1">
+                    <Heart className="w-3.5 h-3.5 fill-white text-white" />
+                    {post.likes}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <MessageCircle className="w-3.5 h-3.5 fill-white text-white" />
+                    {post.comments}
+                  </span>
+                </div>
+                <p className="text-[10px] text-neutral-200 line-clamp-2">{post.caption}</p>
               </div>
             </div>
           ))}

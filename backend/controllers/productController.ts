@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../prisma/client';
-import { Product } from '../../src/types';
+import { Product } from '../../frontend/src/types';
 
 export const getProducts = async (req: Request, res: Response) => {
   try {

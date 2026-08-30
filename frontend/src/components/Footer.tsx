@@ -1,14 +1,39 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStore } from '../context/StoreContext';
 import { Mail, Facebook, Instagram, Twitter } from 'lucide-react';
+import Swal from 'sweetalert2';
 
 export const Footer: React.FC = () => {
   const { setActiveView, setSelectedCategory } = useStore();
+  const [email, setEmail] = useState('');
 
   const handleCategoryNav = (cat: string) => {
     setSelectedCategory(cat);
     setActiveView('shop');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSubscribe = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !email.includes('@') || !email.includes('.')) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Valid Email Required',
+        text: 'Please enter a valid email address to subscribe to our newsletter.',
+        confirmButtonColor: '#000',
+        customClass: { popup: 'rounded-2xl' }
+      });
+      return;
+    }
+
+    Swal.fire({
+      icon: 'success',
+      title: 'Successfully Subscribed!',
+      text: `Thank you for subscribing (${email}). You will receive updates on new arrivals, special offers, and styling tips.`,
+      confirmButtonColor: '#000',
+      customClass: { popup: 'rounded-2xl' }
+    });
+    setEmail('');
   };
 
   return (
@@ -24,16 +49,21 @@ export const Footer: React.FC = () => {
             </div>
           </div>
           
-          <div className="flex w-full md:w-auto max-w-md items-center border-b border-black">
+          <form onSubmit={handleSubscribe} className="flex w-full md:w-auto max-w-md items-center border-b border-black">
             <input 
               type="email" 
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email" 
               className="bg-transparent border-none outline-none py-2 px-2 text-sm w-full md:w-64"
             />
-            <button className="bg-[#d8611b] text-white text-xs font-bold px-6 py-2 ml-2 hover:bg-[#c05618] transition-colors whitespace-nowrap">
+            <button 
+              type="submit"
+              className="bg-[#d8611b] text-white text-xs font-bold px-6 py-2 ml-2 hover:bg-[#c05618] transition-colors whitespace-nowrap cursor-pointer"
+            >
               SUBSCRIBE
             </button>
-          </div>
+          </form>
 
           <div className="flex items-center gap-4 text-black">
             <a href="#" className="hover:text-[#d8611b]"><Facebook className="w-5 h-5" /></a>

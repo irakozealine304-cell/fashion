@@ -6,7 +6,7 @@ import {
   INITIAL_DRIVERS,
   INITIAL_USERS,
   INITIAL_STORE_SETTINGS
-} from '../src/data/initialData';
+} from '../frontend/src/data/initialData';
 
 async function seed() {
   console.log('🌱 Starting SANI FASHION MySQL / Prisma & Database Seeding...');

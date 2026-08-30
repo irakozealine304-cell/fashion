@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../prisma/client';
-import { User } from '../../src/types';
+import { User } from '../../frontend/src/types';
 
 export const getUsers = async (req: Request, res: Response) => {
   try {

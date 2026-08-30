@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../prisma/client';
-import { Driver } from '../../src/types';
+import { Driver } from '../../frontend/src/types';
 
 export const getDrivers = async (req: Request, res: Response) => {
   try {

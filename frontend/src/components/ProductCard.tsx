@@ -18,6 +18,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   } = useStore();
 
   const [isHovered, setIsHovered] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [hoverImageLoaded, setHoverImageLoaded] = useState(false);
   const wishlisted = isWishlisted(product.id);
 
   const handleProductClick = () => {
@@ -36,17 +38,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* IMAGE CONTAINER WITH HOVER IMAGE SWAP & ACTIONS */}
+      {/* IMAGE CONTAINER WITH HOVER IMAGE SWAP & INSTAGRAM-STYLE LOADING SKELETON */}
       <div
         onClick={handleProductClick}
-        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-[#fbf9f4] cursor-pointer flex items-center justify-center p-2.5"
+        className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-neutral-100 cursor-pointer flex items-center justify-center p-2.5"
       >
+        {/* Shimmer / Skeleton Loader while image is loading */}
+        {!imageLoaded && (
+          <div className="absolute inset-0 bg-gradient-to-r from-neutral-200 via-neutral-100 to-neutral-200 animate-pulse rounded-xl" />
+        )}
+
         {/* Primary Image */}
         <img
           src={primaryImage}
           alt={product.name}
+          onLoad={() => setImageLoaded(true)}
           className={`absolute inset-0 h-full w-full object-contain object-center p-2 transition-all duration-700 ease-out ${
-            isHovered && product.images.length > 1
+            !imageLoaded ? 'opacity-0 scale-95' : imageLoaded && isHovered && product.images.length > 1
               ? 'opacity-0 scale-105'
               : 'opacity-100 scale-100 group-hover:scale-105'
           }`}
@@ -57,6 +65,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <img
             src={hoverImage}
             alt={`${product.name} alternate view`}
+            onLoad={() => setHoverImageLoaded(true)}
             className={`absolute inset-0 h-full w-full object-contain object-center p-2 transition-all duration-700 ease-out ${
               isHovered ? 'opacity-100 scale-105' : 'opacity-0 scale-100'
             }`}

@@ -7,7 +7,7 @@ import {
   User,
   StoreSettings,
   PaymentLog
-} from '../../src/types';
+} from '../../frontend/src/types';
 import {
   INITIAL_PRODUCTS,
   INITIAL_CATEGORIES,
@@ -15,7 +15,7 @@ import {
   INITIAL_DRIVERS,
   INITIAL_USERS,
   INITIAL_STORE_SETTINGS
-} from '../../src/data/initialData';
+} from '../../frontend/src/data/initialData';
 
 export interface DatabaseSchema {
   products: Product[];
