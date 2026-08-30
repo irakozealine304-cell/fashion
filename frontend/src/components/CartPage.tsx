@@ -1,6 +1,8 @@
 import React from 'react';
-import { Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck, UserCheck, Lock } from 'lucide-react';
+import { getSafeImageUrl } from '../lib/utils';
+import { Trash2, Plus, Minus, ArrowRight, ShoppingBag, ShieldCheck, UserCheck, Lock, RotateCw } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import Swal from 'sweetalert2';
 
 export const CartPage: React.FC = () => {
   const {
@@ -16,7 +18,9 @@ export const CartPage: React.FC = () => {
     setActiveView,
     currentUser,
     openAuthModal,
-    storeSettings
+    storeSettings,
+    isRefreshing,
+    refreshAllData
   } = useStore();
 
   const handleProceedToCheckout = () => {
@@ -55,10 +59,32 @@ export const CartPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-      {/* TITLE */}
-      <h1 className="text-xl sm:text-2xl font-bold tracking-[0.15em] text-neutral-950 uppercase pb-6 border-b border-neutral-200">
-        SHOPPING BAG ({cartCount})
-      </h1>
+      {/* TITLE & REFRESH */}
+      <div className="flex items-center justify-between pb-6 border-b border-neutral-200">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-[0.15em] text-neutral-950 uppercase">
+          SHOPPING BAG ({cartCount})
+        </h1>
+
+        <button
+          onClick={async () => {
+            await refreshAllData();
+            Swal.fire({
+              icon: 'success',
+              title: 'Cart Synced',
+              text: 'Updated real-time inventory and pricing for cart items.',
+              timer: 1200,
+              showConfirmButton: false,
+              customClass: { popup: 'rounded-2xl font-sans' }
+            });
+          }}
+          disabled={isRefreshing}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-lg text-xs font-bold transition-all cursor-pointer"
+          title="Refresh bag pricing and inventory"
+        >
+          <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
+          <span>Refresh</span>
+        </button>
+      </div>
 
       {/* TWO-COLUMN LAYOUT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mt-8">
@@ -73,7 +99,7 @@ export const CartPage: React.FC = () => {
               <div className="flex items-center gap-4 sm:gap-6 flex-1">
                 <div className="w-20 sm:w-24 aspect-[3/4] bg-neutral-100 flex-shrink-0 overflow-hidden">
                   <img
-                    src={item.image}
+                    src={getSafeImageUrl(item.image)}
                     alt={item.name}
                     className="w-full h-full object-cover object-top"
                   />

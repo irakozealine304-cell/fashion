@@ -52,10 +52,24 @@ class SaniPrismaClient {
           ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {})
         };
 
+        const existingProducts: Product[] = Array.isArray(parsed.products) ? parsed.products : [];
+        const existingProductIds = new Set(existingProducts.map((p) => p.id));
+        const mergedProducts = [...existingProducts];
+        for (const initP of INITIAL_PRODUCTS) {
+          if (!existingProductIds.has(initP.id)) {
+            mergedProducts.push({
+              ...initP,
+              purchasePrice: initP.purchasePrice || Number((initP.price * 0.55).toFixed(2))
+            });
+          }
+        }
+
+        const drivers = Array.isArray(parsed.drivers) && parsed.drivers.length > 0 ? parsed.drivers : [...INITIAL_DRIVERS];
+
         return {
-          products: Array.isArray(parsed.products) ? parsed.products : [],
+          products: mergedProducts.length > 0 ? mergedProducts : [...INITIAL_PRODUCTS],
           orders: Array.isArray(parsed.orders) ? parsed.orders : [],
-          drivers: Array.isArray(parsed.drivers) ? parsed.drivers : [],
+          drivers,
           users,
           settings,
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : []
@@ -65,9 +79,9 @@ class SaniPrismaClient {
       console.warn('Could not read persistent database file, initializing defaults:', e);
     }
     return {
-      products: [],
+      products: [...INITIAL_PRODUCTS],
       orders: [],
-      drivers: [],
+      drivers: [...INITIAL_DRIVERS],
       users: [...INITIAL_USERS],
       settings: { ...INITIAL_STORE_SETTINGS },
       auditLogs: []

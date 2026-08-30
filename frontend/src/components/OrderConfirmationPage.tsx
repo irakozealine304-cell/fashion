@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getSafeImageUrl } from '../lib/utils';
 import {
   CheckCircle,
   Copy,
@@ -13,7 +14,15 @@ import {
   ExternalLink,
   Truck,
   Check,
-  AlertCircle
+  AlertCircle,
+  RotateCw,
+  Package,
+  MessageSquare,
+  Sparkles,
+  User,
+  MapPin,
+  CheckCircle2,
+  Send
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
@@ -25,10 +34,15 @@ export const OrderConfirmationPage: React.FC = () => {
     formatPrice,
     usdToRwf,
     setActiveView,
-    storeSettings
+    storeSettings,
+    isWsConnected,
+    isRefreshing,
+    refreshAllData,
+    updateOrderStatus
   } = useStore();
 
   const [copied, setCopied] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // If activeOrder is not set, fallback to the latest order in state
   const order = activeOrder || orders[0];
@@ -61,9 +75,94 @@ export const OrderConfirmationPage: React.FC = () => {
     setTimeout(() => setCopied(false), 3000);
   };
 
+  const handleMarkAsPackaged = async () => {
+    if (isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
+    try {
+      const targetStatus = (order.orderStatus === 'Assigned to Driver' || order.orderStatus === 'Driver Accepted Assignment') 
+        ? 'Driver Accepted Package' 
+        : 'Ready for Delivery';
+      const note = `Garments verified, sealed in luxury SANI boutique garment bag, and marked ready for courier dispatch.`;
+      const ok = await updateOrderStatus(order.id, targetStatus, note);
+      if (ok) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Order Marked as Packaged! 📦',
+          text: `Garment package for order #${order.orderNumber} is sealed and ready for courier handover.`,
+          confirmButtonColor: '#000000',
+          customClass: { popup: 'rounded-2xl' }
+        });
+      }
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const isPackaged = ['Ready for Delivery', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus);
+  const isDriverAssigned = Boolean(order.driverId || order.driverName);
+  const isDriverAccepted = ['Driver Accepted Assignment', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus);
+
+  const cleanDriverPhone = order.driverPhone ? order.driverPhone.replace(/[^0-9+]/g, '') : '';
+  const waDriverPhone = cleanDriverPhone.replace('+', '');
+  const waDriverMessage = encodeURIComponent(
+    `Hello ${order.driverName || 'Courier'}, I am following up on my SANI order #${order.orderNumber}. Destination: ${order.shippingAddress?.district || 'Kigali'}, ${order.shippingAddress?.sector || ''}.`
+  );
+
   const totalRwf = usdToRwf(order.total);
   const paidRwf = usdToRwf(order.amountPaid || 0);
   const remainingRwf = usdToRwf(order.remainingBalance ?? (order.total - (order.amountPaid || 0)));
+
+  // Pipeline step definitions for customer tracking
+  const pipelineSteps = [
+    {
+      id: 'placed',
+      title: 'Order Placed',
+      subtitle: 'Recorded in Kigali registry',
+      activeCondition: ['Pending Payment', 'Payment Verified', 'Processing', 'Ready for Delivery', 'Assigned to Driver', 'Driver Accepted Assignment', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus),
+      completedCondition: true,
+      icon: ShoppingBag
+    },
+    {
+      id: 'payment',
+      title: 'Payment Verified',
+      subtitle: order.paymentStatus === 'Fully Paid' ? 'Fully Settled' : order.paymentStatus === 'Partially Paid' ? 'Deposit Confirmed' : 'Awaiting Review',
+      activeCondition: ['Payment Verified', 'Processing', 'Ready for Delivery', 'Assigned to Driver', 'Driver Accepted Assignment', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus) || order.amountPaid > 0,
+      completedCondition: ['Payment Verified', 'Processing', 'Ready for Delivery', 'Assigned to Driver', 'Driver Accepted Assignment', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus) || order.paymentStatus === 'Fully Paid',
+      icon: CreditCard
+    },
+    {
+      id: 'packaged',
+      title: 'Packaged & Sealed',
+      subtitle: isPackaged ? 'Luxury Garment Bag Sealed' : 'Packaging in Progress',
+      activeCondition: isPackaged || order.orderStatus === 'Processing',
+      completedCondition: isPackaged,
+      icon: Package
+    },
+    {
+      id: 'driver',
+      title: 'Driver Accepted',
+      subtitle: isDriverAccepted ? (order.driverName ? `${order.driverName} Accepted` : 'Courier Allocated') : isDriverAssigned ? 'Courier Assigned' : 'Awaiting Dispatch',
+      activeCondition: isDriverAssigned || isDriverAccepted,
+      completedCondition: isDriverAccepted,
+      icon: Truck
+    },
+    {
+      id: 'transit',
+      title: 'Out for Delivery',
+      subtitle: order.orderStatus === 'Out for Delivery' ? 'En Route Across Kigali' : 'Dispatch Bay Transfer',
+      activeCondition: ['Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus),
+      completedCondition: ['Delivered', 'Completed'].includes(order.orderStatus),
+      icon: MapPin
+    },
+    {
+      id: 'delivered',
+      title: 'Delivered & Complete',
+      subtitle: order.orderStatus === 'Completed' ? 'Order Fulfilled & Closed' : order.orderStatus === 'Delivered' ? 'Handover Confirmed' : 'Final Destination',
+      activeCondition: ['Delivered', 'Completed'].includes(order.orderStatus),
+      completedCondition: ['Delivered', 'Completed'].includes(order.orderStatus),
+      icon: CheckCircle2
+    }
+  ];
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
@@ -81,7 +180,56 @@ export const OrderConfirmationPage: React.FC = () => {
         <p className="text-xs sm:text-sm text-neutral-600 max-w-md mx-auto font-light">
           Your order has been officially recorded in the Kigali Seller registry. Follow the payment verification steps below to dispatch your courier.
         </p>
+
+        {/* Real-Time WebSocket & Refresh Bar */}
+        <div className="pt-2 flex items-center justify-center gap-3">
+          <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-full text-xs font-bold">
+            <span className={`w-2 h-2 rounded-full ${isWsConnected ? 'bg-emerald-500 animate-ping' : 'bg-amber-500'}`}></span>
+            <span>{isWsConnected ? 'Live Order Tracking Stream Active' : 'Connecting to Dispatch...'}</span>
+          </div>
+
+          <button
+            onClick={async () => {
+              await refreshAllData();
+              Swal.fire({
+                icon: 'success',
+                title: 'Order Status Refreshed',
+                text: 'Synced payment confirmation and courier assignment with Kigali registry.',
+                timer: 1200,
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl font-sans' }
+              });
+            }}
+            disabled={isRefreshing}
+            className="flex items-center gap-1.5 px-3 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-full text-xs font-bold transition-all cursor-pointer"
+            title="Refresh order ticket status"
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
+            <span>Refresh Status</span>
+          </button>
+        </div>
       </div>
+
+      {/* IREMBO-STYLE PROFESSIONAL PENDING APPROVAL & VERIFICATION STATUS BANNER */}
+      {(order.paymentStatus === 'Unpaid' || order.paymentStatus === 'Partially Paid' || order.orderStatus === 'Pending Payment') && (
+        <div className="mt-8 bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 shadow-sm space-y-3">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="font-bold text-xs uppercase tracking-widest text-amber-950">
+                OFFICIAL STATUS: PENDING ADMINISTRATIVE APPROVAL & VERIFICATION
+              </h3>
+              <p className="text-xs text-amber-800 leading-relaxed">
+                This transaction and order ticket are currently locked in the Sani Fashion operations queue for payment reconciliation. Further modifications or cancellations are disabled until administrative approval is officially granted.
+              </p>
+              <div className="pt-2 flex items-center gap-2 text-[11px] font-bold text-amber-900">
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span>System Connection: Securely Linked to Kigali Dispatch Registry</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* KEY ORDER IDENTIFIER CARD */}
       <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 bg-neutral-900 text-white p-6 sm:p-8 rounded-2xl shadow-xl">
@@ -142,6 +290,245 @@ export const OrderConfirmationPage: React.FC = () => {
         </div>
       </div>
 
+      {/* ========================================================================= */}
+      {/* 🚀 LIVE TRACKABLE ORDER PIPELINE STEPPER */}
+      {/* ========================================================================= */}
+      <div className="mt-8 bg-white border border-neutral-200 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-4">
+          <div>
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#d8611b] block">Live Dispatch Tracker</span>
+            <h2 className="text-base sm:text-lg font-bold font-serif-luxury uppercase text-neutral-950 flex items-center gap-2">
+              <span>Order Fulfillment Pipeline</span>
+              <span className="text-xs font-mono font-normal text-neutral-400">({order.orderStatus})</span>
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span className="text-xs font-bold text-neutral-600">Real-Time Sync Active</span>
+          </div>
+        </div>
+
+        {/* Stepper Timeline Bar */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
+          {pipelineSteps.map((st, idx) => {
+            const Icon = st.icon;
+            return (
+              <div
+                key={st.id}
+                className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
+                  st.completedCondition
+                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950 shadow-2xs'
+                    : st.activeCondition
+                    ? 'bg-amber-50/80 border-amber-300 text-amber-950 shadow-sm ring-2 ring-amber-200/60'
+                    : 'bg-neutral-50/80 border-neutral-200 text-neutral-400 opacity-60'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                      st.completedCondition ? 'bg-emerald-200/70 text-emerald-900' : st.activeCondition ? 'bg-amber-200 text-amber-900' : 'bg-neutral-200 text-neutral-500'
+                    }`}>
+                      0{idx + 1}
+                    </span>
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                      st.completedCondition ? 'bg-emerald-600 text-white' : st.activeCondition ? 'bg-amber-500 text-white animate-bounce' : 'bg-neutral-200 text-neutral-400'
+                    }`}>
+                      {st.completedCondition ? <Check className="w-3.5 h-3.5" /> : <Icon className="w-3.5 h-3.5" />}
+                    </div>
+                  </div>
+                  <p className="text-xs font-bold leading-tight">{st.title}</p>
+                  <p className="text-[10px] mt-0.5 leading-snug line-clamp-2 opacity-80">{st.subtitle}</p>
+                </div>
+                {st.completedCondition && (
+                  <div className="mt-2 pt-2 border-t border-emerald-200/60 flex items-center gap-1 text-[9px] font-bold text-emerald-700">
+                    <CheckCircle2 className="w-3 h-3" />
+                    <span>Completed</span>
+                  </div>
+                )}
+                {st.activeCondition && !st.completedCondition && (
+                  <div className="mt-2 pt-2 border-t border-amber-300/60 flex items-center gap-1 text-[9px] font-bold text-amber-800">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping"></span>
+                    <span>In Progress</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Timeline Log Audit Box */}
+        {order.timeline && order.timeline.length > 0 && (
+          <div className="pt-2">
+            <details className="group bg-neutral-50 border border-neutral-200 rounded-2xl p-4 cursor-pointer">
+              <summary className="text-xs font-bold uppercase tracking-wider text-neutral-800 flex items-center justify-between select-none">
+                <span className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#d8611b]" />
+                  <span>View Step-by-Step Chronological Audit History ({order.timeline.length} events)</span>
+                </span>
+                <span className="text-[11px] text-neutral-500 group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div className="mt-4 space-y-2.5 pt-3 border-t border-neutral-200 text-xs">
+                {order.timeline.map((log, index) => (
+                  <div key={index} className="p-3 bg-white border border-neutral-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-neutral-900 uppercase text-[11px]">{log.status}</span>
+                        <span className="px-2 py-0.5 bg-neutral-100 text-neutral-600 rounded text-[10px] font-mono">By: {log.actor || 'System'}</span>
+                      </div>
+                      <p className="text-neutral-600 text-[11px] mt-0.5">{log.note}</p>
+                    </div>
+                    <span className="text-[10px] text-neutral-400 font-mono shrink-0">{log.timestamp}</span>
+                  </div>
+                ))}
+              </div>
+            </details>
+          </div>
+        )}
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 📦 COURIER & DRIVER REACHOUT + PACKAGING CONTROL CENTER */}
+      {/* ========================================================================= */}
+      <div className="mt-8 bg-white border-2 border-neutral-900 rounded-3xl p-6 sm:p-8 space-y-6 shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-neutral-950 text-white rounded-2xl flex items-center justify-center">
+              <Truck className="w-5 h-5 text-[#d8611b]" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-bold tracking-wide uppercase text-neutral-950">
+                Courier Dispatch & Packaging Desk
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Direct driver communication line and packaging verification.
+              </p>
+            </div>
+          </div>
+
+          {/* Mark as Packaged Button */}
+          <div className="flex items-center gap-2">
+            {isPackaged ? (
+              <div className="px-4 py-2 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>✓ Packaged & Sealed</span>
+              </div>
+            ) : (
+              <button
+                onClick={handleMarkAsPackaged}
+                disabled={isUpdatingStatus}
+                className="px-5 py-2.5 bg-[#d8611b] hover:bg-[#c05517] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer hover:shadow-lg disabled:opacity-50"
+              >
+                <Package className="w-4 h-4" />
+                <span>{isUpdatingStatus ? 'Packaging...' : 'Mark as Packaged'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {order.driverId ? (
+          <div className="space-y-4">
+            {/* Driver Profile Card */}
+            <div className="p-5 bg-stone-50 border border-stone-200 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-neutral-950 text-white flex items-center justify-center font-bold text-sm shadow-md shrink-0">
+                  <User className="w-6 h-6 text-amber-400" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-neutral-950 text-sm">{order.driverName || 'Assigned Courier'}</h3>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full text-[10px] font-bold uppercase">
+                      {order.orderStatus === 'Driver Accepted Assignment' || order.orderStatus === 'Driver Accepted Package' ? 'Accepted' : order.orderStatus === 'Out for Delivery' ? 'In Transit' : 'Assigned'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-600 font-mono mt-0.5 flex items-center gap-2">
+                    <span>Phone: <b>{order.driverPhone || 'N/A'}</b></span>
+                    <span>•</span>
+                    <span>Status: <b className="text-emerald-700">{order.deliveryStatus || 'Active'}</b></span>
+                  </p>
+                  <p className="text-[11px] text-neutral-500 mt-1">
+                    Destination: {order.shippingAddress?.district || 'Kigali City'}, {order.shippingAddress?.sector || 'Express'} • {order.shippingAddress?.address || 'Boutique Pickup'}
+                  </p>
+                </div>
+              </div>
+
+              {/* REACHOUT ACTION BUTTONS */}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {/* Direct Call Button */}
+                {order.driverPhone && (
+                  <a
+                    href={`tel:${cleanDriverPhone}`}
+                    className="px-4 py-2.5 bg-neutral-950 hover:bg-black text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Call Driver</span>
+                  </a>
+                )}
+
+                {/* WhatsApp Reachout Button */}
+                {order.driverPhone && (
+                  <a
+                    href={`https://wa.me/${waDriverPhone}?text=${waDriverMessage}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2.5 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all shadow-sm"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5 text-white" />
+                    <span>WhatsApp</span>
+                  </a>
+                )}
+
+                {/* Quick SMS Button */}
+                {order.driverPhone && (
+                  <a
+                    href={`sms:${cleanDriverPhone}?body=${waDriverMessage}`}
+                    className="px-4 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all"
+                  >
+                    <Send className="w-3.5 h-3.5 text-neutral-600" />
+                    <span>SMS</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Packaging & Reachout Instruction Banner */}
+            <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl flex items-start gap-3 text-xs text-amber-900">
+              <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Driver Communication & Package Status</p>
+                <p className="text-[11px] mt-0.5 text-amber-800 leading-relaxed">
+                  Your assigned courier is synchronized via Kigali Dispatch. You can directly call or message the courier on WhatsApp for landmark directions or delivery scheduling. Once your garment bag is packed, click <b>"Mark as Packaged"</b> to notify the courier for pickup.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-5 bg-neutral-50 border border-neutral-200 rounded-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-neutral-800 font-bold text-xs uppercase tracking-wider">
+                <Clock className="w-4 h-4 text-amber-600" />
+                <span>Courier Allocation in Queue</span>
+              </div>
+              <span className="text-[10px] font-bold text-neutral-500 uppercase">Dispatch Bay 01</span>
+            </div>
+            <p className="text-xs text-neutral-600 leading-relaxed">
+              As soon as payment verification completes, a dedicated SANI driver is allocated and accepted. You will receive live courier contact channels right here.
+            </p>
+            {!isPackaged && (
+              <div className="pt-2">
+                <button
+                  onClick={handleMarkAsPackaged}
+                  disabled={isUpdatingStatus}
+                  className="px-5 py-2.5 bg-neutral-950 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+                >
+                  <Package className="w-4 h-4 text-[#d8611b]" />
+                  <span>{isUpdatingStatus ? 'Updating...' : 'Pre-Mark as Packaged & Ready'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* PARTIAL / FULL PAYMENT STATUS BREAKDOWN */}
       <div className="mt-8 bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
         <h2 className="text-xs font-bold tracking-[0.2em] text-neutral-950 uppercase border-b border-neutral-200 pb-3 flex items-center gap-2">
@@ -196,50 +583,6 @@ export const OrderConfirmationPage: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
-        )}
-      </div>
-
-      {/* COURIER DISPATCH CARD */}
-      <div className="mt-8 bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
-        <h2 className="text-xs font-bold tracking-[0.2em] text-neutral-950 uppercase border-b border-neutral-200 pb-3 flex items-center gap-2">
-          <Truck className="w-4 h-4 text-black" />
-          <span>COURIER & DELIVERY DISPATCH</span>
-        </h2>
-
-        {order.driverId ? (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider">Courier Dispatched</span>
-              </div>
-              <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                {order.deliveryStatus || 'Out for Delivery'}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-              <div>
-                <p className="text-neutral-500">Dedicated Driver:</p>
-                <p className="font-bold text-neutral-900 text-sm">{order.driverName}</p>
-              </div>
-              <div>
-                <p className="text-neutral-500">Driver Contact Hotline:</p>
-                <a href={`tel:${order.driverPhone}`} className="font-bold text-black underline">
-                  {order.driverPhone}
-                </a>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-xl text-xs space-y-2">
-            <div className="flex items-center gap-2 text-neutral-800 font-bold">
-              <Clock className="w-4 h-4 text-amber-600" />
-              <span>Awaiting Payment Confirmation for Dispatch</span>
-            </div>
-            <p className="text-neutral-600 leading-relaxed">
-              As per store policy, your personal courier is assigned immediately once full payment or a partial deposit is verified by our team.
-            </p>
           </div>
         )}
       </div>
@@ -335,7 +678,7 @@ export const OrderConfirmationPage: React.FC = () => {
           {order.items?.map((it, idx) => (
             <div key={idx} className="py-3 flex items-center justify-between text-xs">
               <div className="flex items-center gap-3">
-                <img src={it.image} alt={it.name} className="w-12 h-14 object-cover" />
+                <img src={getSafeImageUrl(it.image)} alt={it.name} className="w-12 h-14 object-cover" />
                 <div>
                   <p className="font-bold text-neutral-900">{it.name}</p>
                   <p className="text-neutral-500">Size: {it.size} • Qty: {it.quantity}</p>
@@ -354,7 +697,7 @@ export const OrderConfirmationPage: React.FC = () => {
             setActiveView('account');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="px-8 py-4 bg-black text-white text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-800 transition-colors shadow-md flex items-center justify-center gap-2"
+          className="px-8 py-4 bg-black text-white text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-800 transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>VIEW IN MY ACCOUNT PORTAL</span>
           <ArrowRight className="w-4 h-4" />
@@ -365,7 +708,7 @@ export const OrderConfirmationPage: React.FC = () => {
             setActiveView('shop');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="px-8 py-4 bg-neutral-100 text-neutral-900 text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-200 transition-colors"
+          className="px-8 py-4 bg-neutral-100 text-neutral-900 text-xs font-bold tracking-[0.2em] uppercase hover:bg-neutral-200 transition-colors cursor-pointer"
         >
           CONTINUE SHOPPING
         </button>

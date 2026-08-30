@@ -23,9 +23,9 @@
       "rating": 4.9,
       "reviewCount": 38,
       "images": [
-        "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -92,9 +92,9 @@
       "rating": 5,
       "reviewCount": 29,
       "images": [
-        "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -160,9 +160,9 @@
       "rating": 4.8,
       "reviewCount": 24,
       "images": [
-        "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -226,9 +226,9 @@
       "rating": 4.9,
       "reviewCount": 42,
       "images": [
-        "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -293,9 +293,9 @@
       "rating": 5,
       "reviewCount": 35,
       "images": [
-        "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -361,9 +361,9 @@
       "rating": 4.9,
       "reviewCount": 27,
       "images": [
-        "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -427,9 +427,9 @@
       "rating": 5,
       "reviewCount": 48,
       "images": [
-        "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -495,9 +495,9 @@
       "rating": 4.9,
       "reviewCount": 31,
       "images": [
-        "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85",
-        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85"
+        "/sani.JPG",
+        "/sani.JPG",
+        "/sani.JPG"
       ],
       "sizes": [
         {
@@ -566,7 +566,7 @@
           "name": "Burgundy Square Neck Sculpted Maxi Dress",
           "price": 58,
           "originalPrice": 75,
-          "image": "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85",
+          "image": "/sani.JPG",
           "size": "S",
           "quantity": 1,
           "stock": 12
@@ -677,7 +677,7 @@
       "phone": "+250 788 123 456",
       "password": "admin",
       "role": "admin",
-      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
+      "avatar": "/sani.JPG",
       "addresses": [
         {
           "fullName": "SANI Fashion Head Seller",
@@ -699,7 +699,7 @@
       "phone": "+250 788 889 900",
       "password": "password",
       "role": "customer",
-      "avatar": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80",
+      "avatar": "/sani.JPG",
       "addresses": [
         {
           "fullName": "Aline Uwase",
@@ -732,8 +732,8 @@
     "isAnnouncementActive": true,
     "heroHeadline": "Modern Sensuality, Tailored Precision.",
     "heroSubheadline": "Each piece is meticulously crafted using high-grade stretch fabrics, sculpted cuts, and timeless silhouettes built for the modern woman.",
-    "heroBadge": "",
-    "heroImage": "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=2000&q=85",
+    "heroBadge": "/sani.JPG",
+    "heroImage": "/sani.JPG",
     "heroCtaText": "EXPLORE COLLECTION",
     "heroSecondaryCtaText": "SHOP DRESSES",
     "phonePrimary": "+250 788 123 456",
@@ -764,7 +764,7 @@
       "userEmail": "admin@sanifashion.rw",
       "role": "admin",
       "details": "MySQL & Prisma database tables migrated and seeded successfully.",
-      "timestamp": "2026-08-27 13:55"
+      "timestamp": "2026-08-30 19:30"
     }
   ]
 }

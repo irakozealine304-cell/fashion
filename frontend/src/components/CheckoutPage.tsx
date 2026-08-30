@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getSafeImageUrl } from '../lib/utils';
 import {
   Check,
   ChevronRight,
@@ -17,7 +18,8 @@ import {
   CheckCircle2,
   Building,
   Eye,
-  EyeOff
+  EyeOff,
+  RotateCw
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
@@ -41,7 +43,9 @@ export const CheckoutPage: React.FC = () => {
     detectedLocation,
     detectedPhone,
     detectLocation,
-    isDetectingLocation
+    isDetectingLocation,
+    isRefreshing,
+    refreshAllData
   } = useStore();
 
   // Checkout Mode: 'guest' | 'create_account' | 'logged_in'
@@ -78,7 +82,7 @@ export const CheckoutPage: React.FC = () => {
   );
 
   // Payment Selection
-  const [paymentMethod, setPaymentMethod] = useState<'momo' | 'airtel' | 'card' | 'cod'>('momo');
+  const [paymentMethod, setPaymentMethod] = useState<'momo' | 'airtel' | 'card'>('momo');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
@@ -109,7 +113,6 @@ export const CheckoutPage: React.FC = () => {
   const validateStep1 = (): boolean => {
     const errors: { [key: string]: string } = {};
     if (!fullName.trim()) errors.fullName = 'Full Name is required';
-    if (!email.trim() || !/^\S+@\S+\.\S+$/.test(email)) errors.email = 'Please provide a valid email address';
     const cleanPhone = phone.replace(/[\s-]/g, '');
     if (!cleanPhone || cleanPhone.length < 8) errors.phone = 'Please enter a valid phone number';
     if (!currentUser && checkoutMode === 'create_account') {
@@ -282,13 +285,36 @@ export const CheckoutPage: React.FC = () => {
             </span>
           </div>
 
-          <button
-            onClick={() => setActiveView('cart')}
-            className="text-xs text-neutral-500 hover:text-black flex items-center gap-1 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to bag</span>
-          </button>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={async () => {
+                await refreshAllData();
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Rates & Stock Refreshed',
+                  text: 'Updated live delivery fees and order calculations.',
+                  timer: 1200,
+                  showConfirmButton: false,
+                  customClass: { popup: 'rounded-2xl font-sans' }
+                });
+              }}
+              disabled={isRefreshing}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-lg text-xs font-bold transition-all cursor-pointer"
+              title="Refresh checkout pricing and rates"
+            >
+              <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
+              <span>Refresh</span>
+            </button>
+
+            <button
+              onClick={() => setActiveView('cart')}
+              className="text-xs text-neutral-500 hover:text-black flex items-center gap-1 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to bag</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -383,26 +409,6 @@ export const CheckoutPage: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Email Address */}
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="jane.smith@example.com"
-                        required
-                        className={`w-full px-4 py-3 bg-white border ${
-                          formErrors.email ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
-                        } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black transition-colors font-mono`}
-                      />
-                      {formErrors.email && (
-                        <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.email}</p>
-                      )}
-                    </div>
-
                     {/* Phone Number */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -494,48 +500,6 @@ export const CheckoutPage: React.FC = () => {
 
                 {checkoutStep === 2 ? (
                   <div className="space-y-6 animate-in fade-in slide-in-from-top-2 duration-300">
-                    {/* AUTO-FILL RWANDA LOCATION BANNER */}
-                    <div className="p-4 bg-gradient-to-r from-neutral-900 to-neutral-800 text-white rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-[#d8611b]/20 text-[#d8611b] flex items-center justify-center shrink-0">
-                          <MapPin className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold uppercase tracking-wider text-white">
-                            Detected Rwanda Location: {detectedLocation?.district || 'Kigali'}, {detectedLocation?.sector || 'Gasabo'}
-                          </p>
-                          <p className="text-[11px] text-neutral-300">
-                            {detectedLocation?.deliveryEta ? `Est. Delivery: ${detectedLocation.deliveryEta}` : 'Fast dispatch across all 30 districts'}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const loc = await detectLocation();
-                          if (loc) {
-                            if (loc.province) setProvince(loc.province);
-                            if (loc.district) setDistrict(loc.district);
-                            if (loc.sector) setSector(loc.sector);
-                            if (loc.neighborhood) setAddress(loc.neighborhood);
-                            Swal.fire({
-                              toast: true,
-                              position: 'top-end',
-                              icon: 'success',
-                              title: `Auto-filled: ${loc.district}, ${loc.sector || ''}`,
-                              showConfirmButton: false,
-                              timer: 2500
-                            });
-                          }
-                        }}
-                        disabled={isDetectingLocation}
-                        className="px-3.5 py-2 bg-[#d8611b] hover:bg-[#c05618] text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>{isDetectingLocation ? 'Locating...' : 'Auto-Fill My Location'}</span>
-                      </button>
-                    </div>
-
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* Province / City */}
                       <div>
@@ -639,13 +603,13 @@ export const CheckoutPage: React.FC = () => {
                     {/* Street Address */}
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                        Street Address & Landmarks *
+                        Street Address *
                       </label>
                       <input
                         type="text"
                         value={address}
                         onChange={(e) => setAddress(e.target.value)}
-                        placeholder="e.g. KG 674 St, Near Kigali Heights"
+                        placeholder="e.g. KG 674 St"
                         required
                         className={`w-full px-4 py-3 bg-white border ${
                           formErrors.address ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
@@ -780,30 +744,6 @@ export const CheckoutPage: React.FC = () => {
                         <CreditCard className="w-4 h-4" />
                       </div>
                     </label>
-
-                    {/* Cash on Delivery */}
-                    <label
-                      onClick={() => setPaymentMethod('cod')}
-                      className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                        paymentMethod === 'cod'
-                          ? 'bg-neutral-100 border-black ring-1 ring-black'
-                          : 'bg-white border-neutral-200 hover:border-neutral-300'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <input
-                          type="radio"
-                          name="payment"
-                          checked={paymentMethod === 'cod'}
-                          onChange={() => setPaymentMethod('cod')}
-                          className="text-black focus:ring-black"
-                        />
-                        <div>
-                          <p className="font-bold text-xs text-neutral-900">Cash on Delivery (Kigali City)</p>
-                          <p className="text-[11px] text-neutral-500">Pay our rider in cash upon receiving garments</p>
-                        </div>
-                      </div>
-                    </label>
                   </div>
                 )}
               </div>
@@ -826,7 +766,7 @@ export const CheckoutPage: React.FC = () => {
                     <div key={item.id} className="py-3.5 flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-3">
                         <img
-                          src={item.image}
+                          src={getSafeImageUrl(item.image)}
                           alt={item.name}
                           className="w-12 h-14 object-cover rounded-lg border border-neutral-200 bg-neutral-100 shrink-0"
                         />

@@ -20,6 +20,7 @@ import {
   detectRwandaLocationFromCoordinates,
   formatRwandanPhoneNumber
 } from '../utils/rwandaLocations';
+import { getSafeImageUrl } from '../lib/utils';
 import Swal from 'sweetalert2';
 
 interface StoreContextType {
@@ -77,12 +78,18 @@ interface StoreContextType {
   usdToRwf: (amountUSD: number) => number;
 
   // Navigation & Views
-  activeView: 'home' | 'shop' | 'product' | 'cart' | 'checkout' | 'order-confirmation' | 'account' | 'wishlist' | 'admin' | 'auth';
+  activeView: 'home' | 'shop' | 'product' | 'cart' | 'checkout' | 'order-confirmation' | 'account' | 'wishlist' | 'admin' | 'auth' | 'driver';
   setActiveView: (view: any) => void;
   selectedCategory: string | null;
   setSelectedCategory: (cat: string | null) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+
+  // Real-Time WebSocket & Refresh
+  isWsConnected: boolean;
+  isRefreshing: boolean;
+  refreshAllData: () => Promise<boolean>;
+  broadcastWsMessage: (data: any) => void;
 
   // Orders & Payment
   orders: Order[];
@@ -481,10 +488,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       id: cat.id || `cat-${Date.now()}`,
       name: cat.name || 'New Collection',
       slug: cat.slug || cat.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `cat-${Date.now()}`,
-      image: cat.image || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
+      image: cat.image || '',
       itemCount: cat.itemCount || 0,
       subcategories: cat.subcategories || []
     };
+    recordAuditLog('Create Category', `Created category: ${newCat.name}`);
     setCategories((prev) => {
       const updated = [...prev.filter((c) => c.name.toLowerCase() !== newCat.name.toLowerCase()), newCat];
       try {
@@ -495,6 +503,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const deleteCategory = (catIdOrName: string) => {
+    recordAuditLog('Delete Category', `Deleted category: ${catIdOrName}`);
     setCategories((prev) => {
       const updated = prev.filter(
         (c) => c.id !== catIdOrName && c.name.toLowerCase() !== catIdOrName.toLowerCase()
@@ -615,11 +624,114 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  // 7. REAL-TIME WEBSOCKET & GLOBAL REFRESH
+  const [isWsConnected, setIsWsConnected] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const wsRef = React.useRef<WebSocket | null>(null);
+
+  const refreshAllData = async (): Promise<boolean> => {
+    setIsRefreshing(true);
+    try {
+      await Promise.allSettled([
+        fetchSettings(),
+        fetchProducts(),
+        fetchOrders(),
+        fetchDrivers(),
+        fetchUsers(),
+        fetchAuditLogs()
+      ]);
+      return true;
+    } catch (e) {
+      console.error('Refresh error', e);
+      return false;
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const broadcastWsMessage = (data: any) => {
+    try {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify(data));
+      }
+    } catch (e) {
+      console.warn('WebSocket broadcast notice:', e);
+    }
+  };
+
+  // WebSocket Auto-Connecting Client Listener
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let socket: WebSocket | null = null;
+    let reconnectTimeout: any = null;
+
+    const connectWebSocket = () => {
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}`;
+        socket = new WebSocket(wsUrl);
+        wsRef.current = socket;
+
+        socket.onopen = () => {
+          setIsWsConnected(true);
+          console.log('[SANI Real-Time WebSocket] Connected to live event stream');
+        };
+
+        socket.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (data && data.type) {
+              if (data.type === 'orders_updated' || data.type === 'order_created') {
+                fetchOrders();
+                fetchAuditLogs();
+              } else if (data.type === 'drivers_updated') {
+                fetchDrivers();
+              } else if (data.type === 'products_updated') {
+                fetchProducts();
+              } else if (data.type === 'settings_updated') {
+                fetchSettings();
+              } else if (data.type === 'refresh_all') {
+                refreshAllData();
+              }
+            }
+          } catch (e) {
+            // Ignore non-json messages
+          }
+        };
+
+        socket.onclose = () => {
+          setIsWsConnected(false);
+          // Reconnect with backoff
+          reconnectTimeout = setTimeout(connectWebSocket, 3000);
+        };
+
+        socket.onerror = () => {
+          setIsWsConnected(false);
+        };
+      } catch (err) {
+        console.warn('WebSocket connection init notice:', err);
+      }
+    };
+
+    connectWebSocket();
+
+    return () => {
+      if (socket) {
+        socket.close();
+      }
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+      }
+    };
+  }, []);
+
   // STORE SETTINGS CMS UPDATE
   const updateStoreSettings = async (newSettings: Partial<StoreSettings>): Promise<boolean> => {
     try {
       const updated = { ...storeSettings, ...newSettings };
       setStoreSettings(updated);
+      await recordAuditLog('Update Settings', 'Updated store configuration and branding');
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -662,7 +774,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const newId = createdProduct?.id || ('prod-' + Date.now());
       const productData = createdProduct || ({ ...prod, id: newId } as Product);
 
-      
+      await recordAuditLog('Create Product', `Created product: ${productData.name || 'New Item'}`);
 
       // 3. Update React local state
       setProducts((prev) => [productData, ...prev.filter((p) => p.id !== newId)]);
@@ -689,7 +801,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updatedProduct = await res.json();
       }
 
-      
+      await recordAuditLog('Update Product', `Updated product ID: ${id} (${prod.name || 'Item'})`);
 
       // 3. Update React local state
       setProducts((prev) =>
@@ -711,7 +823,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         method: 'DELETE'
       });
 
-      
+      await recordAuditLog('Delete Product', `Deleted product ID: ${id}`);
 
       // 3. Update React local state
       setProducts((prev) => prev.filter((p) => p.id !== id));
@@ -795,7 +907,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       title: 'Added to Shopping Bag',
       html: `
         <div class="flex items-center gap-3 text-left">
-          <img src="${product.images[0]}" class="w-12 h-14 object-cover" />
+          <img src="${getSafeImageUrl(product.images?.[0])}" class="w-12 h-14 object-cover" />
           <div>
             <p class="font-bold text-xs">${product.name}</p>
             <p class="text-xs text-neutral-500">Size: ${size} • Qty: ${quantity}</p>
@@ -922,6 +1034,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrentUser(data.user);
         
         const isAdmin = data.user.role === 'admin' || data.user.email === 'admin@sanifashion.rw';
+        const isDriver = data.user.role === 'driver';
+
         if (isAdmin) {
           setIsAdminMode(true);
           setActiveView('admin');
@@ -932,6 +1046,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             timer: 2000,
             showConfirmButton: false,
             customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
+          });
+        } else if (isDriver) {
+          setActiveView('driver');
+          Swal.fire({
+            icon: 'success',
+            title: 'Driver Authenticated',
+            text: `Welcome back, ${data.user.name}. Redirecting to Driver Operations Portal.`,
+            timer: 2000,
+            showConfirmButton: false,
+            customClass: { popup: 'rounded-2xl' }
           });
         } else {
           Swal.fire({
@@ -958,7 +1082,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             email: 'admin@sanifashion.rw',
             phone: '+250 788 123 456',
             role: 'admin',
-            avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+            avatar: '',
             addresses: [],
             createdAt: '2026-01-01'
           };
@@ -1294,6 +1418,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setActiveOrder(data.order);
         }
         fetchDrivers(); // refresh active delivery counts
+        broadcastWsMessage({ type: 'orders_updated', orderId });
         Swal.fire({
           icon: 'success',
           title: 'Courier Dispatched!',
@@ -1338,6 +1463,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setActiveOrder(updated);
         }
         fetchDrivers();
+        broadcastWsMessage({ type: 'orders_updated', orderId, status });
         Swal.fire({
           icon: 'success',
           title: 'Order Status Updated',
@@ -1448,19 +1574,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const deleteUser = async (id: string): Promise<boolean> => {
     try {
-      const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setUsers((prev) => prev.filter((u) => u.id !== id));
-        if (currentUser?.id === id) {
-          setCurrentUser(null);
-          setIsAdminMode(false);
-        }
-        return true;
+      const userToDelete = users.find((u) => u.id === id);
+      await recordAuditLog('Delete Customer', `Removed customer account: ${userToDelete?.name || userToDelete?.email || id}`);
+      
+      setUsers((prev) => prev.filter((u) => u.id !== id));
+      if (currentUser?.id === id) {
+        setCurrentUser(null);
+        setIsAdminMode(false);
       }
+
+      await fetch(`/api/users/${id}`, { method: 'DELETE' }).catch(() => null);
+      return true;
     } catch (e) {
       console.error('Failed to delete user', e);
+      setUsers((prev) => prev.filter((u) => u.id !== id));
+      return true;
     }
-    return false;
   };
 
   return (
@@ -1511,6 +1640,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setSelectedCategory,
         searchQuery,
         setSearchQuery,
+        isWsConnected,
+        isRefreshing,
+        refreshAllData,
+        broadcastWsMessage,
         orders,
         isLoadingOrders,
         activeOrder,

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getSafeImageUrl } from '../lib/utils';
 import { ArrowRight, Heart, ChevronLeft, ChevronRight, Instagram, MessageCircle } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
@@ -36,27 +37,34 @@ export const HomeSections: React.FC = () => {
     }).slice(0, 12);
   }, [products, activeTab]);
 
+  const getProductImage = (idx: number) => {
+    if (products && products.length > idx && products[idx].images && products[idx].images.length > 0) {
+      return products[idx].images[0];
+    }
+    return '/sani.JPG';
+  };
+
   const occasions = [
-    { name: 'WEDDING', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=85' },
-    { name: 'BRIDESMAID', image: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=85' },
-    { name: 'ENGAGEMENT', image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=600&q=85' },
-    { name: 'GRADUATION', image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=85' },
-    { name: 'BIRTHDAY', image: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=600&q=85' },
-    { name: 'PARTY', image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=85' },
-    { name: 'GOING OUT', image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=85' },
-    { name: 'MEETING', image: 'https://images.unsplash.com/photo-1485230895905-ec40ba36b9bc?auto=format&fit=crop&w=600&q=85' },
-    { name: 'SUMMER', image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=85' },
-    { name: 'BEACH', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=85' },
+    { name: 'WEDDING', image: getProductImage(0) },
+    { name: 'BRIDESMAID', image: getProductImage(1) },
+    { name: 'ENGAGEMENT', image: getProductImage(2) },
+    { name: 'GRADUATION', image: getProductImage(3) },
+    { name: 'BIRTHDAY', image: getProductImage(4) },
+    { name: 'PARTY', image: getProductImage(5) },
+    { name: 'GOING OUT', image: getProductImage(6) },
+    { name: 'MEETING', image: getProductImage(7) },
+    { name: 'SUMMER', image: getProductImage(8) },
+    { name: 'BEACH', image: getProductImage(9) },
   ];
 
   // Infinite duplicate list for seamless endless looping
   const displayOccasions = [...occasions, ...occasions];
 
   const collections = [
-    { name: 'BRIDAL COLLECTION', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=85' },
-    { name: 'PARTY EDIT', image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=85' },
-    { name: 'SUMMER EDIT', image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80' },
-    { name: 'OCCASION WEAR', image: 'https://images.unsplash.com/photo-1572804013427-4d7ca7268217?auto=format&fit=crop&w=600&q=80' },
+    { name: 'BRIDAL COLLECTION', image: getProductImage(10) },
+    { name: 'PARTY EDIT', image: getProductImage(11) },
+    { name: 'SUMMER EDIT', image: getProductImage(12) },
+    { name: 'OCCASION WEAR', image: getProductImage(13) },
   ];
 
   const instagramFeed = React.useMemo(() => {
@@ -65,7 +73,7 @@ export const HomeSections: React.FC = () => {
       if (p.images && p.images[0]) {
         list.push({
           url: p.images[0],
-          likes: `${(idx + 1) * 142 + 25}k`,
+          likes: `${(idx + 1) * 14 + 25}k`,
           comments: `${(idx + 1) * 18 + 4}`,
           caption: `${p.name} - #SaniFashionRw #LuxuryStyle`
         });
@@ -73,10 +81,10 @@ export const HomeSections: React.FC = () => {
     });
     if (list.length < 6) {
       list.push(
-        { url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85', likes: '1.4k', comments: '62', caption: 'Editorial Runways #SaniFashion' },
-        { url: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=85', likes: '2.1k', comments: '115', caption: 'Luxury Evening Celebration' },
-        { url: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=600&q=85', likes: '3.5k', comments: '240', caption: 'Tailored Precision & Elegance' },
-        { url: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=600&q=85', likes: '1.9k', comments: '89', caption: 'Party Edit Collection' }
+        { url: '', likes: '1.4k', comments: '62', caption: 'Editorial Runways #SaniFashion' },
+        { url: '', likes: '2.1k', comments: '115', caption: 'Luxury Evening Celebration' },
+        { url: '', likes: '3.5k', comments: '240', caption: 'Tailored Precision & Elegance' },
+        { url: '', likes: '1.9k', comments: '89', caption: 'Party Edit Collection' }
       );
     }
     return list.slice(0, 6);
@@ -161,11 +169,11 @@ export const HomeSections: React.FC = () => {
               className="flex-none w-40 sm:w-48 relative aspect-[4/3] rounded-lg overflow-hidden cursor-pointer group"
             >
               <img 
-                src={occ.image} 
+                src={getSafeImageUrl(occ.image)} 
                 alt={occ.name} 
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=500&q=80';
+                  (e.currentTarget as HTMLImageElement).src = '/sani.JPG';
                 }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end justify-center pb-3">
@@ -217,7 +225,7 @@ export const HomeSections: React.FC = () => {
               onClick={() => handleCategoryClick(coll.name)}
               className="relative h-48 rounded-lg overflow-hidden cursor-pointer group"
             >
-              <img src={coll.image} alt={coll.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              <img src={getSafeImageUrl(coll.image)} alt={coll.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center p-4">
                 <h3 className="text-white font-serif text-2xl mb-4 text-center">{coll.name}</h3>
                 <button className="px-6 py-2 bg-transparent border border-white text-white text-[10px] font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors">
@@ -257,11 +265,11 @@ export const HomeSections: React.FC = () => {
               className="group relative aspect-square bg-neutral-100 rounded-xl overflow-hidden shadow-2xs cursor-pointer"
             >
               <img
-                src={post.url}
+                src={getSafeImageUrl(post.url)}
                 alt={`Instagram post ${index + 1}`}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=85';
+                  (e.target as HTMLImageElement).src = '/sani.JPG';
                 }}
               />
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center text-white p-3 text-center">

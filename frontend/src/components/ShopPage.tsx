@@ -3,6 +3,7 @@ import {
   ChevronDown,
   SlidersHorizontal,
   RotateCcw,
+  RotateCw,
   X,
   Check,
   Sparkles,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { useStore } from '../context/StoreContext';
+import Swal from 'sweetalert2';
 
 export const ShopPage: React.FC = () => {
   const {
@@ -19,7 +21,9 @@ export const ShopPage: React.FC = () => {
     selectedCategory,
     setSelectedCategory,
     searchQuery,
-    setSearchQuery
+    setSearchQuery,
+    isRefreshing,
+    refreshAllData
   } = useStore();
 
   // Primary Dropdown Filters matching screenshot
@@ -507,6 +511,27 @@ export const ShopPage: React.FC = () => {
                 6
               </button>
             </div>
+
+            {/* REFRESH CATALOG BUTTON */}
+            <button
+              onClick={async () => {
+                await refreshAllData();
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Catalog Refreshed',
+                  text: 'Product prices, sizes, and stock availability synced live.',
+                  timer: 1200,
+                  showConfirmButton: false,
+                  customClass: { popup: 'rounded-2xl font-sans' }
+                });
+              }}
+              disabled={isRefreshing}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border border-neutral-300 hover:border-neutral-500 bg-white text-neutral-800 transition-all cursor-pointer"
+              title="Refresh product catalogue"
+            >
+              <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
+              <span className="hidden md:inline">Refresh</span>
+            </button>
 
             {/* SORT BY DROPDOWN */}
             <div className="relative">

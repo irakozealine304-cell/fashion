@@ -9,19 +9,23 @@ export const HeroSection: React.FC = () => {
   // Dynamic hero images loaded directly from the database (storeSettings & products)
   const heroImages = React.useMemo(() => {
     const list: { url: string; title: string }[] = [];
-    if (storeSettings?.heroImage) {
+    if (storeSettings?.heroImage && storeSettings.heroImage.trim() !== '') {
       list.push({ url: storeSettings.heroImage, title: storeSettings.heroHeadline || 'Signature Collection' });
     }
     if (products && products.length > 0) {
-      products.slice(0, 5).forEach((p) => {
-        if (p.images && p.images[0]) {
-          list.push({ url: p.images[0], title: p.name });
+      products.forEach((p) => {
+        if (p.images && p.images.length > 0) {
+          p.images.forEach((imgUrl, idx) => {
+            if (imgUrl && imgUrl.trim() !== '') {
+              list.push({ url: imgUrl, title: `${p.name} - Look ${idx + 1}` });
+            }
+          });
         }
       });
     }
     if (list.length === 0) {
       list.push({
-        url: 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=80',
+        url: '/sani.JPG',
         title: 'Signature Collection'
       });
     }
@@ -104,7 +108,7 @@ export const HeroSection: React.FC = () => {
               alt={img.title}
               className="w-full h-full object-cover object-center transform scale-105 transition-transform duration-10000 ease-out"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1200&q=80';
+                (e.target as HTMLImageElement).src = '/sani.JPG';
               }}
             />
           </div>

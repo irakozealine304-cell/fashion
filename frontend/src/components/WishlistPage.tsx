@@ -1,10 +1,11 @@
 import React from 'react';
-import { Heart, ArrowRight } from 'lucide-react';
+import { Heart, ArrowRight, RotateCw } from 'lucide-react';
 import { ProductCard } from './ProductCard';
 import { useStore } from '../context/StoreContext';
+import Swal from 'sweetalert2';
 
 export const WishlistPage: React.FC = () => {
-  const { wishlistIds, products, setActiveView } = useStore();
+  const { wishlistIds, products, setActiveView, isRefreshing, refreshAllData } = useStore();
 
   const wishlistedProducts = products.filter((p) => wishlistIds.includes(p.id));
 
@@ -38,17 +39,39 @@ export const WishlistPage: React.FC = () => {
             Saved Favorites
           </span>
           <h1 className="font-serif-luxury text-2xl sm:text-3xl font-medium text-neutral-950 uppercase mt-0.5">
-            MY WISHLIST ({wishlistedProducts.length})
+            MY WISHLIST
           </h1>
         </div>
 
-        <button
-          onClick={() => setActiveView('shop')}
-          className="text-xs font-bold tracking-widest uppercase text-neutral-900 hover:text-neutral-600 underline flex items-center gap-1"
-        >
-          <span>Continue Shopping</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={async () => {
+              await refreshAllData();
+              Swal.fire({
+                icon: 'success',
+                title: 'Wishlist Synced',
+                text: 'Updated stock and prices for all saved dresses.',
+                timer: 1200,
+                showConfirmButton: false,
+                customClass: { popup: 'rounded-2xl font-sans' }
+              });
+            }}
+            disabled={isRefreshing}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-lg text-xs font-bold transition-all cursor-pointer"
+            title="Refresh wishlist items"
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
+            <span>Refresh</span>
+          </button>
+
+          <button
+            onClick={() => setActiveView('shop')}
+            className="text-xs font-bold tracking-widest uppercase text-neutral-900 hover:text-neutral-600 underline flex items-center gap-1"
+          >
+            <span>Continue Shopping</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 mt-8">

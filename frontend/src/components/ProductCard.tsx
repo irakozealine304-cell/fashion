@@ -1,3 +1,4 @@
+import { getSafeImageUrl } from '../lib/utils';
 import React, { useState } from 'react';
 import { Heart, Eye, ShoppingBag } from 'lucide-react';
 import { Product } from '../types';
@@ -28,8 +29,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const primaryImage = product.images[0] || '';
-  const hoverImage = product.images[1] || product.images[0] || '';
+  const primaryImage = getSafeImageUrl(product.images[0]);
+  const hoverImage = getSafeImageUrl(product.images[1] || product.images[0]);
 
   return (
     <div

@@ -14,6 +14,7 @@ import { WishlistPage } from './components/WishlistPage';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AdminLogin } from './components/AdminLogin';
 import { DriverPortal } from './components/DriverPortal';
+import { DriverLogin } from './components/DriverLogin';
 import { ProductQuickViewModal } from './components/ProductQuickViewModal';
 import { AuthModal } from './components/AuthModal';
 import { Footer } from './components/Footer';
@@ -24,6 +25,10 @@ const AppContent: React.FC = () => {
 
   if (currentUser && currentUser.role === 'driver') {
     return <DriverPortal />;
+  }
+
+  if (activeView === 'driver') {
+    return <DriverLogin />;
   }
 
   // If in Admin Mode, check admin role or show luxury Admin Login

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getSafeImageUrl } from '../lib/utils';
 import {
   Package,
   User as UserIcon,
@@ -22,7 +23,12 @@ import {
   Sparkles,
   ExternalLink,
   Navigation,
-  Check
+  Check,
+  RotateCw,
+  MessageSquare,
+  Send,
+  CreditCard,
+  ShoppingBag
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
@@ -50,10 +56,14 @@ export const AccountPage: React.FC = () => {
     detectedPhone,
     setDetectedPhone,
     detectLocation,
-    isDetectingLocation
+    isDetectingLocation,
+    isRefreshing,
+    refreshAllData,
+    updateOrderStatus
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'location' | 'orders' | 'addresses'>('profile');
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   // Form states for profile edit
   const [profileName, setProfileName] = useState(currentUser?.name || '');
@@ -62,7 +72,7 @@ export const AccountPage: React.FC = () => {
   const [selectedAvatarType, setSelectedAvatarType] = useState<'sani' | 'custom'>(
     currentUser?.avatar?.includes('sani.JPG') || !currentUser?.avatar ? 'sani' : 'custom'
   );
-  const [customAvatarUrl, setCustomAvatarUrl] = useState(currentUser?.avatar || '/sani.JPG');
+  const [customAvatarUrl, setCustomAvatarUrl] = useState(currentUser?.avatar || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // Form states for Password Change
@@ -138,7 +148,7 @@ export const AccountPage: React.FC = () => {
   );
 
   // Avatar image source: use sani.JPG or custom
-  const avatarImageSrc = selectedAvatarType === 'sani' ? '/sani.JPG' : (customAvatarUrl || '/sani.JPG');
+  const avatarImageSrc = getSafeImageUrl(selectedAvatarType === 'sani' ? '/sani.JPG' : (customAvatarUrl || '/sani.JPG'));
 
   // Handle Profile Save
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -146,7 +156,7 @@ export const AccountPage: React.FC = () => {
     setIsSavingProfile(true);
 
     const phoneCheck = formatRwandanPhoneNumber(profilePhone);
-    const finalAvatar = selectedAvatarType === 'sani' ? '/sani.JPG' : customAvatarUrl;
+    const finalAvatar = selectedAvatarType === 'sani' ? '' : customAvatarUrl;
 
     const success = await updateUserProfile({
       name: profileName.trim(),
@@ -462,6 +472,27 @@ export const AccountPage: React.FC = () => {
         >
           <Navigation className="w-4 h-4" />
           <span>Saved Addresses ({currentUser.addresses?.length || 0})</span>
+        </button>
+
+        <button
+          id="btn-account-refresh"
+          onClick={async () => {
+            await refreshAllData();
+            Swal.fire({
+              icon: 'success',
+              title: 'Account & Orders Synced',
+              text: 'Updated order tracking, MoMo location, and profile records.',
+              timer: 1200,
+              showConfirmButton: false,
+              customClass: { popup: 'rounded-2xl font-sans' }
+            });
+          }}
+          disabled={isRefreshing}
+          className="ml-auto px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+          title="Refresh account and order data"
+        >
+          <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
+          <span>Refresh</span>
         </button>
       </div>
 
@@ -969,13 +1000,13 @@ export const AccountPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Order Items */}
-                  <div className="p-5 sm:p-6 space-y-4">
+                    {/* Order Items */}
+                  <div className="p-5 sm:p-6 space-y-6">
                     <div className="divide-y divide-neutral-100">
                       {order.items?.map((it, idx) => (
                         <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-3">
-                            <img src={it.image} alt={it.name} className="w-12 h-14 object-cover rounded-lg" />
+                            <img src={getSafeImageUrl(it.image)} alt={it.name} className="w-12 h-14 object-cover rounded-lg" />
                             <div>
                               <p className="font-bold text-neutral-900">{it.name}</p>
                               <p className="text-neutral-500">Size: {it.size} • Qty: {it.quantity}</p>
@@ -988,22 +1019,132 @@ export const AccountPage: React.FC = () => {
                       ))}
                     </div>
 
-                    {/* Driver Card if Assigned */}
-                    {order.driverId && (
-                      <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl text-xs flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <Truck className="w-5 h-5 text-emerald-700" />
-                          <div>
-                            <p className="font-bold text-emerald-950">Assigned Courier: {order.driverName}</p>
-                            <p className="text-[11px] text-emerald-800">Phone: {order.driverPhone}</p>
+                    {/* Order Trackable Pipeline Progress Stepper */}
+                    {(() => {
+                      const isPackaged = ['Ready for Delivery', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus);
+                      const isDriverAccepted = ['Driver Accepted Assignment', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus);
+                      const isDriverAssigned = Boolean(order.driverId || order.driverName);
+                      
+                      const steps = [
+                        { label: 'Placed', done: true, current: order.orderStatus === 'Pending Payment' },
+                        { label: 'Payment Verified', done: ['Payment Verified', 'Processing', 'Ready for Delivery', 'Assigned to Driver', 'Driver Accepted Assignment', 'Driver Accepted Package', 'Handed to Driver', 'Out for Delivery', 'Delivered', 'Completed'].includes(order.orderStatus) || order.paymentStatus === 'Fully Paid', current: order.orderStatus === 'Payment Verified' },
+                        { label: 'Packaged & Sealed', done: isPackaged, current: order.orderStatus === 'Processing' || order.orderStatus === 'Ready for Delivery' },
+                        { label: 'Courier Accepted', done: isDriverAccepted, current: isDriverAssigned && !isDriverAccepted },
+                        { label: 'Out for Delivery', done: ['Delivered', 'Completed'].includes(order.orderStatus), current: order.orderStatus === 'Out for Delivery' },
+                        { label: 'Delivered', done: ['Delivered', 'Completed'].includes(order.orderStatus), current: order.orderStatus === 'Delivered' }
+                      ];
+
+                      return (
+                        <div className="p-4 bg-stone-50 border border-stone-200 rounded-2xl space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#d8611b]">
+                              Trackable Pipeline • {order.orderStatus}
+                            </span>
+                            <span className="text-[10px] font-mono text-neutral-500">Kigali Express Network</span>
+                          </div>
+
+                          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                            {steps.map((st, i) => (
+                              <div
+                                key={i}
+                                className={`p-2 rounded-xl border text-center transition-all ${
+                                  st.done
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                                    : st.current
+                                    ? 'bg-amber-50 border-amber-300 text-amber-950 ring-1 ring-amber-200'
+                                    : 'bg-white border-neutral-200 text-neutral-400 opacity-60'
+                                }`}
+                              >
+                                <div className="flex items-center justify-center mb-1">
+                                  {st.done ? (
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : st.current ? (
+                                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                                  ) : (
+                                    <span className="w-2 h-2 rounded-full bg-neutral-300"></span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] font-bold leading-tight">{st.label}</p>
+                              </div>
+                            ))}
                           </div>
                         </div>
-                        <a
-                          href={`tel:${order.driverPhone}`}
-                          className="px-4 py-2 bg-black text-white rounded-xl text-xs font-bold"
-                        >
-                          Call Driver
-                        </a>
+                      );
+                    })()}
+
+                    {/* Driver & Courier Card + Mark as Packaged Action Hub */}
+                    {order.driverId ? (
+                      <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl text-xs space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-neutral-950 text-white rounded-xl flex items-center justify-center">
+                              <Truck className="w-5 h-5 text-emerald-400" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-emerald-950 text-sm">Assigned Courier: {order.driverName}</p>
+                                <span className="px-2 py-0.5 bg-emerald-200/80 text-emerald-900 rounded text-[9px] font-bold uppercase">
+                                  {order.orderStatus}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-emerald-800 font-mono">Contact: {order.driverPhone}</p>
+                            </div>
+                          </div>
+
+                          {/* Action Hub */}
+                          <div className="flex flex-wrap items-center gap-2">
+                            {/* Mark as Received Button */}
+                            {order.orderStatus === 'Out for Delivery' && (
+                              <button
+                                onClick={async () => {
+                                  if (updatingOrderId) return;
+                                  setUpdatingOrderId(order.id);
+                                  try {
+                                    await updateOrderStatus(order.id, 'Completed', 'Customer confirmed receipt of the package.');
+                                  } finally {
+                                    setUpdatingOrderId(null);
+                                  }
+                                }}
+                                disabled={updatingOrderId === order.id}
+                                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>{updatingOrderId === order.id ? 'Confirming...' : 'Mark as Received'}</span>
+                              </button>
+                            )}
+
+                            {/* Direct Call */}
+                            {order.driverPhone && (
+                              <a
+                                href={`tel:${order.driverPhone.replace(/[^0-9+]/g, '')}`}
+                                className="px-3.5 py-2 bg-neutral-950 hover:bg-black text-white rounded-xl text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-xs"
+                              >
+                                <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                                <span>Call</span>
+                              </a>
+                            )}
+
+                            {/* Direct WhatsApp */}
+                            {order.driverPhone && (
+                              <a
+                                href={`https://wa.me/${order.driverPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${order.driverName}, following up on SANI order #${order.orderNumber}.`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-3.5 py-2 bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-xl text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-xs"
+                              >
+                                <MessageSquare className="w-3.5 h-3.5 text-white" />
+                                <span>WhatsApp</span>
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-2xl flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2 text-neutral-600">
+                          <Clock className="w-4 h-4 text-amber-600" />
+                          <span>Awaiting administrative payment reconciliation for courier dispatch</span>
+                        </div>
                       </div>
                     )}
                   </div>

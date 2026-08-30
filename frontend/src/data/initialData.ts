@@ -7,8 +7,8 @@ export const INITIAL_STORE_SETTINGS: StoreSettings = {
   isAnnouncementActive: true,
   heroHeadline: 'Modern Sensuality, Tailored Precision.',
   heroSubheadline: 'Each piece is meticulously crafted using high-grade stretch fabrics, sculpted cuts, and timeless silhouettes built for the modern woman.',
-  heroBadge: '',
-  heroImage: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=2000&q=85',
+  heroBadge: '/sani.JPG',
+  heroImage: '/sani.JPG',
   heroCtaText: 'EXPLORE COLLECTION',
   heroSecondaryCtaText: 'SHOP DRESSES',
   phonePrimary: '+250 788 123 456',
@@ -37,7 +37,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-new-in',
     name: 'New In',
     slug: 'new-in',
-    image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80',
+    image: '/sani.JPG',
     itemCount: 36,
     subcategories: ['This Week', 'Bestsellers', 'Runway Edit']
   },
@@ -45,7 +45,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-wedding',
     name: 'Wedding',
     slug: 'wedding',
-    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+    image: '/sani.JPG',
     itemCount: 28,
     subcategories: ['Bridal Gowns', 'Wedding Guest', 'Bridesmaid', 'White Silhouettes']
   },
@@ -53,7 +53,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-party',
     name: 'Party',
     slug: 'party',
-    image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=800&q=80',
+    image: '/sani.JPG',
     itemCount: 45,
     subcategories: ['Bodycon Minis', 'Corset Dresses', 'Cut-Out Styles', 'Satin Slip', 'Sequin Glam']
   },
@@ -61,7 +61,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-casual',
     name: 'Casual',
     slug: 'casual',
-    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
+    image: '/sani.JPG',
     itemCount: 32,
     subcategories: ['Daytime Chic', 'Brunch Dresses', 'Ribbed Knits', 'Effortless Midi']
   },
@@ -69,7 +69,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-occasion',
     name: 'Occasion',
     slug: 'occasion',
-    image: 'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80',
+    image: '/sani.JPG',
     itemCount: 38,
     subcategories: ['Gala Gowns', 'Cocktail Chic', 'Formal Evening', 'Sculpted Column']
   },
@@ -77,7 +77,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     id: 'cat-summer',
     name: 'Summer',
     slug: 'summer',
-    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+    image: '/sani.JPG',
     itemCount: 42,
     subcategories: ['Resort Maxi', 'Floral Prints', 'Linen Blend', 'Sundresses']
   }
@@ -102,9 +102,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 4.9,
     reviewCount: 38,
     images: [
-      'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 6 },
@@ -150,9 +150,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 5.0,
     reviewCount: 29,
     images: [
-      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 5 },
@@ -198,9 +198,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 4.8,
     reviewCount: 24,
     images: [
-      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 4 },
@@ -246,9 +246,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 4.9,
     reviewCount: 42,
     images: [
-      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 8 },
@@ -294,9 +294,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 5.0,
     reviewCount: 35,
     images: [
-      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 4 },
@@ -342,9 +342,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 4.9,
     reviewCount: 27,
     images: [
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 5 },
@@ -390,9 +390,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 5.0,
     reviewCount: 48,
     images: [
-      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 3 },
@@ -438,9 +438,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     rating: 4.9,
     reviewCount: 31,
     images: [
-      'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85',
-      'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=900&q=85'
+      '/sani.JPG',
+      '/sani.JPG',
+      '/sani.JPG'
     ],
     sizes: [
       { size: 'XS', stock: 4 },
@@ -522,7 +522,7 @@ export const INITIAL_USERS: User[] = [
     phone: '+250 788 123 456',
     password: 'admin',
     role: 'admin',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+    avatar: '/sani.JPG',
     addresses: [
       {
         fullName: 'SANI Fashion Head Seller',
@@ -544,7 +544,7 @@ export const INITIAL_USERS: User[] = [
     phone: '+250 788 889 900',
     password: 'password',
     role: 'customer',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=300&q=80',
+    avatar: '/sani.JPG',
     addresses: [
       {
         fullName: 'Aline Uwase',
@@ -586,7 +586,7 @@ export const INITIAL_ORDERS: Order[] = [
         name: 'Burgundy Square Neck Sculpted Maxi Dress',
         price: 58.00,
         originalPrice: 75.00,
-        image: 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=900&q=85',
+        image: '/sani.JPG',
         size: 'S',
         quantity: 1,
         stock: 12

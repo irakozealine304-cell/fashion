@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getSafeImageUrl } from '../lib/utils';
 import {
   Search,
   User,
@@ -13,9 +14,12 @@ import {
   LogIn,
   LogOut,
   MapPin,
-  Lock
+  Lock,
+  RotateCw,
+  Truck
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import Swal from 'sweetalert2';
 
 export const Header: React.FC = () => {
   const {
@@ -32,7 +36,10 @@ export const Header: React.FC = () => {
     setActiveView,
     setSelectedCategory,
     setSearchQuery,
-    storeSettings
+    storeSettings,
+    isWsConnected,
+    isRefreshing,
+    refreshAllData
   } = useStore();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -169,7 +176,7 @@ export const Header: React.FC = () => {
                 <Heart className="w-5 h-5 stroke-[1.5]" />
                 {wishlistIds.length > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 bg-[#d8611b] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    {wishlistIds.length}
+                    {wishlistIds.length > 0 ? wishlistIds.length : ''}
                   </span>
                 )}
               </div>
@@ -186,7 +193,7 @@ export const Header: React.FC = () => {
                 {currentUser ? (
                   <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#d8611b] shadow-xs relative">
                     <img
-                      src={currentUser.avatar || '/sani.JPG'}
+                      src={getSafeImageUrl(currentUser.avatar)}
                       alt={currentUser.name}
                       className="w-full h-full object-cover"
                     />
@@ -209,7 +216,7 @@ export const Header: React.FC = () => {
                       <div className="px-4 py-3 border-b border-neutral-100 flex items-center gap-3">
                         <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#d8611b] shadow-xs flex-shrink-0">
                           <img
-                            src={currentUser.avatar || '/sani.JPG'}
+                            src={getSafeImageUrl(currentUser.avatar)}
                             alt={currentUser.name}
                             className="w-full h-full object-cover"
                           />
@@ -274,7 +281,7 @@ export const Header: React.FC = () => {
                             <span>Wishlist</span>
                           </span>
                           <span className="text-xs bg-neutral-100 px-2 py-0.5 rounded-full font-bold">
-                            {wishlistIds.length}
+                            {wishlistIds.length > 0 ? wishlistIds.length : ''}
                           </span>
                         </button>
 

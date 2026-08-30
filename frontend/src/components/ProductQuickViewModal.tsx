@@ -1,3 +1,4 @@
+import { getSafeImageUrl } from '../lib/utils';
 import React, { useState } from 'react';
 import { X, Star, Heart, Check, ShieldCheck, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -21,7 +22,7 @@ export const ProductQuickViewModal: React.FC = () => {
 
   React.useEffect(() => {
     if (quickViewProduct) {
-      setSelectedImage(quickViewProduct.images[0] || '');
+      setSelectedImage(getSafeImageUrl(quickViewProduct.images[0]));
       setSelectedSize(quickViewProduct.sizes[0]?.size || 'S');
       setQuantity(1);
     }
@@ -63,7 +64,7 @@ export const ProductQuickViewModal: React.FC = () => {
           <div className="relative aspect-[3/4] w-full max-w-sm rounded-xl overflow-hidden shadow-md bg-white group">
             <img
               key={selectedImage}
-              src={selectedImage}
+              src={getSafeImageUrl(selectedImage)}
               alt={quickViewProduct.name}
               className="w-full h-full object-cover object-top transition-all duration-500 ease-in-out animate-in fade-in zoom-in-95"
             />
@@ -109,7 +110,7 @@ export const ProductQuickViewModal: React.FC = () => {
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={img} alt="" className="w-full h-full object-cover object-top" />
+                  <img src={getSafeImageUrl(img)} alt="" className="w-full h-full object-cover object-top" />
                 </button>
               ))}
             </div>
@@ -128,20 +129,25 @@ export const ProductQuickViewModal: React.FC = () => {
 
             {/* Price & Rating */}
             <div className="flex items-center justify-between mt-3 pb-4 border-b border-neutral-100">
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-2xl font-bold text-neutral-900">
-                  {formatPrice(quickViewProduct.price)}
-                </span>
-                {quickViewProduct.originalPrice && (
-                  <span className="text-base text-neutral-400 line-through">
-                    {formatPrice(quickViewProduct.originalPrice)}
+              <div className="space-y-1">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="text-2xl font-bold text-neutral-900">
+                    {formatPrice(quickViewProduct.price + (quickViewProduct.price * 0.18) + (quickViewProduct.price * 0.03))}
                   </span>
-                )}
-                {quickViewProduct.discountPercent && (
-                  <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
-                    {quickViewProduct.discountPercent}% OFF
-                  </span>
-                )}
+                  {quickViewProduct.originalPrice && (
+                    <span className="text-base text-neutral-400 line-through">
+                      {formatPrice(quickViewProduct.originalPrice + (quickViewProduct.originalPrice * 0.18) + (quickViewProduct.originalPrice * 0.03))}
+                    </span>
+                  )}
+                  {quickViewProduct.discountPercent && (
+                    <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                      {quickViewProduct.discountPercent}% OFF
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-neutral-500 font-medium">
+                  Includes {formatPrice(quickViewProduct.price)} (Base) + 18% VAT ({formatPrice(quickViewProduct.price * 0.18)}) + 3% Income Tax ({formatPrice(quickViewProduct.price * 0.03)})
+                </div>
               </div>
 
               <div className="flex items-center gap-1 text-xs text-neutral-700">
