@@ -53,7 +53,7 @@ export const login = async (req: Request, res: Response) => {
 
 export const register = async (req: Request, res: Response) => {
   try {
-    const { phone, password } = req.body;
+    const { phone, password, name: inputName } = req.body;
     if (!phone) {
       return res.status(400).json({ error: 'Phone number is required' });
     }
@@ -64,7 +64,7 @@ export const register = async (req: Request, res: Response) => {
       return res.status(409).json({ error: 'An account with this phone number already exists. Please login.' });
     }
 
-    const name = `Client ${cleanPhone.slice(-4)}`;
+    const name = (inputName && inputName.trim()) ? inputName.trim() : cleanPhone;
     const email = `${cleanPhone.replace(/\D/g, '')}@sani.rw`;
 
     const newUser: User = {
@@ -139,6 +139,49 @@ export const changePassword = async (req: Request, res: Response) => {
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to update password' });
+  }
+};
+
+export const createSystemUser = async (req: Request, res: Response) => {
+  try {
+    const { name, phone, password, role } = req.body;
+    if (!phone || !name) {
+      return res.status(400).json({ error: 'Name and phone number are required' });
+    }
+    const cleanPhone = phone.trim();
+    const cleanEmail = `${cleanPhone.replace(/\D/g, '')}@sanifashion.rw`;
+
+    const existing = await prisma.user.findFirst({ where: { phone: cleanPhone } });
+    if (existing) {
+      const updated = await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          name: name.trim(),
+          password: password ? password.trim() : existing.password,
+          role: role || existing.role
+        }
+      });
+      const { password: _, ...cleanUser } = updated;
+      return res.json({ success: true, message: 'System user updated successfully', user: cleanUser });
+    }
+
+    const newUser: User = {
+      id: `user-${Date.now()}`,
+      name: name.trim(),
+      email: cleanEmail,
+      phone: cleanPhone,
+      password: password ? password.trim() : '123456',
+      role: role || 'admin',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+      addresses: [],
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+
+    const saved = await prisma.user.create({ data: newUser });
+    const { password: _, ...cleanUser } = saved;
+    res.status(201).json({ success: true, message: 'System user created successfully', user: cleanUser });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create system user' });
   }
 };
 

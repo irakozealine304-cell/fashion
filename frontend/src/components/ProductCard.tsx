@@ -1,4 +1,4 @@
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import React, { useState } from 'react';
 import { Heart, Eye, ShoppingBag } from 'lucide-react';
 import { Product } from '../types';
@@ -29,8 +29,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const primaryImage = getSafeImageUrl(product.images[0]);
-  const hoverImage = getSafeImageUrl(product.images[1] || product.images[0]);
+  const availableImages = (product.images || []).filter(img => img && img.trim().length > 0);
+  const primaryImage = availableImages.length > 0 ? getSafeImageUrl(availableImages[0]) : FB_MAN_AVATAR;
+  const hoverImage = availableImages.length > 1 ? getSafeImageUrl(availableImages[1]) : primaryImage;
 
   return (
     <div
@@ -54,19 +55,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           src={primaryImage}
           alt={product.name}
           onLoad={() => setImageLoaded(true)}
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
+          }}
           className={`absolute inset-0 h-full w-full object-contain object-center p-2 transition-all duration-700 ease-out ${
-            !imageLoaded ? 'opacity-0 scale-95' : imageLoaded && isHovered && product.images.length > 1
+            !imageLoaded ? 'opacity-0 scale-95' : imageLoaded && isHovered && availableImages.length > 1
               ? 'opacity-0 scale-105'
               : 'opacity-100 scale-100 group-hover:scale-105'
           }`}
         />
 
         {/* Hover Secondary Image (Swaps seamlessly on hover) */}
-        {product.images.length > 1 && (
+        {availableImages.length > 1 && (
           <img
             src={hoverImage}
             alt={`${product.name} alternate view`}
             onLoad={() => setHoverImageLoaded(true)}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
+            }}
             className={`absolute inset-0 h-full w-full object-contain object-center p-2 transition-all duration-700 ease-out ${
               isHovered ? 'opacity-100 scale-105' : 'opacity-0 scale-100'
             }`}

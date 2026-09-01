@@ -5,7 +5,7 @@ export const ContactWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   // Configuration
-  const whatsappNumber = "250788123456"; // Replace with actual number
+  const whatsappNumber = "250789270167"; // SANDRINE NIKUZE
   const whatsappMessage = encodeURIComponent("Hi");
   const emailAddress = "hello@sanifashion.com"; // Replace with actual email
 

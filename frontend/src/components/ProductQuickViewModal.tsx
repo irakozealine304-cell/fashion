@@ -1,4 +1,4 @@
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import React, { useState } from 'react';
 import { X, Star, Heart, Check, ShieldCheck, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -20,9 +20,12 @@ export const ProductQuickViewModal: React.FC = () => {
   const [selectedSize, setSelectedSize] = useState<string>('S');
   const [quantity, setQuantity] = useState<number>(1);
 
+  const availableImages = (quickViewProduct?.images || []).filter(img => img && img.trim().length > 0);
+  const displayImages = availableImages.length > 0 ? availableImages : [FB_MAN_AVATAR];
+
   React.useEffect(() => {
     if (quickViewProduct) {
-      setSelectedImage(getSafeImageUrl(quickViewProduct.images[0]));
+      setSelectedImage(getSafeImageUrl(displayImages[0]));
       setSelectedSize(quickViewProduct.sizes[0]?.size || 'S');
       setQuantity(1);
     }
@@ -66,16 +69,19 @@ export const ProductQuickViewModal: React.FC = () => {
               key={selectedImage}
               src={getSafeImageUrl(selectedImage)}
               alt={quickViewProduct.name}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
+              }}
               className="w-full h-full object-cover object-top transition-all duration-500 ease-in-out animate-in fade-in zoom-in-95"
             />
 
-            {quickViewProduct.images.length > 1 && (
+            {displayImages.length > 1 && (
               <>
                 <button
                   onClick={() => {
-                    const idx = quickViewProduct.images.indexOf(selectedImage);
-                    const prev = (idx - 1 + quickViewProduct.images.length) % quickViewProduct.images.length;
-                    setSelectedImage(quickViewProduct.images[prev]);
+                    const idx = displayImages.indexOf(selectedImage);
+                    const prev = (idx - 1 + displayImages.length) % displayImages.length;
+                    setSelectedImage(displayImages[prev]);
                   }}
                   className="absolute left-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100"
                   aria-label="Previous image"
@@ -84,9 +90,9 @@ export const ProductQuickViewModal: React.FC = () => {
                 </button>
                 <button
                   onClick={() => {
-                    const idx = quickViewProduct.images.indexOf(selectedImage);
-                    const next = (idx + 1) % quickViewProduct.images.length;
-                    setSelectedImage(quickViewProduct.images[next]);
+                    const idx = displayImages.indexOf(selectedImage);
+                    const next = (idx + 1) % displayImages.length;
+                    setSelectedImage(displayImages[next]);
                   }}
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100"
                   aria-label="Next image"
@@ -98,9 +104,9 @@ export const ProductQuickViewModal: React.FC = () => {
           </div>
 
           {/* Thumbnails */}
-          {quickViewProduct.images.length > 1 && (
+          {displayImages.length > 1 && (
             <div className="flex items-center gap-2 mt-4 overflow-x-auto py-1">
-              {quickViewProduct.images.map((img, idx) => (
+              {displayImages.map((img, idx) => (
                 <button
                   key={idx}
                   onClick={() => setSelectedImage(img)}
@@ -110,7 +116,14 @@ export const ProductQuickViewModal: React.FC = () => {
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={getSafeImageUrl(img)} alt="" className="w-full h-full object-cover object-top" />
+                  <img
+                    src={getSafeImageUrl(img)}
+                    alt=""
+                    className="w-full h-full object-cover object-top"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
+                    }}
+                  />
                 </button>
               ))}
             </div>
@@ -146,7 +159,7 @@ export const ProductQuickViewModal: React.FC = () => {
                   )}
                 </div>
                 <div className="text-[11px] text-neutral-500 font-medium">
-                  Includes {formatPrice(quickViewProduct.price)} (Base) + 18% VAT ({formatPrice(quickViewProduct.price * 0.18)}) + 3% Income Tax ({formatPrice(quickViewProduct.price * 0.03)})
+                  Includes {formatPrice(quickViewProduct.price)} (Base) + 18% VAT ({formatPrice(quickViewProduct.price * 0.18)})
                 </div>
               </div>
 

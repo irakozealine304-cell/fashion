@@ -12,6 +12,7 @@ export const CartPage: React.FC = () => {
     cartCount,
     cartSubtotal,
     cartShippingFee,
+    cartVatTax,
     cartTax,
     cartTotal,
     formatPrice,
@@ -173,9 +174,15 @@ export const CartPage: React.FC = () => {
             {/* Calculations */}
             <div className="space-y-3 text-xs text-neutral-600">
               <div className="flex justify-between">
-                <span>Subtotal</span>
+                <span>Products Base Subtotal</span>
                 <span className="font-semibold text-neutral-900">
                   {formatPrice(cartSubtotal)}
+                </span>
+              </div>
+              <div className="flex justify-between text-xs text-neutral-600">
+                <span>Value Added Tax (18% VAT)</span>
+                <span className="font-medium text-emerald-700">
+                  +{formatPrice(cartVatTax)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -186,12 +193,6 @@ export const CartPage: React.FC = () => {
                   ) : (
                     formatPrice(cartShippingFee)
                   )}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Estimated Tax ({storeSettings.taxRatePercent}%)</span>
-                <span className="font-semibold text-neutral-900">
-                  {formatPrice(cartTax)}
                 </span>
               </div>
             </div>

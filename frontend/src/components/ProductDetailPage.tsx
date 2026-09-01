@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import { useStore } from '../context/StoreContext';
 import { Star, Heart, Check, Truck, ShieldCheck, ChevronLeft, ChevronRight, ArrowLeft, ShoppingBag, RotateCw } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -37,14 +37,17 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  const [selectedImage, setSelectedImage] = useState<string>(product.images[0] || '');
+  const availableImages = (product?.images || []).filter((img) => img && img.trim().length > 0);
+  const displayImages = availableImages.length > 0 ? availableImages : [FB_MAN_AVATAR];
+
+  const [selectedImage, setSelectedImage] = useState<string>(displayImages[0] || FB_MAN_AVATAR);
   const [selectedSize, setSelectedSize] = useState<string>(product.sizes[0]?.size || 'S');
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'details' | 'shipping' | 'care'>('details');
 
   React.useEffect(() => {
-    if (product && product.images.length > 0) {
-      setSelectedImage(product.images[0]);
+    if (displayImages.length > 0) {
+      setSelectedImage(displayImages[0]);
     }
     if (product && product.sizes.length > 0) {
       setSelectedSize(product.sizes[0].size);
@@ -108,9 +111,9 @@ export const ProductDetailPage: React.FC = () => {
           {/* LEFT: IMAGES GALLERY */}
           <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-4">
             {/* Thumbnails */}
-            {product.images.length > 1 && (
+            {displayImages.length > 1 && (
               <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto max-h-[550px] shrink-0">
-                {product.images.map((imgUrl, idx) => (
+                {displayImages.map((imgUrl, idx) => (
                   <button
                     key={idx}
                     onClick={() => setSelectedImage(imgUrl)}
@@ -118,7 +121,14 @@ export const ProductDetailPage: React.FC = () => {
                       selectedImage === imgUrl ? 'border-black ring-2 ring-black/10' : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
-                    <img src={getSafeImageUrl(imgUrl)} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                    <img
+                      src={getSafeImageUrl(imgUrl)}
+                      alt={`${product.name} ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
+                      }}
+                    />
                   </button>
                 ))}
               </div>
@@ -131,6 +141,9 @@ export const ProductDetailPage: React.FC = () => {
                 src={getSafeImageUrl(selectedImage)}
                 alt={product.name}
                 className="w-full h-full object-cover object-top transition-all duration-700 ease-out"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
+                }}
               />
 
               <button
@@ -141,13 +154,13 @@ export const ProductDetailPage: React.FC = () => {
                 <Heart className={`w-5 h-5 ${isWish ? 'fill-[#d8611b] text-[#d8611b]' : 'text-neutral-700'}`} />
               </button>
 
-              {product.images.length > 1 && (
+              {displayImages.length > 1 && (
                 <>
                   <button
                     onClick={() => {
-                      const idx = product.images.indexOf(selectedImage);
-                      const prev = (idx - 1 + product.images.length) % product.images.length;
-                      setSelectedImage(product.images[prev]);
+                      const idx = displayImages.indexOf(selectedImage);
+                      const prev = (idx - 1 + displayImages.length) % displayImages.length;
+                      setSelectedImage(displayImages[prev]);
                     }}
                     className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100 cursor-pointer"
                   >
@@ -155,9 +168,9 @@ export const ProductDetailPage: React.FC = () => {
                   </button>
                   <button
                     onClick={() => {
-                      const idx = product.images.indexOf(selectedImage);
-                      const next = (idx + 1) % product.images.length;
-                      setSelectedImage(product.images[next]);
+                      const idx = displayImages.indexOf(selectedImage);
+                      const next = (idx + 1) % displayImages.length;
+                      setSelectedImage(displayImages[next]);
                     }}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 bg-white/80 hover:bg-white text-neutral-900 rounded-full shadow-md transition-all opacity-80 group-hover:opacity-100 cursor-pointer"
                   >
@@ -187,12 +200,12 @@ export const ProductDetailPage: React.FC = () => {
                     </span>
                     {product.originalPrice && product.originalPrice > product.price && (
                       <span className="text-sm font-medium text-neutral-400 line-through">
-                        {formatPrice(product.originalPrice + (product.originalPrice * 0.18) + (product.originalPrice * 0.03))}
+                        {formatPrice(product.originalPrice + (product.originalPrice * 0.18))}
                       </span>
                     )}
                   </div>
                   <div className="text-[11px] text-neutral-500 font-medium">
-                    Includes {formatPrice(product.price)} (Base) + 18% VAT ({formatPrice(product.price * 0.18)}) + 3% Income Tax ({formatPrice(product.price * 0.03)})
+                    Includes {formatPrice(product.price)} (Base) + 18% VAT ({formatPrice(product.price * 0.18)})
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 bg-neutral-100 px-3 py-1.5 rounded-full text-xs font-bold text-neutral-800 self-start">

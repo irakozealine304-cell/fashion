@@ -31,8 +31,8 @@ const AppContent: React.FC = () => {
     return <DriverLogin />;
   }
 
-  // If in Admin Mode, check admin role or show luxury Admin Login
-  if (isAdminMode) {
+  // Only render isolated Admin screens if explicitly on admin view
+  if (isAdminMode && activeView === 'admin') {
     if (currentUser && currentUser.role === 'admin') {
       return (
         <div className="min-h-screen bg-neutral-950 flex flex-col font-sans selection:bg-white selection:text-black">
@@ -55,7 +55,7 @@ const AppContent: React.FC = () => {
 
       {/* DYNAMIC VIEW ROUTER */}
       <main className="flex-1">
-        {activeView === 'home' && (
+        {(activeView === 'home' || activeView === 'auth' || !activeView || (isAdminMode && activeView !== 'admin')) && (
           <div>
             <HeroSection />
             <FeaturesBar />

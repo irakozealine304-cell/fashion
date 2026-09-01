@@ -27,3 +27,22 @@ export const createAuditLog = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Failed to record audit log' });
   }
 };
+
+export const deleteAuditLog = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    await prisma.auditLog.delete({ where: { id } });
+    res.json({ success: true, message: 'Audit log deleted' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete audit log' });
+  }
+};
+
+export const clearAuditLogs = async (req: Request, res: Response) => {
+  try {
+    await prisma.auditLog.deleteMany({});
+    res.json({ success: true, message: 'All audit logs cleared' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to clear audit logs' });
+  }
+};

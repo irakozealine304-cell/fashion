@@ -84,15 +84,23 @@ export const createOrder = async (req: Request, res: Response) => {
 
     const orderNumber = `SANI-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
+    const resolvedName = (customerName && customerName.trim()) 
+      || (shippingAddress?.fullName && shippingAddress.fullName.trim()) 
+      || (customerPhone && customerPhone.trim()) 
+      || 'Customer';
+
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
       orderNumber,
       customerId: customerId || undefined,
-      customerName: customerName || shippingAddress?.fullName || 'Valued Client',
+      customerName: resolvedName,
       customerEmail: customerEmail || shippingAddress?.email || '',
       customerPhone: customerPhone || shippingAddress?.phone || '',
-      shippingAddress: shippingAddress || {
-        fullName: customerName,
+      shippingAddress: shippingAddress ? {
+        ...shippingAddress,
+        fullName: shippingAddress.fullName?.trim() || resolvedName
+      } : {
+        fullName: resolvedName,
         phone: customerPhone,
         email: customerEmail,
         province: 'Kigali City',

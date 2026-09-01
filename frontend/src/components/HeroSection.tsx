@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { FB_MAN_AVATAR } from '../lib/utils';
 
 export const HeroSection: React.FC = () => {
   const { setActiveView, setSelectedCategory, storeSettings, products } = useStore();
@@ -108,7 +109,7 @@ export const HeroSection: React.FC = () => {
               alt={img.title}
               className="w-full h-full object-cover object-center transform scale-105 transition-transform duration-10000 ease-out"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = '/sani.JPG';
+                (e.target as HTMLImageElement).src = FB_MAN_AVATAR;
               }}
             />
           </div>

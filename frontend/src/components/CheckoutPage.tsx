@@ -30,6 +30,7 @@ export const CheckoutPage: React.FC = () => {
     cart,
     cartSubtotal,
     cartShippingFee,
+    cartVatTax,
     cartTax,
     cartTotal,
     formatPrice,
@@ -131,7 +132,7 @@ export const CheckoutPage: React.FC = () => {
   };
 
   const handleNextStep1 = () => {
-    if (!fullName.trim()) setFullName('Valued Customer');
+    if (!fullName.trim() && phone.trim()) setFullName(phone.trim());
     if (!email.trim()) setEmail('customer@sanifashion.rw');
     if (!phone.trim()) setPhone('+250 788 000 000');
     setCheckoutStep(2);
@@ -144,8 +145,8 @@ export const CheckoutPage: React.FC = () => {
   };
 
   const validateForm = (): boolean => {
-    // Always permit checkout and ensure fallback values
-    if (!fullName.trim()) setFullName('Valued Customer');
+    // Always permit checkout and ensure exact customer name / phone
+    if (!fullName.trim() && phone.trim()) setFullName(phone.trim());
     if (!email.trim()) setEmail('customer@sanifashion.rw');
     if (!phone.trim()) setPhone('+250 788 000 000');
     if (!district.trim()) setDistrict('Gasabo');
@@ -170,10 +171,13 @@ export const CheckoutPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      const exactCustomerName = fullName.trim() || phone.trim() || '+250 788 000 000';
+
       // If user chose to create an account and is not yet logged in
       if (!currentUser && checkoutMode === 'create_account') {
         try {
           await register({
+            name: exactCustomerName,
             phone: phone.trim() || '+250 788 000 000',
             password: password || 'password123'
           });
@@ -183,7 +187,7 @@ export const CheckoutPage: React.FC = () => {
       }
 
       const shippingAddress: ShippingAddress = {
-        fullName: fullName.trim() || 'Valued Customer',
+        fullName: exactCustomerName,
         phone: phone.trim() || '+250 788 000 000',
         email: email.trim() || 'customer@sanifashion.rw',
         province: province.trim() || 'Kigali City',
@@ -221,7 +225,7 @@ export const CheckoutPage: React.FC = () => {
               <div class="pt-3 border-t border-neutral-200 text-neutral-800 space-y-1">
                 <p class="font-bold text-neutral-900 uppercase tracking-wide text-[10px]">Need Assistance? Call Us:</p>
                 <p class="text-sm font-mono font-bold text-black flex items-center gap-1.5">
-                  📞 +250 788 889 900
+                  📞 +250 789 270 167 (SANDRINE NIKUZE)
                 </p>
                 <p class="text-[10px] text-neutral-500">Available 24/7 for delivery & payment support.</p>
               </div>
@@ -392,13 +396,13 @@ export const CheckoutPage: React.FC = () => {
                     {/* Full Name */}
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                        Full Name *
+                        Customer Name / Phone Number *
                       </label>
                       <input
                         type="text"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Jane Smith"
+                        placeholder="e.g. Jane Smith or +250 788 123 456"
                         required
                         className={`w-full px-4 py-3 bg-white border ${
                           formErrors.fullName ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
@@ -474,7 +478,6 @@ export const CheckoutPage: React.FC = () => {
                 ) : (
                   <div className="text-xs text-neutral-600 space-y-1">
                     <p className="font-medium text-neutral-900">{fullName}</p>
-                    <p>{email}</p>
                     <p className="font-mono">{phone}</p>
                   </div>
                 )}
@@ -506,18 +509,14 @@ export const CheckoutPage: React.FC = () => {
                         <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
                           City / Province *
                         </label>
-                        <select
+                        <input
+                          type="text"
                           value={province}
                           onChange={(e) => setProvince(e.target.value)}
+                          placeholder="e.g. Kigali City"
                           required
                           className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                        >
-                          <option value="Kigali City">Kigali City</option>
-                          <option value="Northern Province">Northern Province (Musanze, Gicumbi, Burera, Rulindo, Gakenke)</option>
-                          <option value="Western Province">Western Province (Rubavu, Rusizi, Karongi, Nyamasheke, Rutsiro, Ngororero, Nyabihu)</option>
-                          <option value="Eastern Province">Eastern Province (Rwamagana, Bugesera, Kayonza, Nyagatare, Gatsibo, Kirehe, Ngoma)</option>
-                          <option value="Southern Province">Southern Province (Huye, Muhanga, Nyanza, Ruhango, Kamonyi, Gisagara, Nyamagabe, Nyaruguru)</option>
-                        </select>
+                        />
                       </div>
 
                       {/* District */}
@@ -525,48 +524,14 @@ export const CheckoutPage: React.FC = () => {
                         <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
                           District *
                         </label>
-                        <select
+                        <input
+                          type="text"
                           value={district}
                           onChange={(e) => setDistrict(e.target.value)}
+                          placeholder="e.g. Gasabo, Nyarugenge, Kicukiro"
+                          required
                           className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
-                        >
-                          <optgroup label="Kigali City">
-                            <option value="Gasabo">Gasabo (Kimironko, Remera, Kacyiru, Gisozi, Nyarutarama, Kimihurura)</option>
-                            <option value="Nyarugenge">Nyarugenge (Kiyovu, Nyamirambo, Muhima, Gitega, Kimisagara)</option>
-                            <option value="Kicukiro">Kicukiro (Niboye, Gikondo, Kanombe, Kagarama, Gatenga, Masaka)</option>
-                          </optgroup>
-                          <optgroup label="Northern Province">
-                            <option value="Musanze">Musanze (Muhoza, Kinigi, Ruhengeri)</option>
-                            <option value="Gicumbi">Gicumbi (Byumba)</option>
-                            <option value="Rulindo">Rulindo (Tare, Shyorongi)</option>
-                            <option value="Burera">Burera</option>
-                            <option value="Gakenke">Gakenke</option>
-                          </optgroup>
-                          <optgroup label="Western Province">
-                            <option value="Rubavu">Rubavu (Gisenyi)</option>
-                            <option value="Rusizi">Rusizi (Cyangugu, Kamembe)</option>
-                            <option value="Karongi">Karongi (Kibuye)</option>
-                            <option value="Nyamasheke">Nyamasheke</option>
-                            <option value="Nyabihu">Nyabihu</option>
-                          </optgroup>
-                          <optgroup label="Eastern Province">
-                            <option value="Rwamagana">Rwamagana</option>
-                            <option value="Bugesera">Bugesera (Nyamata)</option>
-                            <option value="Nyagatare">Nyagatare</option>
-                            <option value="Kayonza">Kayonza</option>
-                            <option value="Gatsibo">Gatsibo</option>
-                            <option value="Kirehe">Kirehe</option>
-                            <option value="Ngoma">Ngoma (Kibungo)</option>
-                          </optgroup>
-                          <optgroup label="Southern Province">
-                            <option value="Huye">Huye (Butare)</option>
-                            <option value="Muhanga">Muhanga (Gitarama)</option>
-                            <option value="Nyanza">Nyanza</option>
-                            <option value="Ruhango">Ruhango</option>
-                            <option value="Kamonyi">Kamonyi</option>
-                            <option value="Nyamagabe">Nyamagabe</option>
-                          </optgroup>
-                        </select>
+                        />
                       </div>
                     </div>
 
@@ -787,8 +752,13 @@ export const CheckoutPage: React.FC = () => {
                 {/* Price Breakdown */}
                 <div className="space-y-2.5 pt-4 border-t border-neutral-200/80 text-xs">
                   <div className="flex justify-between text-neutral-600">
-                    <span>Subtotal</span>
+                    <span>Bought Products Subtotal</span>
                     <span className="font-medium text-neutral-900">${cartSubtotal.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex justify-between text-xs text-neutral-600">
+                    <span>Value Added Tax (18% VAT)</span>
+                    <span className="font-medium text-emerald-700">+${cartVatTax.toFixed(2)}</span>
                   </div>
 
                   <div className="flex justify-between text-neutral-600">
@@ -796,11 +766,6 @@ export const CheckoutPage: React.FC = () => {
                     <span className="font-medium text-neutral-900">
                       {cartShippingFee === 0 ? 'FREE' : `$${cartShippingFee.toFixed(2)}`}
                     </span>
-                  </div>
-
-                  <div className="flex justify-between text-neutral-600">
-                    <span>Estimated Tax</span>
-                    <span className="font-medium text-neutral-900">${cartTax.toFixed(2)}</span>
                   </div>
 
                   <div className="flex justify-between items-baseline pt-4 border-t border-neutral-200 text-sm">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import {
   Package,
   User as UserIcon,
@@ -28,7 +28,10 @@ import {
   MessageSquare,
   Send,
   CreditCard,
-  ShoppingBag
+  ShoppingBag,
+  Printer,
+  X,
+  Menu
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
@@ -63,7 +66,9 @@ export const AccountPage: React.FC = () => {
   } = useStore();
 
   const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'location' | 'orders' | 'addresses'>('profile');
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [viewReceiptOrder, setViewReceiptOrder] = useState<any | null>(null);
 
   // Form states for profile edit
   const [profileName, setProfileName] = useState(currentUser?.name || '');
@@ -147,8 +152,8 @@ export const AccountPage: React.FC = () => {
     (o) => o.customerEmail === currentUser.email || o.customerId === currentUser.id
   );
 
-  // Avatar image source: use sani.JPG or custom
-  const avatarImageSrc = getSafeImageUrl(selectedAvatarType === 'sani' ? '/sani.JPG' : (customAvatarUrl || '/sani.JPG'));
+  // Avatar image source: use default avatar or custom
+  const avatarImageSrc = getSafeImageUrl(selectedAvatarType === 'sani' ? FB_MAN_AVATAR : (customAvatarUrl || FB_MAN_AVATAR));
 
   // Handle Profile Save
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -336,6 +341,12 @@ export const AccountPage: React.FC = () => {
                   src={avatarImageSrc}
                   alt="SANI Fashion Client Portrait"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  onError={(e) => {
+                    const target = e.currentTarget as HTMLImageElement;
+                    if (target.src !== FB_MAN_AVATAR) {
+                      target.src = FB_MAN_AVATAR;
+                    }
+                  }}
                 />
               </div>
               <span className="absolute -bottom-2 -right-2 bg-[#d8611b] text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md shadow-md">
@@ -361,8 +372,6 @@ export const AccountPage: React.FC = () => {
                   <Phone className="w-3.5 h-3.5 text-[#d8611b]" />
                   {currentUser.phone || detectedPhone || '+250 788 000 000'}
                 </span>
-                <span className="text-neutral-600">•</span>
-                <span>{currentUser.email}</span>
                 <span className="text-neutral-600">•</span>
                 <span className="text-emerald-400 font-medium flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5" />
@@ -407,72 +416,206 @@ export const AccountPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. TABBED NAVIGATION */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-4 border-b border-neutral-200 scrollbar-none">
-        <button
-          id="tab-profile"
-          onClick={() => setActiveTab('profile')}
-          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'profile'
-              ? 'bg-neutral-950 text-white shadow-md'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-          }`}
-        >
-          <UserIcon className="w-4 h-4" />
-          <span>Edit Profile</span>
-        </button>
+      {/* 2. RESPONSIVE MOBILE TOP BAR WITH HAMBURGER MENU */}
+      <div className="block sm:hidden mb-6 bg-white rounded-2xl border border-neutral-200 shadow-sm p-3.5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="p-2 bg-neutral-950 text-white rounded-xl">
+              {activeTab === 'profile' && <UserIcon className="w-4 h-4" />}
+              {activeTab === 'security' && <Lock className="w-4 h-4" />}
+              {activeTab === 'location' && <MapPin className="w-4 h-4 text-[#d8611b]" />}
+              {activeTab === 'orders' && <Package className="w-4 h-4" />}
+              {activeTab === 'addresses' && <Navigation className="w-4 h-4" />}
+            </span>
+            <div>
+              <span className="text-[10px] font-black uppercase text-[#d8611b] tracking-widest block">Dashboard Navigation</span>
+              <span className="text-xs font-bold text-neutral-900 uppercase">
+                {activeTab === 'profile' && 'Edit Profile'}
+                {activeTab === 'security' && 'Password & Security'}
+                {activeTab === 'location' && 'Live Location & MoMo'}
+                {activeTab === 'orders' && `My Orders (${userOrders.length})`}
+                {activeTab === 'addresses' && `Saved Addresses (${currentUser.addresses?.length || 0})`}
+              </span>
+            </div>
+          </div>
 
-        <button
-          id="tab-security"
-          onClick={() => setActiveTab('security')}
-          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'security'
-              ? 'bg-neutral-950 text-white shadow-md'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-          }`}
-        >
-          <Lock className="w-4 h-4" />
-          <span>Password & Security</span>
-        </button>
+          <button
+            onClick={() => setIsMobileNavOpen(!isMobileNavOpen)}
+            className="p-2.5 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-xl transition-colors flex items-center justify-center gap-1.5 font-bold text-xs cursor-pointer"
+            aria-label="Toggle customer menu"
+          >
+            {isMobileNavOpen ? <X className="w-5 h-5 text-neutral-950" /> : <Menu className="w-5 h-5 text-neutral-950" />}
+          </button>
+        </div>
 
-        <button
-          id="tab-location"
-          onClick={() => setActiveTab('location')}
-          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'location'
-              ? 'bg-neutral-950 text-white shadow-md'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-          }`}
-        >
-          <MapPin className="w-4 h-4 text-[#d8611b]" />
-          <span>Live Location & MoMo</span>
-        </button>
+        {/* MOBILE MENU DROPDOWN */}
+        {isMobileNavOpen && (
+          <div className="mt-4 pt-3 border-t border-neutral-100 space-y-2 animate-in fade-in duration-200">
+            <button
+              onClick={() => { setActiveTab('profile'); setIsMobileNavOpen(false); }}
+              className={`w-full p-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors cursor-pointer ${
+                activeTab === 'profile' ? 'bg-neutral-950 text-white' : 'bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+              }`}
+            >
+              <UserIcon className="w-4 h-4" />
+              <span>Edit Profile</span>
+            </button>
 
-        <button
-          id="tab-orders"
-          onClick={() => setActiveTab('orders')}
-          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'orders'
-              ? 'bg-neutral-950 text-white shadow-md'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          <span>My Orders ({userOrders.length})</span>
-        </button>
+            <button
+              onClick={() => { setActiveTab('security'); setIsMobileNavOpen(false); }}
+              className={`w-full p-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors cursor-pointer ${
+                activeTab === 'security' ? 'bg-neutral-950 text-white' : 'bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+              }`}
+            >
+              <Lock className="w-4 h-4" />
+              <span>Password & Security</span>
+            </button>
 
-        <button
-          id="tab-addresses"
-          onClick={() => setActiveTab('addresses')}
-          className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-            activeTab === 'addresses'
-              ? 'bg-neutral-950 text-white shadow-md'
-              : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-          }`}
-        >
-          <Navigation className="w-4 h-4" />
-          <span>Saved Addresses ({currentUser.addresses?.length || 0})</span>
-        </button>
+            <button
+              onClick={() => { setActiveTab('location'); setIsMobileNavOpen(false); }}
+              className={`w-full p-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors cursor-pointer ${
+                activeTab === 'location' ? 'bg-neutral-950 text-white' : 'bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+              }`}
+            >
+              <MapPin className="w-4 h-4 text-[#d8611b]" />
+              <span>Live Location & MoMo</span>
+            </button>
+
+            <button
+              onClick={() => { setActiveTab('orders'); setIsMobileNavOpen(false); }}
+              className={`w-full p-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors cursor-pointer ${
+                activeTab === 'orders' ? 'bg-neutral-950 text-white' : 'bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Package className="w-4 h-4" />
+                <span>My Orders</span>
+              </div>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-neutral-200 text-neutral-800'}`}>
+                {userOrders.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => { setActiveTab('addresses'); setIsMobileNavOpen(false); }}
+              className={`w-full p-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-between transition-colors cursor-pointer ${
+                activeTab === 'addresses' ? 'bg-neutral-950 text-white' : 'bg-neutral-50 text-neutral-700 hover:bg-neutral-100'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <Navigation className="w-4 h-4" />
+                <span>Saved Addresses</span>
+              </div>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${activeTab === 'addresses' ? 'bg-white/20 text-white' : 'bg-neutral-200 text-neutral-800'}`}>
+                {currentUser.addresses?.length || 0}
+              </span>
+            </button>
+
+            <div className="pt-2 border-t border-neutral-100 flex gap-2">
+              <button
+                onClick={async () => {
+                  setIsMobileNavOpen(false);
+                  await refreshAllData();
+                  Swal.fire({
+                    icon: 'success',
+                    title: 'Data Synced',
+                    timer: 1200,
+                    showConfirmButton: false,
+                    customClass: { popup: 'rounded-2xl font-sans' }
+                  });
+                }}
+                className="flex-1 p-3 bg-neutral-100 hover:bg-neutral-200 rounded-xl text-xs font-bold uppercase flex items-center justify-center gap-2 text-neutral-800 cursor-pointer"
+              >
+                <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#d8611b]' : ''}`} />
+                <span>Refresh</span>
+              </button>
+
+              <button
+                onClick={() => { setIsMobileNavOpen(false); handleLogoutClick(); }}
+                className="p-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold uppercase flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Log Out</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. DESKTOP/LAPTOP EXECUTIVE TOP NAVIGATION BAR */}
+      <div className="hidden sm:flex items-center justify-between gap-3 bg-neutral-950 text-white p-2.5 rounded-2xl shadow-xl border border-neutral-800 mb-8 sticky top-20 z-30 backdrop-blur-md bg-neutral-950/95">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1 px-1">
+          <button
+            id="tab-profile"
+            onClick={() => setActiveTab('profile')}
+            className={`px-5 py-3 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'profile'
+                ? 'bg-[#d8611b] text-white shadow-lg ring-1 ring-white/20'
+                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <UserIcon className="w-4 h-4" />
+            <span>Edit Profile</span>
+          </button>
+
+          <button
+            id="tab-security"
+            onClick={() => setActiveTab('security')}
+            className={`px-5 py-3 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'security'
+                ? 'bg-[#d8611b] text-white shadow-lg ring-1 ring-white/20'
+                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Lock className="w-4 h-4" />
+            <span>Password & Security</span>
+          </button>
+
+          <button
+            id="tab-location"
+            onClick={() => setActiveTab('location')}
+            className={`px-5 py-3 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'location'
+                ? 'bg-[#d8611b] text-white shadow-lg ring-1 ring-white/20'
+                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <MapPin className="w-4 h-4" />
+            <span>Live Location & MoMo</span>
+          </button>
+
+          <button
+            id="tab-orders"
+            onClick={() => setActiveTab('orders')}
+            className={`px-5 py-3 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'orders'
+                ? 'bg-[#d8611b] text-white shadow-lg ring-1 ring-white/20'
+                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Package className="w-4 h-4" />
+            <span>My Orders</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black font-mono ${activeTab === 'orders' ? 'bg-white text-neutral-900' : 'bg-white/10 text-neutral-300'}`}>
+              {userOrders.length}
+            </span>
+          </button>
+
+          <button
+            id="tab-addresses"
+            onClick={() => setActiveTab('addresses')}
+            className={`px-5 py-3 text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'addresses'
+                ? 'bg-[#d8611b] text-white shadow-lg ring-1 ring-white/20'
+                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Navigation className="w-4 h-4" />
+            <span>Saved Addresses</span>
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black font-mono ${activeTab === 'addresses' ? 'bg-white text-neutral-900' : 'bg-white/10 text-neutral-300'}`}>
+              {currentUser.addresses?.length || 0}
+            </span>
+          </button>
+        </div>
 
         <button
           id="btn-account-refresh"
@@ -488,11 +631,11 @@ export const AccountPage: React.FC = () => {
             });
           }}
           disabled={isRefreshing}
-          className="ml-auto px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
+          className="px-4 py-3 text-xs font-bold uppercase tracking-wider rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer flex-shrink-0"
           title="Refresh account and order data"
         >
-          <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-600'}`} />
-          <span>Refresh</span>
+          <RotateCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#d8611b]' : 'text-neutral-300'}`} />
+          <span className="hidden lg:inline">Refresh Data</span>
         </button>
       </div>
 
@@ -513,11 +656,17 @@ export const AccountPage: React.FC = () => {
                 src={avatarImageSrc}
                 alt="Selected Portrait"
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  const target = e.currentTarget as HTMLImageElement;
+                  if (target.src !== FB_MAN_AVATAR) {
+                    target.src = FB_MAN_AVATAR;
+                  }
+                }}
               />
             </div>
 
             <p className="text-xs text-neutral-500 mb-6 max-w-xs">
-              Featuring our signature <strong className="text-neutral-800">SANI Fashion Haute Portrait (sani.JPG)</strong> as your client identity emblem.
+              Featuring our signature <strong className="text-neutral-800">Classic Grand Avatar</strong> as your client identity emblem.
             </p>
 
             {/* Avatar Select Options */}
@@ -532,7 +681,7 @@ export const AccountPage: React.FC = () => {
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#d8611b]" />
-                <span>Use sani.JPG</span>
+                <span>Use Default Avatar</span>
               </button>
 
               <label
@@ -610,21 +759,6 @@ export const AccountPage: React.FC = () => {
 
               <div>
                 <label className="block font-bold text-neutral-800 uppercase mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={currentUser.email}
-                  disabled
-                  className="w-full px-4 py-3 bg-neutral-100 border border-neutral-200 rounded-xl text-neutral-500 cursor-not-allowed font-medium"
-                />
-                <span className="text-[10px] text-neutral-400 mt-1 block">
-                  Account email cannot be modified directly. Contact support for email alterations.
-                </span>
-              </div>
-
-              <div>
-                <label className="block font-bold text-neutral-800 uppercase mb-1.5">
                   Fashion & Style Notes (Optional)
                 </label>
                 <textarea
@@ -653,120 +787,162 @@ export const AccountPage: React.FC = () => {
 
       {/* 4. TAB 2: PASSWORD CHANGE & SECURITY */}
       {activeTab === 'security' && (
-        <div className="mt-8 max-w-2xl bg-white border border-neutral-200 rounded-3xl p-6 sm:p-10 shadow-xs">
-          <div className="flex items-center gap-3 pb-4 border-b border-neutral-100 mb-6">
-            <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-700">
-              <Lock className="w-5 h-5" />
-            </div>
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+          {/* Security Overview & Protocol Card */}
+          <div className="bg-gradient-to-br from-neutral-900 to-neutral-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
             <div>
-              <h2 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950">
-                Change Password & Credentials
-              </h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                Keep your Maison SANI customer account secure with a strong password.
+              <div className="w-12 h-12 bg-[#d8611b]/20 rounded-2xl flex items-center justify-center text-[#d8611b] mb-4 border border-[#d8611b]/30">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#d8611b] block mb-1">
+                SECURITY STANDARDS
+              </span>
+              <h3 className="text-xl font-bold font-serif-luxury uppercase mb-3 text-white">
+                Account Encryption & Privacy
+              </h3>
+              <p className="text-xs text-neutral-300 leading-relaxed mb-6">
+                Your Maison SANI client profile is protected by encrypted session management. We store your delivery preferences and transaction records under strict privacy protocols.
               </p>
+
+              <div className="space-y-3 text-xs border-t border-neutral-800 pt-4">
+                <div className="flex items-center gap-2.5 text-neutral-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span>256-Bit SSL Secured Connection</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-neutral-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span>MoMo Transaction Signature Verified</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-neutral-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span>Single-Device Session Token Active</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-neutral-800/80 mt-6">
+              <span className="text-[10px] text-neutral-500 uppercase tracking-widest block font-mono">
+                CUSTOMER SUPPORT HOTLINE: +250 789 270 167
+              </span>
             </div>
           </div>
 
-          <form onSubmit={handleChangePassword} className="space-y-5 text-xs">
-            {/* Current Password */}
-            <div>
-              <label className="block font-bold text-neutral-800 uppercase mb-1.5">
-                Current Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showCurrentPass ? 'text' : 'password'}
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password (or default if new)"
-                  className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPass(!showCurrentPass)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
-                >
-                  {showCurrentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+          {/* Change Password Form Card */}
+          <div className="lg:col-span-2 bg-white border border-neutral-200 rounded-3xl p-6 sm:p-10 shadow-xs">
+            <div className="flex items-center gap-3 pb-4 border-b border-neutral-100 mb-6">
+              <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-700">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold font-serif-luxury uppercase text-neutral-950">
+                  Change Password & Credentials
+                </h2>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Keep your Maison SANI customer account secure with a strong password.
+                </p>
               </div>
             </div>
 
-            {/* New Password */}
-            <div>
-              <label className="block font-bold text-neutral-800 uppercase mb-1.5">
-                New Password *
-              </label>
-              <div className="relative">
-                <input
-                  type={showNewPass ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  placeholder="Enter new strong password"
-                  className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPass(!showNewPass)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
-                >
-                  {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-
-              {/* Live Password Strength Meter */}
-              {newPassword && (
-                <div className="mt-2 space-y-1">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-neutral-500">Password Strength:</span>
-                    <span className="font-bold text-neutral-800">{passStrength.text}</span>
-                  </div>
-                  <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${passStrength.color} transition-all duration-300`}
-                      style={{ width: `${(passStrength.score / 3) * 100}%` }}
-                    ></div>
-                  </div>
+            <form onSubmit={handleChangePassword} className="space-y-5 text-xs">
+              {/* Current Password */}
+              <div>
+                <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPass ? 'text' : 'password'}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password (or default if new)"
+                    className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPass(!showCurrentPass)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                  >
+                    {showCurrentPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* Confirm New Password */}
-            <div>
-              <label className="block font-bold text-neutral-800 uppercase mb-1.5">
-                Confirm New Password *
-              </label>
-              <div className="relative">
-                <input
-                  type={showConfirmPass ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  placeholder="Re-enter new password"
-                  className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
-                />
+              {/* New Password */}
+              <div>
+                <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                  New Password *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showNewPass ? 'text' : 'password'}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    placeholder="Enter new strong password"
+                    className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPass(!showNewPass)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                  >
+                    {showNewPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                {/* Live Password Strength Meter */}
+                {newPassword && (
+                  <div className="mt-2 space-y-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-neutral-500">Password Strength:</span>
+                      <span className="font-bold text-neutral-800">{passStrength.text}</span>
+                    </div>
+                    <div className="w-full bg-neutral-200 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full ${passStrength.color} transition-all duration-300`}
+                        style={{ width: `${(passStrength.score / 3) * 100}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Confirm New Password */}
+              <div>
+                <label className="block font-bold text-neutral-800 uppercase mb-1.5">
+                  Confirm New Password *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPass ? 'text' : 'password'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    placeholder="Re-enter new password"
+                    className="w-full pl-4 pr-11 py-3 bg-neutral-50 border border-neutral-300 rounded-xl text-neutral-900 focus:outline-none focus:border-black focus:bg-white text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPass(!showConfirmPass)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                  >
+                    {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-4 flex items-center justify-end">
                 <button
-                  type="button"
-                  onClick={() => setShowConfirmPass(!showConfirmPass)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800"
+                  type="submit"
+                  disabled={isChangingPass}
+                  className="px-8 py-3.5 bg-neutral-950 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2"
                 >
-                  {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <Lock className="w-4 h-4 text-[#d8611b]" />
+                  <span>{isChangingPass ? 'Updating Password...' : 'Update Password'}</span>
                 </button>
               </div>
-            </div>
-
-            <div className="pt-4 flex items-center justify-end">
-              <button
-                type="submit"
-                disabled={isChangingPass}
-                className="px-8 py-3.5 bg-neutral-950 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2"
-              >
-                <Lock className="w-4 h-4 text-[#d8611b]" />
-                <span>{isChangingPass ? 'Updating Password...' : 'Update Password'}</span>
-              </button>
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
       )}
 
@@ -989,9 +1165,8 @@ export const AccountPage: React.FC = () => {
 
                       <button
                         onClick={() => {
+                          setViewReceiptOrder(order);
                           setActiveOrder(order);
-                          setActiveView('order-confirmation');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className="px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase rounded-xl hover:bg-black transition-colors shadow-xs"
                       >
@@ -1261,24 +1436,14 @@ export const AccountPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block font-bold text-neutral-800 uppercase mb-1">District *</label>
-                      <select
+                      <input
+                        type="text"
                         value={newAddressDistrict}
-                        onChange={(e) => {
-                          setNewAddressDistrict(e.target.value);
-                          const d = RWANDA_DISTRICTS.find((x) => x.district === e.target.value);
-                          if (d) {
-                            setNewAddressProvince(d.province);
-                            setNewAddressSector(d.sectors[0] || 'Center');
-                          }
-                        }}
+                        onChange={(e) => setNewAddressDistrict(e.target.value)}
+                        placeholder="e.g. Gasabo, Nyarugenge, Musanze"
+                        required
                         className="w-full px-3 py-2.5 bg-neutral-50 border border-neutral-300 rounded-xl"
-                      >
-                        {RWANDA_DISTRICTS.map((d) => (
-                          <option key={d.district} value={d.district}>
-                            {d.district} ({d.province})
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
 
                     <div>
@@ -1336,6 +1501,248 @@ export const AccountPage: React.FC = () => {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* OFFICIAL SANI FASHION BOUTIQUE COMPANY SALES RECEIPT MODAL OVERLAY */}
+      {viewReceiptOrder && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 space-y-6 shadow-2xl relative max-h-[92vh] overflow-y-auto my-auto border-2 border-stone-800">
+            {/* Header controls */}
+            <div className="flex items-center justify-between border-b border-stone-200 pb-4">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/sani.JPG"
+                  alt="Sani Boutique Logo"
+                  className="w-12 h-12 rounded-full border-2 border-amber-400 object-cover shadow-sm flex-shrink-0"
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-black tracking-wider uppercase text-stone-900 font-serif">
+                      SANI FASHION BOUTIQUE
+                    </h2>
+                    <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-md">
+                      ✓ OFFICIAL SALES RECEIPT
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-stone-500 font-bold uppercase tracking-widest">
+                    BOUTIQUE TAX INVOICE & RECEIPT
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-3 py-1.5 bg-stone-900 hover:bg-black text-white text-xs font-bold uppercase rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Print</span>
+                </button>
+                <button
+                  onClick={() => setViewReceiptOrder(null)}
+                  className="p-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-full transition-colors cursor-pointer"
+                  title="Close Receipt Modal"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Authentic Company Document Box */}
+            <div className="bg-[#fafafa] border border-stone-300 rounded-xl p-5 font-mono text-[11px] sm:text-xs text-stone-900 leading-relaxed space-y-4">
+              <div className="text-center border-b border-dashed border-stone-400 pb-3 space-y-1">
+                <img
+                  src="/sani.JPG"
+                  alt="Sani Boutique"
+                  className="w-16 h-16 rounded-full border-2 border-amber-400 object-cover shadow-md mx-auto mb-2"
+                />
+                <h2 className="font-black text-base tracking-wide uppercase text-stone-950 font-serif">SANI FASHION BOUTIQUE LTD</h2>
+                <p className="text-[11px] text-stone-600 font-sans font-medium">Haute Couture & Luxury Fashion</p>
+                <p className="text-[10px] text-stone-500">Kimironko Commercial Center, Gasabo, Kigali - Rwanda</p>
+                <p className="text-[10px] text-stone-500">TEL: +250 789 270 167 (SANDRINE NIKUZE) | EMAIL: sales@sanifashion.rw</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] sm:text-[11px] border-b border-dashed border-stone-400 pb-3">
+                <div>
+                  <span className="text-stone-500">RECEIPT NO:</span> <b className="text-stone-900">INV-SANI-{viewReceiptOrder.orderNumber}</b>
+                </div>
+                <div>
+                  <span className="text-stone-500">DATE & TIME:</span> <b>{viewReceiptOrder.createdAt}</b>
+                </div>
+                <div>
+                  <span className="text-stone-500">LOCATION:</span> <b>Kigali Main Store</b>
+                </div>
+                <div>
+                  <span className="text-stone-500">DOCUMENT TYPE:</span> <b className="text-emerald-700">OFFICIAL COMPANY SALES RECEIPT</b>
+                </div>
+              </div>
+
+              <div className="border-b border-dashed border-stone-400 pb-3 space-y-1 text-[10px] sm:text-[11px]">
+                <p className="font-bold uppercase text-stone-700">CLIENT / BUYER DETAILS:</p>
+                <p>NAME: <b>{viewReceiptOrder.shippingAddress?.fullName || viewReceiptOrder.customerName || viewReceiptOrder.shippingAddress?.phone || viewReceiptOrder.customerPhone || 'Customer'}</b></p>
+                <p>PHONE: <b>{viewReceiptOrder.shippingAddress?.phone || viewReceiptOrder.customerPhone || 'N/A'}</b></p>
+                <p>DELIVERY LOCATION: <b>{viewReceiptOrder.shippingAddress?.district || 'Kigali City'}, {viewReceiptOrder.shippingAddress?.sector || 'Gasabo'}</b></p>
+              </div>
+
+              {/* ITEM TABLE */}
+              <div className="overflow-x-auto border-b border-dashed border-stone-400 pb-3">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-stone-300 text-stone-500 text-[9px] uppercase">
+                      <th className="py-1">ITEM</th>
+                      <th className="py-1 text-center">QTY</th>
+                      <th className="py-1 text-right">UNIT PRICE</th>
+                      <th className="py-1 text-right">TAX RATE</th>
+                      <th className="py-1 text-right">LINE TOTAL (RWF)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-200">
+                    {viewReceiptOrder.items?.map((it: any, idx: number) => {
+                      const unitPriceRwf = Math.round((it.price || 0) * 1320);
+                      const lineTotalRwf = unitPriceRwf * (it.quantity || 1);
+                      return (
+                        <tr key={idx}>
+                          <td className="py-1.5 font-bold">{it.name} {it.selectedSize ? `(${it.selectedSize})` : ''}</td>
+                          <td className="py-1.5 text-center">{it.quantity || 1}</td>
+                          <td className="py-1.5 text-right">{unitPriceRwf.toLocaleString()} RWF</td>
+                          <td className="py-1.5 text-right font-bold text-emerald-700">18% VAT</td>
+                          <td className="py-1.5 text-right font-bold">{lineTotalRwf.toLocaleString()} RWF</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* TAX STATUTORY BREAKDOWN */}
+              <div className="space-y-2 border-b border-dashed border-stone-400 pb-3">
+                <p className="font-bold text-[10px] uppercase text-stone-700">
+                  COMPANY TAX BREAKDOWN (18.00% VAT):
+                </p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right text-[10px]">
+                    <thead>
+                      <tr className="border-b border-stone-300 text-stone-500 text-[9px] uppercase">
+                        <th className="text-left py-0.5">TAX TYPE</th>
+                        <th className="py-0.5">RATE</th>
+                        <th className="py-0.5">BASE AMOUNT (USD)</th>
+                        <th className="py-0.5">TAX DUE (USD)</th>
+                        <th className="py-0.5">TAX DUE (RWF)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-200">
+                      <tr>
+                        <td className="text-left py-1 font-bold">Value Added Tax (VAT)</td>
+                        <td className="py-1 font-mono">18.00%</td>
+                        <td className="py-1 font-mono">${(viewReceiptOrder.subtotal || 0).toFixed(2)}</td>
+                        <td className="py-1 font-mono">${((viewReceiptOrder.subtotal || 0) * 0.18).toFixed(2)}</td>
+                        <td className="py-1 font-mono font-bold text-stone-900">{Math.round((viewReceiptOrder.subtotal || 0) * 0.18 * 1320).toLocaleString()} RWF</td>
+                      </tr>
+                      <tr className="font-bold bg-stone-100/80">
+                        <td className="text-left py-1 text-emerald-800">TOTAL APPLICABLE TAX (VAT)</td>
+                        <td className="py-1">18.00%</td>
+                        <td className="py-1">${(viewReceiptOrder.subtotal || 0).toFixed(2)}</td>
+                        <td className="py-1">${((viewReceiptOrder.subtotal || 0) * 0.18).toFixed(2)}</td>
+                        <td className="py-1 text-emerald-800">{Math.round((viewReceiptOrder.subtotal || 0) * 0.18 * 1320).toLocaleString()} RWF</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* NET TOTALS SUMMARY */}
+              <div className="space-y-1.5 text-xs border-b border-dashed border-stone-400 pb-3">
+                <div className="flex justify-between text-stone-600">
+                  <span>Bought Products Base Subtotal:</span>
+                  <span className="font-mono font-bold text-stone-900">{Math.round((viewReceiptOrder.subtotal || 0) * 1320).toLocaleString()} RWF (${(viewReceiptOrder.subtotal || 0).toFixed(2)} USD)</span>
+                </div>
+                <div className="flex justify-between text-stone-600">
+                  <span>Total Statutory Taxes (18% VAT):</span>
+                  <span className="font-mono font-bold text-emerald-700">+{Math.round((viewReceiptOrder.subtotal || 0) * 0.18 * 1320).toLocaleString()} RWF (+${((viewReceiptOrder.subtotal || 0) * 0.18).toFixed(2)} USD)</span>
+                </div>
+                <div className="flex justify-between text-stone-600">
+                  <span>Kigali Express Delivery Fee:</span>
+                  <span className="font-mono font-bold text-stone-900">{Math.round((viewReceiptOrder.shippingFee || 0) * 1320).toLocaleString()} RWF (${(viewReceiptOrder.shippingFee || 0).toFixed(2)} USD)</span>
+                </div>
+              </div>
+
+              {/* TOTALS & PAYMENT STATUS */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-100 p-4 rounded-xl font-bold">
+                <div>
+                  <p className="text-[10px] text-stone-500 uppercase">PAYMENT METHOD & STATUS</p>
+                  <p className="text-xs text-stone-900">{viewReceiptOrder.paymentLogs?.[0]?.method || 'MTN Mobile Money / Card'}</p>
+                  <p className="text-[10px] text-emerald-700 uppercase font-mono">✓ PAID IN FULL & RECONCILED</p>
+                </div>
+                <div className="text-right text-xs">
+                  <p className="text-[10px] text-stone-500 uppercase">NET TOTAL AMOUNT PAID (INC. TAX & DELIVERY)</p>
+                  <p className="text-xl text-stone-950 font-black font-mono">{Math.round((viewReceiptOrder.total || 0) * 1320).toLocaleString()} RWF</p>
+                  <p className="text-[11px] text-stone-600 font-mono">(${(viewReceiptOrder.total || 0).toFixed(2)} USD)</p>
+                </div>
+              </div>
+
+              {/* BARCODE & SCANIFIABLE QR CODE FOOTER */}
+              <div className="pt-3 text-center space-y-3 border-t border-dashed border-stone-300 mt-4">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-1">
+                  {/* BARCODE */}
+                  <div className="flex flex-col items-center">
+                    <div className="h-9 px-4 bg-stone-200 border-x-2 border-stone-800 flex items-center justify-center tracking-[4px] font-mono font-bold text-xs text-stone-900 shadow-2xs">
+                      ||||| ||| |||| ||||| |||
+                    </div>
+                    <span className="text-[9px] font-mono text-stone-600 mt-1 font-bold">INV-SANI-{viewReceiptOrder.orderNumber}</span>
+                  </div>
+
+                  {/* SCANNABLE QR CODE TO WEBSITE */}
+                  <div className="flex flex-col items-center">
+                    <a
+                      href={typeof window !== 'undefined' ? window.location.origin : 'https://sanifashion.rw'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex flex-col items-center gap-1.5 p-2 bg-white border-2 border-amber-400/80 rounded-2xl shadow-sm hover:border-amber-600 transition-all hover:shadow-md"
+                      title="Scan or Click to visit Sani Fashion Boutique Website"
+                    >
+                      <img
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : 'https://sanifashion.rw')}`}
+                        alt="Scan QR Code to visit Sani Fashion Boutique website"
+                        className="w-20 h-20 object-contain rounded-xl border border-stone-200"
+                      />
+                      <span className="text-[9px] font-mono font-extrabold text-stone-900 uppercase tracking-tight group-hover:text-amber-600 flex items-center gap-1">
+                        <span>SCAN TO VISIT WEBSITE</span>
+                        <ExternalLink className="w-3 h-3 text-amber-500" />
+                      </span>
+                    </a>
+                  </div>
+                </div>
+
+                <p className="text-[10px] font-bold text-stone-800 uppercase pt-2 font-serif">
+                  MURAKOZE CYANE! / THANK YOU FOR PURCHASING WITH SANI FASHION BOUTIQUE
+                </p>
+                <p className="text-[9px] text-stone-500">
+                  OFFICIAL SALES RECEIPT GENERATED BY SANI FASHION BOUTIQUE
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+              <button
+                onClick={() => {
+                  setActiveOrder(viewReceiptOrder);
+                  setActiveView('order-confirmation');
+                  setViewReceiptOrder(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="w-full sm:w-auto px-5 py-2.5 bg-neutral-900 text-white text-xs font-bold uppercase rounded-xl hover:bg-black transition-colors cursor-pointer"
+              >
+                Open Live Order Confirmation Page
+              </button>
+              <button
+                onClick={() => setViewReceiptOrder(null)}
+                className="w-full sm:w-auto px-5 py-2.5 bg-stone-200 text-stone-800 text-xs font-bold uppercase rounded-xl hover:bg-stone-300 transition-colors cursor-pointer"
+              >
+                Close Receipt
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -126,7 +126,7 @@ export async function sendSubscriptionConfirmationEmail({
     <div class="footer">
       <p>Sent with care from <strong>SANI FASHION Seller</strong></p>
       <p>Kigali Heights, Level 2, Seller Suite 204, KG 7 Ave, Kigali, Rwanda</p>
-      <p>Need assistance? Reach us at <a href="mailto:contact@sanifashion.rw">contact@sanifashion.rw</a> or WhatsApp +250 788 123 456</p>
+      <p>Need assistance? Reach us at <a href="mailto:contact@sanifashion.rw">contact@sanifashion.rw</a> or WhatsApp +250 789 270 167 (SANDRINE NIKUZE)</p>
     </div>
   </div>
 </body>

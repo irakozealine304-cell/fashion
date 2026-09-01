@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import {
   Search,
   User,
@@ -24,7 +24,7 @@ import Swal from 'sweetalert2';
 export const Header: React.FC = () => {
   const {
     cartCount,
-    wishlistIds,
+    wishlist,
     currentUser,
     isAdminMode,
     setIsAdminMode,
@@ -174,9 +174,9 @@ export const Header: React.FC = () => {
             >
               <div className="relative">
                 <Heart className="w-5 h-5 stroke-[1.5]" />
-                {wishlistIds.length > 0 && (
+                {wishlist.length > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 bg-[#d8611b] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    {wishlistIds.length > 0 ? wishlistIds.length : ''}
+                    {wishlist.length}
                   </span>
                 )}
               </div>
@@ -191,11 +191,17 @@ export const Header: React.FC = () => {
                 aria-label="User Account Menu"
               >
                 {currentUser ? (
-                  <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#d8611b] shadow-xs relative">
+                  <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-[#d8611b] shadow-xs relative bg-neutral-100 flex items-center justify-center">
                     <img
-                      src={getSafeImageUrl(currentUser.avatar)}
-                      alt={currentUser.name}
+                      src={getSafeImageUrl(currentUser.avatar || FB_MAN_AVATAR)}
+                      alt={currentUser.name || 'User Profile'}
                       className="w-full h-full object-cover"
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement;
+                        if (target.src !== FB_MAN_AVATAR) {
+                          target.src = FB_MAN_AVATAR;
+                        }
+                      }}
                     />
                   </div>
                 ) : (
@@ -214,11 +220,17 @@ export const Header: React.FC = () => {
                   {currentUser ? (
                     <>
                       <div className="px-4 py-3 border-b border-neutral-100 flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#d8611b] shadow-xs flex-shrink-0">
+                        <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#d8611b] shadow-xs flex-shrink-0 bg-neutral-100 flex items-center justify-center">
                           <img
-                            src={getSafeImageUrl(currentUser.avatar)}
-                            alt={currentUser.name}
+                            src={getSafeImageUrl(currentUser.avatar || FB_MAN_AVATAR)}
+                            alt={currentUser.name || 'User Profile'}
                             className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const target = e.currentTarget as HTMLImageElement;
+                              if (target.src !== FB_MAN_AVATAR) {
+                                target.src = FB_MAN_AVATAR;
+                              }
+                            }}
                           />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -280,9 +292,11 @@ export const Header: React.FC = () => {
                             <Heart className="w-4 h-4 text-rose-500" />
                             <span>Wishlist</span>
                           </span>
-                          <span className="text-xs bg-neutral-100 px-2 py-0.5 rounded-full font-bold">
-                            {wishlistIds.length > 0 ? wishlistIds.length : ''}
-                          </span>
+                          {wishlist.length > 0 && (
+                            <span className="text-xs bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold">
+                              {wishlist.length}
+                            </span>
+                          )}
                         </button>
 
                         {currentUser.role === 'admin' && (

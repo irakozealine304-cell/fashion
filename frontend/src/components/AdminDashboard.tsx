@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { motion } from 'motion/react';
 import { getSafeImageUrl } from '../lib/utils';
 import {
   TrendingUp,
@@ -52,7 +53,10 @@ import {
   Save,
   RotateCcw,
   Activity,
-  Award
+  Award,
+  UserCheck,
+  UserPlus,
+  Key
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import {
@@ -106,6 +110,9 @@ export const AdminDashboard: React.FC = () => {
     logout,
     auditLogs,
     recordAuditLog,
+    deleteAuditLog,
+    clearAllAuditLogs,
+    createSystemUser,
     isWsConnected,
     isRefreshing,
     refreshAllData
@@ -121,6 +128,7 @@ export const AdminDashboard: React.FC = () => {
     | 'orders'
     | 'payments'
     | 'customers'
+    | 'system_users'
     | 'deliveries'
     | 'drivers'
     | 'inventory'
@@ -160,7 +168,16 @@ export const AdminDashboard: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState('May 10, 2024');
 
   // Selected Sub-Tab inside Reports Tab
-  const [selectedReportTab, setSelectedReportTab] = useState<'sales' | 'inventory' | 'charts'>('sales');
+  const [selectedReportTab, setSelectedReportTab] = useState<'sales' | 'inventory' | 'profitability' | 'charts'>('sales');
+
+  // System User Management State
+  const [isSystemUserModalOpen, setIsSystemUserModalOpen] = useState(false);
+  const [sysUserName, setSysUserName] = useState('');
+  const [sysUserPhone, setSysUserPhone] = useState('');
+  const [sysUserPassword, setSysUserPassword] = useState('');
+  const [sysUserRole, setSysUserRole] = useState<'admin' | 'driver' | 'staff' | 'customer'>('admin');
+  const [selectedExistingUserId, setSelectedExistingUserId] = useState<string>('');
+  const [isSavingSysUser, setIsSavingSysUser] = useState(false);
 
   // Category State for Categories Tab
   const [categoriesList, setCategoriesList] = useState<
@@ -196,9 +213,9 @@ export const AdminDashboard: React.FC = () => {
   const [securityForm, setSecurityForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [prefForm, setPrefForm] = useState({ highContrast: true, emailAlerts: true, compactDensity: false, soundNotifications: true });
   const [profileForm, setProfileForm] = useState({
-    name: currentUser?.name || 'Admin User',
+    name: currentUser?.name || 'SANDRINE NIKUZE',
     email: 'admin@sanifashion.rw',
-    phone: '+250 788 889 900',
+    phone: '+250 789 270 167',
     bio: 'Tailoring bespoke luxury silhouettes and artisanal runway silhouettes for SANI Boutique. Empowering local design craftsmanship through high-end operational management and commercial strategy in Kigali.'
   });
 
@@ -246,12 +263,28 @@ export const AdminDashboard: React.FC = () => {
     });
   };
 
-  const notifications = [
+  const [notificationsList, setNotificationsList] = useState([
     { id: 1, title: 'New Order Received', msg: 'Order SANI-2026-407854 has been placed by Aline Uwase.', time: '2 mins ago', unread: true, icon: ShoppingBag, color: 'text-amber-600', bg: 'bg-amber-50', tab: 'orders' },
     { id: 2, title: 'Payment Verified', msg: 'Payment for order SANI-2026-849201 has been verified by Finance Desk.', time: '1 hour ago', unread: true, icon: CreditCard, color: 'text-emerald-600', bg: 'bg-emerald-50', tab: 'payments' },
     { id: 3, title: 'Driver Assigned', msg: 'Order SANI-2026-407854 has been assigned to driver Rad 312.', time: '3 hours ago', unread: true, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50', tab: 'deliveries' },
     { id: 4, title: 'Stock Alert', msg: 'Product "Black Sequin Plunge Maxi Dress" is running low on stock (2 left).', time: '1 day ago', unread: false, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-50', tab: 'products' }
-  ];
+  ]);
+
+  const markAllNotificationsAsRead = () => {
+    setNotificationsList(prev => prev.map(n => ({ ...n, unread: false })));
+    Swal.fire({
+      toast: true,
+      position: 'top-end',
+      icon: 'success',
+      title: 'All notifications marked as read',
+      showConfirmButton: false,
+      timer: 1500
+    });
+  };
+
+  const markSingleNotificationAsRead = (id: number) => {
+    setNotificationsList(prev => prev.map(n => n.id === id ? { ...n, unread: false } : n));
+  };
   const [payAmount, setPayAmount] = useState<string>('');
   const [payMethod, setPayMethod] = useState<PaymentChannel>('MTN Mobile Money');
   const [payRef, setPayRef] = useState<string>('');
@@ -276,6 +309,7 @@ export const AdminDashboard: React.FC = () => {
     categories: string[];
     colour: string;
     bodyFit: string;
+    purchasePriceRwf: number;
     priceRwf: number;
     originalPriceRwf: number;
     stock: number;
@@ -289,6 +323,7 @@ export const AdminDashboard: React.FC = () => {
     categories: ['Dresses'],
     colour: 'Burgundy',
     bodyFit: 'Regular',
+    purchasePriceRwf: 32000,
     priceRwf: 60000,
     originalPriceRwf: 80000,
     stock: 25,
@@ -539,6 +574,7 @@ export const AdminDashboard: React.FC = () => {
       categories: [initialCategory],
       colour: 'Burgundy',
       bodyFit: 'Regular',
+      purchasePriceRwf: 32000,
       priceRwf: 60000,
       originalPriceRwf: 75000,
       stock: 35,
@@ -565,6 +601,9 @@ export const AdminDashboard: React.FC = () => {
     const origRwf = p.originalPrice
       ? Math.round(p.originalPrice * usdToRwf)
       : Math.round(p.price * 1.25 * usdToRwf);
+    const costRwf = p.purchasePrice
+      ? Math.round(p.purchasePrice * usdToRwf)
+      : Math.round(priceRwf * 0.55);
 
     let dt = '';
     if (p.details) {
@@ -592,6 +631,7 @@ export const AdminDashboard: React.FC = () => {
       categories: p.categories && p.categories.length > 0 ? p.categories : [p.category],
       colour: p.colour || '',
       bodyFit: p.bodyFit || 'Regular',
+      purchasePriceRwf: costRwf,
       priceRwf: priceRwf,
       originalPriceRwf: origRwf,
       stock: p.stock,
@@ -634,6 +674,7 @@ export const AdminDashboard: React.FC = () => {
     // Convert RWF to USD equivalent for storage consistency
     const priceUSD = Number((prodForm.priceRwf / usdToRwf).toFixed(2));
     const originalPriceUSD = Number((prodForm.originalPriceRwf / usdToRwf).toFixed(2));
+    const purchasePriceUSD = Number(((prodForm.purchasePriceRwf || Math.round(prodForm.priceRwf * 0.55)) / usdToRwf).toFixed(2));
 
     const categoryCode = (selectedCats[0] || 'DRS').substring(0, 3).toUpperCase();
     const finalSku = prodForm.sku && prodForm.sku.trim().length > 0
@@ -673,6 +714,7 @@ export const AdminDashboard: React.FC = () => {
         bodyFit: prodForm.bodyFit,
         price: priceUSD,
         originalPrice: originalPriceUSD,
+        purchasePrice: purchasePriceUSD,
         stock: calculatedStock,
         description: prodForm.description,
         images: imagesList,
@@ -706,6 +748,7 @@ export const AdminDashboard: React.FC = () => {
         categories: selectedCats,
         price: priceUSD,
         originalPrice: originalPriceUSD,
+        purchasePrice: purchasePriceUSD,
         stock: calculatedStock,
         rating: 4.9,
         reviewCount: 1,
@@ -761,6 +804,16 @@ export const AdminDashboard: React.FC = () => {
   };
 
   // Payment Recording Handler
+  const openPaymentModal = (order: Order) => {
+    setPaymentModalOrder(order);
+    const remainingUsd = order.remainingBalance ?? order.total;
+    const initialRwf = Math.round((remainingUsd > 0 ? remainingUsd : order.total) * usdToRwf);
+    setPayAmount(String(initialRwf));
+    setPayMethod((order.paymentChannel as any) || 'MTN Mobile Money');
+    setPayRef(order.paymentRef || `REF-${Math.floor(100000 + Math.random() * 900000)}`);
+    setPayNotes('Verification desk payment logging');
+  };
+
   const handleConfirmPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!paymentModalOrder || !payAmount || Number(payAmount) <= 0) return;
@@ -780,7 +833,7 @@ export const AdminDashboard: React.FC = () => {
       Swal.fire({
         icon: 'success',
         title: 'Payment Recorded',
-        text: `Recorded payment for ${paymentModalOrder.orderNumber}`,
+        text: `Recorded payment of ${Number(payAmount).toLocaleString()} RWF for ${paymentModalOrder.orderNumber}`,
         timer: 1800,
         showConfirmButton: false
       });
@@ -923,6 +976,49 @@ export const AdminDashboard: React.FC = () => {
         return sum + Math.round(o.amountPaid * usdToRwf);
       }, 0);
   }, [orders, usdToRwf]);
+
+  // Comprehensive Financial Metrics (Revenue, Purchasing Price Expenses, Net Profit, Margin)
+  const financialMetrics = useMemo(() => {
+    let revRwf = 0;
+    let expRwf = 0;
+
+    orders
+      .filter((o) => o.orderStatus !== 'Cancelled')
+      .forEach((o) => {
+        const paidRwf = (o as any).totalPaidRwf || (o as any).amountPaidRwf;
+        const orderRev = paidRwf && paidRwf > 0 ? paidRwf : Math.round(o.amountPaid * usdToRwf);
+        revRwf += orderRev;
+
+        if (o.items && o.items.length > 0) {
+          o.items.forEach((item) => {
+            const prod = products.find(
+              (p) => p.id === item.productId || p.name.toLowerCase() === item.name.toLowerCase()
+            );
+            const purchasePriceUSD = prod?.purchasePrice !== undefined ? prod.purchasePrice : item.price * 0.55;
+            expRwf += Math.round(purchasePriceUSD * (item.quantity || 1) * usdToRwf);
+          });
+        } else {
+          expRwf += Math.round(orderRev * 0.55);
+        }
+      });
+
+    if (expRwf === 0 && revRwf > 0) {
+      expRwf = Math.round(revRwf * 0.55);
+    }
+
+    const profitRwf = revRwf - expRwf;
+    const marginPercent = revRwf > 0 ? Number(((profitRwf / revRwf) * 100).toFixed(1)) : 45.0;
+
+    return {
+      revenueRwf: revRwf,
+      expensesRwf: expRwf,
+      profitRwf: profitRwf,
+      revenueUSD: Number((revRwf / usdToRwf).toFixed(2)),
+      expensesUSD: Number((expRwf / usdToRwf).toFixed(2)),
+      profitUSD: Number((profitRwf / usdToRwf).toFixed(2)),
+      marginPercent
+    };
+  }, [orders, products, usdToRwf]);
 
   // Real Orders Requiring Attention breakdown
   const pendingPaymentCount = orders.filter(
@@ -1180,34 +1276,27 @@ export const AdminDashboard: React.FC = () => {
         }`}
       >
         <div>
-          {/* SANI LOGO BRANDING */}
+          {/* SANI PHOTO BRANDING */}
           <div className="flex items-center justify-between pb-6 pt-2 px-2 border-b border-stone-700/50">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl overflow-hidden bg-gradient-to-tr from-stone-800 to-stone-700 flex items-center justify-center text-white shadow-md shadow-stone-900/30 border border-stone-700/50 flex-shrink-0">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-amber-400 shadow-md flex-shrink-0 bg-stone-800">
                 <img
-                  src="/src/assets/images/sani_boutique_logo_1787594990904.jpg"
-                  alt="Sani"
-                  className="w-full h-full object-cover"
+                  src="/sani.JPG"
+                  alt="Sani Boutique"
+                  className="w-full h-full object-cover object-center"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = 'none';
-                    const parent = (e.target as HTMLElement).parentElement;
-                    if (parent && !parent.querySelector('.fallback-s-logo')) {
-                      const fallback = document.createElement('div');
-                      fallback.className = "fallback-s-logo w-full h-full bg-gradient-to-tr from-stone-600 to-amber-500 flex items-center justify-center text-white font-black text-sm font-serif";
-                      fallback.innerText = "S";
-                      parent.appendChild(fallback);
-                    }
+                    (e.target as HTMLImageElement).src = '/sani.JPG';
                   }}
                 />
               </div>
               <div>
-                <h1 className="text-xl font-black text-white tracking-wide leading-none font-serif">Sani</h1>
-                <p className="text-[10px] text-stone-400 tracking-wider uppercase mt-0.5">Boutique Admin</p>
+                <h1 className="text-xl font-black text-white tracking-wide leading-none font-serif">Sani Boutique</h1>
+                <p className="text-[10px] text-amber-400 font-bold tracking-wider uppercase mt-1">Boutique Executive Admin</p>
               </div>
             </div>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden text-stone-400 hover:text-white p-1"
+              className="lg:hidden text-stone-400 hover:text-white p-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1223,6 +1312,7 @@ export const AdminDashboard: React.FC = () => {
               { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: realOrdersCount > 0 ? String(realOrdersCount) : null },
               { id: 'payments', label: 'Payments', icon: CreditCard, badge: realPaymentsCount > 0 ? String(realPaymentsCount) : null },
               { id: 'customers', label: 'Customers', icon: Users, badge: null },
+              { id: 'system_users', label: 'System Users', icon: UserCheck, badge: null },
               { id: 'deliveries', label: 'Deliveries', icon: Truck, badge: realDeliveriesCount > 0 ? String(realDeliveriesCount) : null },
               { id: 'promotions', label: 'Promotions', icon: Percent, badge: null },
               { id: 'reviews', label: 'Reviews', icon: Star, badge: null },
@@ -1336,9 +1426,9 @@ export const AdminDashboard: React.FC = () => {
                 className="relative p-1.5 text-stone-600 hover:text-stone-900 transition-colors focus:outline-none cursor-pointer"
               >
                 <Bell className="w-5 h-5" />
-                {notifications.filter(n => n.unread).length > 0 && (
+                {notificationsList.filter(n => n.unread).length > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center w-4 h-4 rounded-full bg-[#ea580c] text-white text-[8px] font-black border-2 border-white">
-                    {notifications.filter(n => n.unread).length}
+                    {notificationsList.filter(n => n.unread).length}
                   </span>
                 )}
               </button>
@@ -1352,33 +1442,49 @@ export const AdminDashboard: React.FC = () => {
                   <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-stone-200 shadow-xl z-50 overflow-hidden divide-y divide-stone-100">
                     <div className="p-4 flex items-center justify-between bg-stone-50/50">
                       <h4 className="text-xs font-black text-stone-900 uppercase tracking-widest">Recent Activity</h4>
-                      <button 
-                        onClick={() => {
-                          handleTabChange('notifications', 'Notifications');
-                          setIsNotificationsOpen(false);
-                        }}
-                        className="text-[10px] font-bold text-stone-500 hover:text-stone-900 cursor-pointer"
-                      >
-                        View All
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {notificationsList.some(n => n.unread) && (
+                          <button
+                            onClick={markAllNotificationsAsRead}
+                            className="text-[10px] font-bold text-amber-600 hover:text-amber-700 cursor-pointer"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                        <button 
+                          onClick={() => {
+                            handleTabChange('notifications', 'Notifications');
+                            setIsNotificationsOpen(false);
+                          }}
+                          className="text-[10px] font-bold text-stone-500 hover:text-stone-900 cursor-pointer"
+                        >
+                          View All
+                        </button>
+                      </div>
                     </div>
-                    <div className="max-h-96 overflow-y-auto">
-                      {notifications.map(n => {
+                    <div className="max-h-96 overflow-y-auto divide-y divide-stone-100">
+                      {notificationsList.map(n => {
                         const Icon = n.icon;
                         return (
                           <button 
                             key={n.id} 
                             onClick={() => {
+                              markSingleNotificationAsRead(n.id);
                               handleTabChange(n.tab as any, n.title);
                               setIsNotificationsOpen(false);
                             }}
-                            className="w-full p-4 flex gap-3 hover:bg-stone-50 transition-all text-left cursor-pointer"
+                            className={`w-full p-4 flex gap-3 hover:bg-stone-50 transition-all text-left cursor-pointer relative ${
+                              n.unread ? 'bg-amber-50/30 font-semibold' : ''
+                            }`}
                           >
                             <div className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center ${n.bg} ${n.color}`}>
                               <Icon className="w-4 h-4" />
                             </div>
-                            <div className="space-y-0.5">
-                              <p className="text-[11px] font-bold text-stone-900">{n.title}</p>
+                            <div className="space-y-0.5 flex-1 min-w-0">
+                              <div className="flex items-center justify-between">
+                                <p className="text-[11px] font-bold text-stone-900 truncate">{n.title}</p>
+                                {n.unread && <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>}
+                              </div>
                               <p className="text-[10px] text-stone-500 line-clamp-1">{n.msg}</p>
                               <p className="text-[9px] text-stone-400 font-mono">{n.time}</p>
                             </div>
@@ -1501,87 +1607,207 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 ) : (
                 <div className="space-y-8">
-              {/* PAGE TITLE & UPDATED TIME */}
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <h2 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">Dashboard</h2>
-                  <p className="text-xs text-stone-500 mt-1">Updated {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}PM</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="relative self-start sm:self-auto">
-                    <select
-                      value={selectedDate}
-                      onChange={(e) => setSelectedDate(e.target.value)}
-                      className="appearance-none bg-white border border-stone-200 rounded-xl px-4 py-2 pr-9 text-xs font-bold text-stone-800 shadow-2xs cursor-pointer focus:outline-none focus:border-stone-400"
-                    >
-                      <option value="May 10, 2024">May 10, 2024</option>
-                      <option value="Today">Today (Live)</option>
-                      <option value="This Week">This Week</option>
-                      <option value="This Month">This Month</option>
-                    </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
-                </div>
-              </div>
+                  {/* UNFORGETTABLE ANIMATED DYNAMIC GREETING BANNER */}
+                  {(() => {
+                    const currentHour = new Date().getHours();
+                    let salutation = 'Good morning';
+                    let periodTag = 'Morning Edition';
+                    let emoji = '🌅';
+                    let subtext = 'Wishing you an inspiring, productive, and prosperous day running Sani Fashion Boutique.';
 
-              {/* ROW 1: 4 TOP METRIC CARDS */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Card 1: TOTAL REVENUE (Soft Warm Peach Tint) */}
-                <div className="bg-[#fcf5f0] border border-[#f2dac9] rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
+                    if (currentHour >= 12 && currentHour < 18) {
+                      salutation = 'Good afternoon';
+                      periodTag = 'Afternoon Edition';
+                      emoji = '☀️';
+                      subtext = 'Welcome back! Here is your real-time store performance and financial analytics dashboard.';
+                    } else if (currentHour >= 18 || currentHour < 5) {
+                      salutation = 'Good evening';
+                      periodTag = 'Evening Edition';
+                      emoji = '🌙';
+                      subtext = 'Wrap up your business day with a clear view of today’s orders, sales revenue, and inventory.';
+                    }
+
+                    const userName = currentUser?.name || 'Sani Executive';
+
+                    return (
+                      <motion.div
+                        initial={{ opacity: 0, y: -20, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950 p-6 sm:p-8 text-white shadow-xl border border-stone-800/80"
+                      >
+                        {/* Background Animated Radial Glow Effects */}
+                        <motion.div
+                          className="absolute -top-24 -right-24 w-80 h-80 bg-gradient-to-br from-amber-500/25 via-orange-500/15 to-transparent rounded-full blur-3xl pointer-events-none"
+                          animate={{
+                            scale: [1, 1.25, 1],
+                            opacity: [0.5, 0.85, 0.5],
+                          }}
+                          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                        />
+                        <motion.div
+                          className="absolute -bottom-20 -left-20 w-64 h-64 bg-amber-600/10 rounded-full blur-2xl pointer-events-none"
+                          animate={{
+                            scale: [1, 1.2, 1],
+                          }}
+                          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+                        />
+
+                        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                          <div className="space-y-2 max-w-2xl">
+                            {/* Date Badge */}
+                            <div className="flex items-center gap-3 flex-wrap">
+                              <span className="text-[11px] font-mono text-stone-300 bg-white/10 px-3 py-1 rounded-full border border-white/10 backdrop-blur-md">
+                                {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+                              </span>
+                            </div>
+
+                            {/* Animated Greeting Heading using Lobster Two, Marcellus, Playfair Display */}
+                            <div className="pt-1">
+                              <motion.h1
+                                initial={{ opacity: 0, x: -15 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.15, duration: 0.6 }}
+                                className="text-3xl sm:text-4xl md:text-5xl font-normal leading-tight tracking-wide"
+                              >
+                                <span className="font-['Lobster_Two'] italic text-amber-300 mr-2 drop-shadow-md">
+                                  {salutation},
+                                </span>
+                                <span className="font-['Playfair_Display'] font-extrabold text-white tracking-tight">
+                                  {userName}
+                                </span>
+                              </motion.h1>
+                            </div>
+
+                            {/* Subtext using Marcellus font */}
+                            <motion.p
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              transition={{ delay: 0.3, duration: 0.6 }}
+                              className="text-xs sm:text-sm text-stone-300 font-['Marcellus'] leading-relaxed pt-1"
+                            >
+                              {subtext}
+                            </motion.p>
+                          </div>
+
+                          {/* Right side live time indicator */}
+                          <motion.div
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: 0.35, duration: 0.5 }}
+                            className="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 shrink-0"
+                          >
+                            <div className="flex items-center gap-2 text-stone-300 text-xs font-mono bg-stone-900/80 px-4 py-2 rounded-2xl border border-stone-800 backdrop-blur-md">
+                              <Clock className="w-3.5 h-3.5 text-amber-400" />
+                              <span>{new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                            </div>
+                          </motion.div>
+                        </div>
+                      </motion.div>
+                    );
+                  })()}
+
+                  {/* PAGE TITLE & UPDATED TIME */}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h2 className="text-3xl font-serif font-bold text-stone-900 tracking-tight">Dashboard Overview</h2>
+                      <p className="text-xs text-stone-500 mt-1">Updated {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="relative self-start sm:self-auto">
+                        <select
+                          value={selectedDate}
+                          onChange={(e) => setSelectedDate(e.target.value)}
+                          className="appearance-none bg-white border border-stone-200 rounded-xl px-4 py-2 pr-9 text-xs font-bold text-stone-800 shadow-2xs cursor-pointer focus:outline-none focus:border-stone-400"
+                        >
+                          <option value="May 10, 2024">May 10, 2024</option>
+                          <option value="Today">Today (Live)</option>
+                          <option value="This Week">This Week</option>
+                          <option value="This Month">This Month</option>
+                        </select>
+                        <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
+
+              {/* ROW 1: TOP FINANCIAL & OPERATIONAL METRIC CARDS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                {/* Card 1: REVENUE (Sold Goods) */}
+                <div className="bg-[#fcf5f0] border border-[#f2dac9] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider text-stone-600">TOTAL REVENUE</p>
-                      <h3 className="text-2xl font-black text-stone-900 tracking-tight mt-1">
-                        {totalRevenueRwf.toLocaleString()} <span className="text-sm font-bold text-stone-700">RWF</span>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-orange-950">REVENUE (SOLD GOODS)</p>
+                      <h3 className="text-xl font-black text-stone-900 tracking-tight mt-1 font-mono">
+                        {financialMetrics.revenueRwf.toLocaleString()} <span className="text-xs font-bold text-stone-600">RWF</span>
                       </h3>
-                      <p className="text-[11px] text-stone-500 mt-1">This month: {totalRevenueRwf.toLocaleString()} RWF</p>
+                      <p className="text-[10px] text-stone-500 font-medium mt-1">${financialMetrics.revenueUSD.toLocaleString()} USD total sales</p>
                     </div>
-                    <div className="p-2 rounded-xl bg-orange-100/60 text-orange-700 border border-orange-200/50">
+                    <div className="p-2 rounded-xl bg-orange-100 text-orange-700 border border-orange-200/60 shrink-0">
                       <TrendingUp className="w-4 h-4" />
                     </div>
                   </div>
                 </div>
 
-                {/* Card 2: TOTAL ORDERS */}
-                <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
+                {/* Card 2: EXPENSES (Purchasing Price / Cost) */}
+                <div className="bg-[#fef2f2] border border-[#fecaca] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">TOTAL ORDERS</p>
-                      <h3 className="text-2xl font-black text-stone-900 tracking-tight mt-1">{orders.length}</h3>
-                      <p className="text-[11px] font-bold text-rose-600 mt-1">-100.0% vs yesterday</p>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-rose-950">EXPENSES (PURCHASE PRICE)</p>
+                      <h3 className="text-xl font-black text-stone-900 tracking-tight mt-1 font-mono">
+                        {financialMetrics.expensesRwf.toLocaleString()} <span className="text-xs font-bold text-stone-600">RWF</span>
+                      </h3>
+                      <p className="text-[10px] text-stone-500 font-medium mt-1">${financialMetrics.expensesUSD.toLocaleString()} USD cost of goods</p>
                     </div>
-                    <div className="p-2 rounded-xl bg-stone-100 text-stone-600 border border-stone-200/50">
+                    <div className="p-2 rounded-xl bg-rose-100 text-rose-700 border border-rose-200/60 shrink-0">
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 3: NET PROFIT */}
+                <div className="bg-[#f0fdf4] border border-[#bbf7d0] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-emerald-950">NET PROFIT</p>
+                      <h3 className="text-xl font-black text-emerald-950 tracking-tight mt-1 font-mono">
+                        {financialMetrics.profitRwf.toLocaleString()} <span className="text-xs font-bold text-emerald-800">RWF</span>
+                      </h3>
+                      <div className="flex items-center gap-1 mt-1">
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-200/80 px-2 py-0.5 rounded-full">
+                          {financialMetrics.marginPercent}% Profit Margin
+                        </span>
+                      </div>
+                    </div>
+                    <div className="p-2 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-200/60 shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 4: TOTAL ORDERS */}
+                <div className="bg-white border border-stone-200/80 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-stone-500">TOTAL ORDERS</p>
+                      <h3 className="text-xl font-black text-stone-900 tracking-tight mt-1">{orders.length}</h3>
+                      <p className="text-[10px] text-stone-400 mt-1">Recorded sales orders</p>
+                    </div>
+                    <div className="p-2 rounded-xl bg-stone-100 text-stone-600 border border-stone-200/50 shrink-0">
                       <ShoppingBag className="w-4 h-4" />
                     </div>
                   </div>
                 </div>
 
-                {/* Card 3: TOTAL CUSTOMERS */}
-                <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
+                {/* Card 5: TOTAL CUSTOMERS */}
+                <div className="bg-white border border-stone-200/80 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">TOTAL CUSTOMERS</p>
-                      <h3 className="text-2xl font-black text-stone-900 tracking-tight mt-1">{users.length || 6}</h3>
-                      <p className="text-[11px] text-stone-400 mt-1">Registered clients</p>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-stone-500">TOTAL CUSTOMERS</p>
+                      <h3 className="text-xl font-black text-stone-900 tracking-tight mt-1">{users.length || 6}</h3>
+                      <p className="text-[10px] text-stone-400 mt-1">Registered clients</p>
                     </div>
-                    <div className="p-2 rounded-xl bg-stone-100 text-stone-600 border border-stone-200/50">
+                    <div className="p-2 rounded-xl bg-stone-100 text-stone-600 border border-stone-200/50 shrink-0">
                       <Users className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card 4: AWAITING PAYMENT */}
-                <div className="bg-white border border-stone-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-[11px] font-black uppercase tracking-wider text-stone-500">AWAITING PAYMENT</p>
-                      <h3 className="text-2xl font-black text-stone-900 tracking-tight mt-1">
-                        {orders.filter(o => o.paymentStatus === 'Unpaid' || o.paymentStatus === 'Partially Paid').length}
-                      </h3>
-                      <p className="text-[11px] font-bold text-emerald-600 mt-1">All clear</p>
-                    </div>
-                    <div className="p-2 rounded-xl bg-stone-100 text-stone-600 border border-stone-200/50">
-                      <Clock className="w-4 h-4" />
                     </div>
                   </div>
                 </div>
@@ -2380,10 +2606,11 @@ export const AdminDashboard: React.FC = () => {
                             <td className="p-4 text-right">
                               {o.paymentStatus !== 'Fully Paid' && (
                                 <button
-                                  onClick={() => setPaymentModalOrder(o)}
-                                  className="px-3 py-1.5 bg-black hover:bg-stone-800 text-white text-[11px] font-bold rounded-lg transition-all"
+                                  onClick={() => openPaymentModal(o)}
+                                  className="px-3 py-1.5 bg-[#d8611b] hover:bg-[#c05517] text-white text-[11px] font-bold rounded-lg transition-all shadow-xs cursor-pointer flex items-center gap-1 ml-auto"
                                 >
-                                  Record Payment
+                                  <CreditCard className="w-3.5 h-3.5" />
+                                  <span>Record Payment</span>
                                 </button>
                               )}
                             </td>
@@ -2722,6 +2949,16 @@ export const AdminDashboard: React.FC = () => {
 
                           {/* Action Buttons */}
                           <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center gap-2">
+                            {/* Record Payment Fast Trigger */}
+                            {o.paymentStatus !== 'Fully Paid' && (
+                              <button
+                                onClick={() => openPaymentModal(o)}
+                                className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                              >
+                                <CreditCard className="w-3.5 h-3.5" />
+                                <span>Record Payment</span>
+                              </button>
+                            )}
                             {/* Mark as Packaged Fast Trigger */}
                             {['Payment Verified', 'Processing'].includes(o.orderStatus) && (
                               <button
@@ -3096,10 +3333,10 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               {/* Reports Sub-navigation */}
-              <div className="flex border-b border-stone-200 bg-white p-1 rounded-xl border">
+              <div className="flex border-b border-stone-200 bg-white p-1 rounded-xl border flex-wrap">
                 <button
                   onClick={() => setSelectedReportTab('sales')}
-                  className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-lg transition-all ${
+                  className={`flex-1 sm:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${
                     selectedReportTab === 'sales'
                       ? 'bg-black text-white shadow-xs'
                       : 'text-stone-500 hover:text-stone-900'
@@ -3109,7 +3346,7 @@ export const AdminDashboard: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setSelectedReportTab('inventory')}
-                  className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-lg transition-all ${
+                  className={`flex-1 sm:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${
                     selectedReportTab === 'inventory'
                       ? 'bg-black text-white shadow-xs'
                       : 'text-stone-500 hover:text-stone-900'
@@ -3118,8 +3355,18 @@ export const AdminDashboard: React.FC = () => {
                   Inventory Distribution
                 </button>
                 <button
+                  onClick={() => setSelectedReportTab('profitability')}
+                  className={`flex-1 sm:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${
+                    selectedReportTab === 'profitability'
+                      ? 'bg-black text-white shadow-xs'
+                      : 'text-stone-500 hover:text-stone-900'
+                  }`}
+                >
+                  Product Profitability & Pricing
+                </button>
+                <button
                   onClick={() => setSelectedReportTab('charts')}
-                  className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs font-bold rounded-lg transition-all ${
+                  className={`flex-1 sm:flex-initial px-4 py-2 text-xs font-bold rounded-lg transition-all ${
                     selectedReportTab === 'charts'
                       ? 'bg-black text-white shadow-xs'
                       : 'text-stone-500 hover:text-stone-900'
@@ -3132,56 +3379,81 @@ export const AdminDashboard: React.FC = () => {
               {/* TAB CONTENT: SALES PERFORMANCE */}
               {selectedReportTab === 'sales' && (
                 <div className="space-y-6">
-                  {/* Overview Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                    <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-                      <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Gross Revenue</p>
-                      <p className="text-3xl font-black text-stone-900 tracking-tight">
-                        {totalRevenueRwf.toLocaleString()} <span className="text-sm text-stone-500 font-bold">RWF</span>
+                  {/* Financial Overview Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div className="bg-[#fcf5f0] border border-[#f2dac9] p-5 rounded-2xl shadow-2xs space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-orange-950">GROSS REVENUE (SOLD GOODS)</p>
+                      <p className="text-2xl font-black text-stone-900 tracking-tight font-mono">
+                        {financialMetrics.revenueRwf.toLocaleString()} <span className="text-xs font-bold text-stone-600">RWF</span>
                       </p>
-                      <p className="text-[11px] text-emerald-600 font-bold">+22.4% vs last period</p>
+                      <p className="text-[10px] text-stone-500 font-medium">${financialMetrics.revenueUSD.toLocaleString()} USD total sales</p>
                     </div>
-                    <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-                      <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Average Order Value</p>
-                      <p className="text-3xl font-black text-stone-900 tracking-tight font-mono">
+                    <div className="bg-[#fef2f2] border border-[#fecaca] p-5 rounded-2xl shadow-2xs space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-rose-950">EXPENSES (PURCHASE COST)</p>
+                      <p className="text-2xl font-black text-stone-900 tracking-tight font-mono">
+                        {financialMetrics.expensesRwf.toLocaleString()} <span className="text-xs font-bold text-stone-600">RWF</span>
+                      </p>
+                      <p className="text-[10px] text-stone-500 font-medium">${financialMetrics.expensesUSD.toLocaleString()} USD cost of goods</p>
+                    </div>
+                    <div className="bg-[#f0fdf4] border border-[#bbf7d0] p-5 rounded-2xl shadow-2xs space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-emerald-950">NET PROFIT</p>
+                      <p className="text-2xl font-black text-emerald-950 tracking-tight font-mono">
+                        {financialMetrics.profitRwf.toLocaleString()} <span className="text-xs font-bold text-emerald-800">RWF</span>
+                      </p>
+                      <p className="text-[10px] text-emerald-700 font-bold">{financialMetrics.marginPercent}% Net Profit Margin</p>
+                    </div>
+                    <div className="bg-white border border-stone-200 p-5 rounded-2xl shadow-2xs space-y-1">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-stone-500">AVG ORDER VALUE</p>
+                      <p className="text-2xl font-black text-stone-900 tracking-tight font-mono">
                         {orders.length > 0
-                          ? Math.round(totalRevenueRwf / orders.length).toLocaleString()
-                          : '85,000'}{' '}
-                        <span className="text-sm text-stone-500 font-bold">RWF</span>
+                          ? Math.round(financialMetrics.revenueRwf / orders.length).toLocaleString()
+                          : '0'}{' '}
+                        <span className="text-xs font-bold text-stone-500">RWF</span>
                       </p>
-                      <p className="text-[11px] text-stone-400">Calculated over active orders</p>
-                    </div>
-                    <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-                      <p className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Delivered Orders</p>
-                      <p className="text-3xl font-black text-stone-900 tracking-tight">
-                        {orders.filter((o) => o.orderStatus === 'Delivered').length} / {orders.length}
-                      </p>
-                      <p className="text-[11px] text-emerald-600 font-bold">High fulfillment rate</p>
+                      <p className="text-[10px] text-stone-400">Calculated across active orders</p>
                     </div>
                   </div>
 
                   {/* Sales Breakdown table */}
                   <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
-                    <div className="p-4 border-b border-stone-100 bg-stone-50/50">
-                      <h3 className="font-bold text-stone-900 text-sm">Detailed Orders Journal</h3>
+                    <div className="p-4 border-b border-stone-100 bg-stone-50/50 flex items-center justify-between">
+                      <h3 className="font-bold text-stone-900 text-sm">Detailed Financial Sales Journal</h3>
+                      <span className="text-xs text-stone-500 font-medium">{orders.length} orders recorded</span>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
                           <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider text-[10px]">
-                            <th className="p-4">Receipt/Order #</th>
+                            <th className="p-4">Receipt / Order #</th>
                             <th className="p-4">Customer Details</th>
                             <th className="p-4">Payment Channel</th>
                             <th className="p-4">Recorded Date</th>
                             <th className="p-4 text-right">Revenue (RWF)</th>
+                            <th className="p-4 text-right">Purchase Cost (RWF)</th>
+                            <th className="p-4 text-right">Net Profit (RWF)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100 font-semibold text-stone-800">
                           {orders.map((o) => {
                             const paidRwf = (o as any).totalPaidRwf;
-                            const amountRwf = paidRwf
+                            const revRwf = paidRwf
                               ? paidRwf
                               : Math.round(o.total * usdToRwf);
+
+                            let costRwf = 0;
+                            if (o.items && o.items.length > 0) {
+                              o.items.forEach((item) => {
+                                const prod = products.find(
+                                  (p) => p.id === item.productId || p.name.toLowerCase() === item.name.toLowerCase()
+                                );
+                                const costUSD = prod?.purchasePrice !== undefined ? prod.purchasePrice : item.price * 0.55;
+                                costRwf += Math.round(costUSD * (item.quantity || 1) * usdToRwf);
+                              });
+                            } else {
+                              costRwf = Math.round(revRwf * 0.55);
+                            }
+
+                            const profitRwf = revRwf - costRwf;
 
                             return (
                               <tr key={o.id} className="hover:bg-stone-50 transition-colors">
@@ -3192,7 +3464,9 @@ export const AdminDashboard: React.FC = () => {
                                 </td>
                                 <td className="p-4 text-stone-600">{o.paymentChannel || 'MTN Mobile Money'}</td>
                                 <td className="p-4 text-stone-500">{new Date(o.createdAt).toLocaleDateString('en-US', { dateStyle: 'medium' })}</td>
-                                <td className="p-4 text-right font-bold text-stone-950 font-mono">{amountRwf.toLocaleString()} RWF</td>
+                                <td className="p-4 text-right font-bold text-stone-950 font-mono">{revRwf.toLocaleString()} RWF</td>
+                                <td className="p-4 text-right font-medium text-rose-700 font-mono">{costRwf.toLocaleString()} RWF</td>
+                                <td className="p-4 text-right font-bold text-emerald-700 font-mono">+{profitRwf.toLocaleString()} RWF</td>
                               </tr>
                             );
                           })}
@@ -3270,6 +3544,149 @@ export const AdminDashboard: React.FC = () => {
                       </table>
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* TAB CONTENT: PRODUCT PROFITABILITY & PRICING ANALYSIS */}
+              {selectedReportTab === 'profitability' && (
+                <div className="space-y-6">
+                  {/* Catalog Financial Summary */}
+                  {(() => {
+                    let totalCatalogPurchaseRwf = 0;
+                    let totalCatalogRetailRwf = 0;
+
+                    products.forEach((p) => {
+                      const costUSD = p.purchasePrice !== undefined ? p.purchasePrice : p.price * 0.55;
+                      const qty = p.stock || 1;
+                      totalCatalogPurchaseRwf += Math.round(costUSD * qty * usdToRwf);
+                      totalCatalogRetailRwf += Math.round(p.price * qty * usdToRwf);
+                    });
+
+                    const potentialProfitRwf = totalCatalogRetailRwf - totalCatalogPurchaseRwf;
+                    const avgMargin = totalCatalogRetailRwf > 0
+                      ? (((totalCatalogRetailRwf - totalCatalogPurchaseRwf) / totalCatalogRetailRwf) * 100).toFixed(1)
+                      : '45.0';
+
+                    return (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                          <div className="bg-white border border-stone-200 p-5 rounded-2xl shadow-2xs space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-stone-500">CATALOG COST VALUE</p>
+                            <p className="text-2xl font-black text-rose-950 tracking-tight font-mono">
+                              {totalCatalogPurchaseRwf.toLocaleString()} <span className="text-xs font-bold text-stone-500">RWF</span>
+                            </p>
+                            <p className="text-[10px] text-stone-400">Total cost to purchase stock</p>
+                          </div>
+                          <div className="bg-white border border-stone-200 p-5 rounded-2xl shadow-2xs space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-stone-500">CATALOG RETAIL VALUE</p>
+                            <p className="text-2xl font-black text-stone-900 tracking-tight font-mono">
+                              {totalCatalogRetailRwf.toLocaleString()} <span className="text-xs font-bold text-stone-500">RWF</span>
+                            </p>
+                            <p className="text-[10px] text-stone-400">Total expected sales value</p>
+                          </div>
+                          <div className="bg-[#f0fdf4] border border-[#bbf7d0] p-5 rounded-2xl shadow-2xs space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-emerald-950">POTENTIAL STOCK PROFIT</p>
+                            <p className="text-2xl font-black text-emerald-950 tracking-tight font-mono">
+                              {potentialProfitRwf.toLocaleString()} <span className="text-xs font-bold text-emerald-800">RWF</span>
+                            </p>
+                            <p className="text-[10px] text-emerald-700 font-bold">Unrealized catalog margin</p>
+                          </div>
+                          <div className="bg-stone-900 text-white p-5 rounded-2xl shadow-2xs space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-stone-300">AVG MARGIN</p>
+                            <p className="text-2xl font-black tracking-tight font-mono text-amber-400">
+                              {avgMargin}%
+                            </p>
+                            <p className="text-[10px] text-stone-400">Average markup margin</p>
+                          </div>
+                        </div>
+
+                        {/* Detailed Product Profitability Table */}
+                        <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
+                          <div className="p-4 border-b border-stone-100 bg-stone-50/50 flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-stone-900 text-sm">Product Pricing & Unit Margin Breakdown</h3>
+                              <p className="text-[11px] text-stone-500">Compare purchasing costs vs selling prices across all {products.length} boutique styles</p>
+                            </div>
+                          </div>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs">
+                              <thead>
+                                <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider text-[10px]">
+                                  <th className="p-4">SKU & Item Name</th>
+                                  <th className="p-4">Category</th>
+                                  <th className="p-4 text-right">Purchase Price (RWF)</th>
+                                  <th className="p-4 text-right">Selling Price (RWF)</th>
+                                  <th className="p-4 text-right">Profit / Unit (RWF)</th>
+                                  <th className="p-4 text-center">Margin %</th>
+                                  <th className="p-4 text-center">In Stock</th>
+                                  <th className="p-4 text-right">Total Stock Profit Potential</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-stone-100 font-semibold text-stone-800">
+                                {products.map((p) => {
+                                  const sellRwf = Math.round(p.price * usdToRwf);
+                                  const costUSD = p.purchasePrice !== undefined ? p.purchasePrice : p.price * 0.55;
+                                  const costRwf = Math.round(costUSD * usdToRwf);
+                                  const profitPerUnit = Math.max(0, sellRwf - costRwf);
+                                  const marginPct = sellRwf > 0 ? (((sellRwf - costRwf) / sellRwf) * 100).toFixed(1) : '0';
+                                  const totalStockProfit = profitPerUnit * (p.stock || 0);
+
+                                  return (
+                                    <tr key={p.id} className="hover:bg-stone-50 transition-colors">
+                                      <td className="p-4">
+                                        <div className="flex items-center gap-3">
+                                          {p.images && p.images[0] ? (
+                                            <img
+                                              src={p.images[0]}
+                                              alt={p.name}
+                                              className="w-9 h-9 object-cover rounded-lg border border-stone-200 shrink-0"
+                                            />
+                                          ) : (
+                                            <div className="w-9 h-9 bg-stone-100 rounded-lg flex items-center justify-center shrink-0 border border-stone-200 text-stone-400 font-bold text-[10px]">
+                                              SN
+                                            </div>
+                                          )}
+                                          <div>
+                                            <p className="font-bold text-stone-900">{p.name}</p>
+                                            <p className="text-[10px] font-mono text-stone-500">{p.sku || `SN-${p.id}`}</p>
+                                          </div>
+                                        </div>
+                                      </td>
+                                      <td className="p-4">
+                                        <span className="px-2.5 py-1 bg-stone-100 text-stone-700 rounded-md text-[10px] font-bold">
+                                          {p.category}
+                                        </span>
+                                      </td>
+                                      <td className="p-4 text-right font-mono text-rose-700 font-semibold">
+                                        {costRwf.toLocaleString()} RWF
+                                      </td>
+                                      <td className="p-4 text-right font-mono font-bold text-stone-900">
+                                        {sellRwf.toLocaleString()} RWF
+                                      </td>
+                                      <td className="p-4 text-right font-mono font-bold text-emerald-700">
+                                        +{profitPerUnit.toLocaleString()} RWF
+                                      </td>
+                                      <td className="p-4 text-center font-mono">
+                                        <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">
+                                          {marginPct}%
+                                        </span>
+                                      </td>
+                                      <td className="p-4 text-center font-mono font-bold text-stone-700">
+                                        {p.stock} pcs
+                                      </td>
+                                      <td className="p-4 text-right font-mono font-bold text-stone-950">
+                                        {totalStockProfit.toLocaleString()} RWF
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -3776,31 +4193,42 @@ export const AdminDashboard: React.FC = () => {
                   <h2 className="text-xl font-bold text-stone-900">Notifications</h2>
                   <p className="text-xs text-stone-500">Stay updated with order alerts and system logs</p>
                 </div>
-                <button className="px-3 py-1.5 text-xs font-bold text-stone-600 hover:text-stone-900 transition-colors">Mark all as read</button>
+                <button 
+                  onClick={markAllNotificationsAsRead}
+                  className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition-colors shadow-sm cursor-pointer"
+                >
+                  Mark all as read
+                </button>
               </div>
 
               <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs divide-y divide-stone-100">
-                {[
-                  { id: 1, title: 'New Order Received', msg: 'Order SANI-2026-407854 has been placed by Aline Uwase.', time: '2 mins ago', unread: true, icon: ShoppingBag, color: 'text-amber-600', bg: 'bg-amber-50' },
-                  { id: 2, title: 'Payment Verified', msg: 'Payment for order SANI-2026-849201 has been verified by Atelier Desk.', time: '1 hour ago', unread: true, icon: CreditCard, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                  { id: 3, title: 'Driver Assigned', msg: 'Order SANI-2026-407854 has been assigned to driver Rad 312.', time: '3 hours ago', unread: true, icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50' },
-                  { id: 4, title: 'Stock Alert', msg: 'Product "Black Sequin Plunge Maxi Dress" is running low on stock (2 left).', time: '1 day ago', unread: false, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-50' }
-                ].map(n => {
+                {notificationsList.map(n => {
                   const Icon = n.icon;
                   return (
-                    <div key={n.id} className={`p-5 flex gap-4 hover:bg-stone-50 transition-colors ${n.unread ? 'bg-amber-50/10' : ''}`}>
+                    <div 
+                      key={n.id} 
+                      onClick={() => markSingleNotificationAsRead(n.id)}
+                      className={`p-5 flex gap-4 hover:bg-stone-50 transition-colors cursor-pointer ${n.unread ? 'bg-amber-50/20 font-medium' : ''}`}
+                    >
                       <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${n.bg} ${n.color}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div className="flex-1 space-y-1">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-sm font-bold text-stone-900">{n.title}</h4>
+                          <h4 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+                            <span>{n.title}</span>
+                            {n.unread && (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-500 text-white uppercase tracking-wider">
+                                New
+                              </span>
+                            )}
+                          </h4>
                           <span className="text-[10px] text-stone-400 font-mono">{n.time}</span>
                         </div>
                         <p className="text-xs text-stone-600 leading-relaxed">{n.msg}</p>
                       </div>
                       {n.unread && (
-                        <div className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-2 shrink-0"></div>
+                        <div className="w-2.5 h-2.5 rounded-full bg-amber-500 mt-2 shrink-0"></div>
                       )}
                     </div>
                   );
@@ -3818,11 +4246,14 @@ export const AdminDashboard: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-6">
                     <div className="w-24 h-24 rounded-3xl overflow-hidden border border-stone-200 shadow-sm shrink-0 bg-stone-100 flex items-center justify-center p-0">
-                      {/* SANI LOGO */}
+                      {/* SANI LOGO PHOTO */}
                       <img 
-                        src="/src/assets/images/sani_boutique_logo_1787594990904.jpg" 
+                        src="/sani.JPG" 
                         alt="SANI Boutique" 
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/sani.JPG';
+                        }}
                       />
                     </div>
                     <div className="space-y-1">
@@ -4258,6 +4689,7 @@ export const AdminDashboard: React.FC = () => {
             activeTab !== 'notifications' &&
             activeTab !== 'promotions' &&
             activeTab !== 'reviews' &&
+            activeTab !== 'system_users' &&
             activeTab !== 'audit' && (
               <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center space-y-3 shadow-xs">
                 <div className="w-12 h-12 rounded-2xl bg-stone-50 text-stone-600 flex items-center justify-center mx-auto font-bold text-lg">
@@ -4269,6 +4701,315 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               </div>
             )}
+
+          {/* SYSTEM USERS MANAGEMENT TAB */}
+          {activeTab === 'system_users' && (
+            <div className="bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-100 pb-5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <UserCheck className="w-5 h-5 text-amber-600" />
+                    <h3 className="text-lg font-bold text-stone-900">System Users & Credentials Management</h3>
+                  </div>
+                  <p className="text-xs text-stone-500 mt-0.5">
+                    Create system users, grant administrative roles, update passwords, and manage platform permissions.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setSelectedExistingUserId('');
+                    setSysUserName('');
+                    setSysUserPhone('');
+                    setSysUserPassword('');
+                    setSysUserRole('admin');
+                    setIsSystemUserModalOpen(true);
+                  }}
+                  className="px-4 py-2.5 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded-xl shadow-sm transition-all flex items-center gap-2 cursor-pointer shrink-0"
+                >
+                  <UserPlus className="w-4 h-4 text-amber-400" />
+                  <span>Create / Add System User</span>
+                </button>
+              </div>
+
+              {/* CREATE / EDIT SYSTEM USER FORM CARD */}
+              {isSystemUserModalOpen && (
+                <div className="p-6 bg-stone-50 border-2 border-stone-900 rounded-2xl space-y-5 shadow-md animate-fadeIn">
+                  <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+                    <div className="flex items-center gap-2 font-bold text-stone-900 text-sm">
+                      <Key className="w-4 h-4 text-amber-600" />
+                      <span>{selectedExistingUserId ? 'Edit System User Credentials' : 'Create New System User'}</span>
+                    </div>
+                    <button
+                      onClick={() => setIsSystemUserModalOpen(false)}
+                      className="p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* SELECT EXISTING USER OR NEW */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                      Select Existing User (Optional Quick Fill)
+                    </label>
+                    <select
+                      value={selectedExistingUserId}
+                      onChange={(e) => {
+                        const uid = e.target.value;
+                        setSelectedExistingUserId(uid);
+                        if (uid) {
+                          const found = users.find((u) => u.id === uid);
+                          if (found) {
+                            setSysUserName(found.name || '');
+                            setSysUserPhone(found.phone || '');
+                            setSysUserRole((found.role as any) || 'admin');
+                          }
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-black"
+                    >
+                      <option value="">-- Or Create Brand New User --</option>
+                      {users.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.name} ({u.phone}) - Current Role: {u.role?.toUpperCase() || 'USER'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* User Full Name */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Jean Paul Habimana"
+                        value={sysUserName}
+                        onChange={(e) => setSysUserName(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-black"
+                      />
+                    </div>
+
+                    {/* Phone Number */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                        Phone Number (Login Key) *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. +250 788 123 456"
+                        value={sysUserPhone}
+                        onChange={(e) => setSysUserPhone(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-black"
+                      />
+                    </div>
+
+                    {/* Login Password */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                        Login Password *
+                      </label>
+                      <input
+                        type="password"
+                        placeholder="Assign secure password"
+                        value={sysUserPassword}
+                        onChange={(e) => setSysUserPassword(e.target.value)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-black"
+                      />
+                    </div>
+
+                    {/* System Role */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                        System Role *
+                      </label>
+                      <select
+                        value={sysUserRole}
+                        onChange={(e) => setSysUserRole(e.target.value as any)}
+                        className="w-full px-3.5 py-2.5 bg-white border border-stone-300 rounded-xl text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-black"
+                      >
+                        <option value="admin">Administrator (Full Control)</option>
+                        <option value="driver">Courier / Delivery Driver</option>
+                        <option value="staff">Store Cashier / Operations Staff</option>
+                        <option value="customer">Registered Client</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                      onClick={() => setIsSystemUserModalOpen(false)}
+                      className="px-4 py-2 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      disabled={isSavingSysUser}
+                      onClick={async () => {
+                        if (!sysUserName.trim() || !sysUserPhone.trim() || !sysUserPassword.trim()) {
+                          Swal.fire({
+                            title: 'Missing Required Fields',
+                            text: 'Please enter Name, Phone Number, and Password.',
+                            icon: 'warning',
+                            confirmButtonColor: '#000000'
+                          });
+                          return;
+                        }
+
+                        setIsSavingSysUser(true);
+                        try {
+                          const res = await createSystemUser({
+                            name: sysUserName.trim(),
+                            phone: sysUserPhone.trim(),
+                            password: sysUserPassword.trim(),
+                            role: sysUserRole
+                          });
+
+                          Swal.fire({
+                            title: 'System User Saved!',
+                            html: `User <b>${res.user.name}</b> successfully granted <b>${sysUserRole.toUpperCase()}</b> privileges.<br/><br/>Login Phone: <b>${res.user.phone}</b>`,
+                            icon: 'success',
+                            confirmButtonColor: '#000000'
+                          });
+
+                          setIsSystemUserModalOpen(false);
+                          setSysUserName('');
+                          setSysUserPhone('');
+                          setSysUserPassword('');
+                        } catch (err: any) {
+                          Swal.fire({
+                            title: 'User Creation Failed',
+                            text: err.message || 'Could not save system user.',
+                            icon: 'error',
+                            confirmButtonColor: '#000000'
+                          });
+                        } finally {
+                          setIsSavingSysUser(false);
+                        }
+                      }}
+                      className="px-5 py-2 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <UserCheck className="w-4 h-4 text-emerald-400" />
+                      <span>{isSavingSysUser ? 'Saving Credentials...' : 'Save & Grant Permissions'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* SYSTEM USERS DIRECTORY TABLE */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-stone-700 uppercase tracking-wider">
+                    Active System Users & Account Directory ({users.length})
+                  </h4>
+                  <span className="text-[11px] text-stone-500 font-mono">
+                    Updated live from Database
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto border border-stone-200 rounded-xl">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 font-bold uppercase tracking-wider text-[10px]">
+                        <th className="py-3 px-4">User</th>
+                        <th className="py-3 px-4">Phone Number</th>
+                        <th className="py-3 px-4">Role</th>
+                        <th className="py-3 px-4">Password Status</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100 font-medium">
+                      {users.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-12 text-center text-stone-400">
+                            No system users found in database.
+                          </td>
+                        </tr>
+                      ) : (
+                        users.map((u) => (
+                          <tr key={u.id} className="hover:bg-stone-50/60 transition-colors">
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-9 h-9 rounded-xl bg-stone-900 text-white flex items-center justify-center font-bold text-xs">
+                                  {u.name?.charAt(0)?.toUpperCase() || 'U'}
+                                </div>
+                                <div>
+                                  <p className="font-bold text-stone-900">{u.name}</p>
+                                  <p className="text-[11px] text-stone-400 font-mono">{u.id}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono font-bold text-stone-800">
+                              {u.phone || 'N/A'}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                u.role === 'admin'
+                                  ? 'bg-purple-100 text-purple-800 border-purple-200'
+                                  : u.role === 'driver'
+                                  ? 'bg-blue-100 text-blue-800 border-blue-200'
+                                  : (u.role as string) === 'staff'
+                                  ? 'bg-amber-100 text-amber-800 border-amber-200'
+                                  : 'bg-stone-100 text-stone-700 border-stone-200'
+                              }`}>
+                                {u.role || 'customer'}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 font-mono text-[11px] text-stone-600">
+                              <span className="text-emerald-700 font-bold">✓ Credentials Set</span>
+                            </td>
+                            <td className="py-3.5 px-4 text-right space-x-2">
+                              <button
+                                onClick={() => {
+                                  setSelectedExistingUserId(u.id);
+                                  setSysUserName(u.name || '');
+                                  setSysUserPhone(u.phone || '');
+                                  setSysUserPassword('');
+                                  setSysUserRole((u.role as any) || 'admin');
+                                  setIsSystemUserModalOpen(true);
+                                }}
+                                className="px-3 py-1 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-lg text-[11px] font-bold transition-colors cursor-pointer"
+                              >
+                                Edit Credentials
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  const confirm = await Swal.fire({
+                                    title: 'Delete System User?',
+                                    text: `Are you sure you want to delete user ${u.name}?`,
+                                    icon: 'warning',
+                                    showCancelButton: true,
+                                    confirmButtonColor: '#dc2626',
+                                    confirmButtonText: 'Delete User'
+                                  });
+                                  if (confirm.isConfirmed) {
+                                    await deleteUser(u.id);
+                                    Swal.fire({
+                                      title: 'User Deleted',
+                                      text: 'System user account removed.',
+                                      icon: 'success',
+                                      timer: 1200,
+                                      showConfirmButton: false
+                                    });
+                                  }
+                                }}
+                                className="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer inline-block align-middle"
+                                title="Delete User"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
           {activeTab === 'audit' && (
             <div className="bg-white border border-stone-200 rounded-2xl p-8 shadow-xs space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -4286,6 +5027,35 @@ export const AdminDashboard: React.FC = () => {
                   >
                     Log Event & Refresh
                   </button>
+                  {auditLogs.length > 0 && (
+                    <button
+                      onClick={async () => {
+                        const confirm = await Swal.fire({
+                          title: 'Clear All Audit Logs?',
+                          text: 'Are you sure you want to delete all recorded audit logs? This action cannot be undone.',
+                          icon: 'warning',
+                          showCancelButton: true,
+                          confirmButtonColor: '#dc2626',
+                          cancelButtonColor: '#4b5563',
+                          confirmButtonText: 'Yes, Clear All Logs'
+                        });
+                        if (confirm.isConfirmed) {
+                          await clearAllAuditLogs();
+                          Swal.fire({
+                            title: 'Audit Logs Cleared',
+                            text: 'All audit log entries have been permanently removed.',
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false
+                          });
+                        }
+                      }}
+                      className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Clear All Logs</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -4298,12 +5068,13 @@ export const AdminDashboard: React.FC = () => {
                        <th className="pb-3 px-3">Performed By</th>
                        <th className="pb-3 px-3">User Email & Role</th>
                        <th className="pb-3 px-3">Activity Details</th>
+                       <th className="pb-3 px-3 text-right">Actions</th>
                      </tr>
                    </thead>
                    <tbody className="divide-y divide-stone-100 font-medium">
                      {auditLogs.length === 0 ? (
                        <tr>
-                         <td colSpan={5} className="py-12 text-center text-stone-400">No audit logs recorded yet.</td>
+                         <td colSpan={6} className="py-12 text-center text-stone-400">No audit logs recorded yet.</td>
                        </tr>
                      ) : (
                        auditLogs.map((log) => (
@@ -4316,6 +5087,34 @@ export const AdminDashboard: React.FC = () => {
                              <span className="text-[10px] uppercase font-bold px-2 py-0.5 bg-stone-100 text-stone-700 rounded-full">{log.role || 'user'}</span>
                            </td>
                            <td className="py-3.5 px-3 text-stone-600 max-w-sm">{log.details || '—'}</td>
+                           <td className="py-3.5 px-3 text-right">
+                             <button
+                               onClick={async () => {
+                                 const confirm = await Swal.fire({
+                                   title: 'Delete Audit Entry?',
+                                   text: `Delete log entry: "${log.action}"?`,
+                                   icon: 'warning',
+                                   showCancelButton: true,
+                                   confirmButtonColor: '#dc2626',
+                                   confirmButtonText: 'Delete'
+                                 });
+                                 if (confirm.isConfirmed) {
+                                   await deleteAuditLog(log.id);
+                                   Swal.fire({
+                                     title: 'Deleted',
+                                     text: 'Audit log entry removed.',
+                                     icon: 'success',
+                                     timer: 1200,
+                                     showConfirmButton: false
+                                   });
+                                 }
+                               }}
+                               title="Delete Audit Entry"
+                               className="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                             >
+                               <Trash2 className="w-4 h-4" />
+                             </button>
+                           </td>
                          </tr>
                        ))
                      )}
@@ -4907,41 +5706,76 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Selling Price & Original Price (In RWF) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
-                        Selling Price (RWF) *
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          value={prodForm.priceRwf}
-                          onChange={(e) => setProdForm({ ...prodForm, priceRwf: Number(e.target.value) })}
-                          required
-                          min={0}
-                          placeholder="60000"
-                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900 pr-16"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-bold text-xs">
-                          RWF
-                        </span>
+                  {/* Purchase Price, Selling Price & Original Price (In RWF) */}
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
+                          Purchase Price (RWF) * <span className="text-stone-400 font-normal">(Cost)</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            value={prodForm.purchasePriceRwf}
+                            onChange={(e) => setProdForm({ ...prodForm, purchasePriceRwf: Number(e.target.value) })}
+                            required
+                            min={0}
+                            placeholder="32000"
+                            className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900 pr-14"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-bold text-xs">
+                            RWF
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
+                          Selling Price (RWF) *
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            value={prodForm.priceRwf}
+                            onChange={(e) => setProdForm({ ...prodForm, priceRwf: Number(e.target.value) })}
+                            required
+                            min={0}
+                            placeholder="60000"
+                            className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900 pr-14"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-bold text-xs">
+                            RWF
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
+                          Original Price (RWF) <span className="text-stone-400 font-normal">(Badge)</span>
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            value={prodForm.originalPriceRwf}
+                            onChange={(e) => setProdForm({ ...prodForm, originalPriceRwf: Number(e.target.value) })}
+                            placeholder="80000"
+                            className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900 pr-14"
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-bold text-xs">
+                            RWF
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-stone-700 font-bold uppercase tracking-wider text-[10px] mb-1">
-                        Original Price (RWF) <span className="text-stone-400 font-normal">(for sale badge)</span>
-                      </label>
-                      <div className="relative">
-                        <input
-                          type="number"
-                          value={prodForm.originalPriceRwf}
-                          onChange={(e) => setProdForm({ ...prodForm, originalPriceRwf: Number(e.target.value) })}
-                          placeholder="80000"
-                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 font-mono focus:outline-none focus:border-stone-900 pr-16"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-bold text-xs">
-                          RWF
+
+                    {/* Calculated Unit Profit & Margin Banner */}
+                    <div className="bg-emerald-50/80 border border-emerald-200 p-3 rounded-xl flex items-center justify-between text-xs font-semibold text-emerald-950">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>Unit Profit (Selling - Purchase Price):</span>
+                      </div>
+                      <div className="font-mono font-bold text-emerald-900">
+                        {Math.max(0, prodForm.priceRwf - prodForm.purchasePriceRwf).toLocaleString()} RWF
+                        <span className="text-[10px] font-sans ml-2 px-2 py-0.5 bg-emerald-200/80 rounded-full text-emerald-900">
+                          {prodForm.priceRwf > 0 ? (((prodForm.priceRwf - prodForm.purchasePriceRwf) / prodForm.priceRwf) * 100).toFixed(1) : 0}% Margin
                         </span>
                       </div>
                     </div>
@@ -5119,9 +5953,20 @@ export const AdminDashboard: React.FC = () => {
                   </h3>
                 </div>
               </div>
-              <button onClick={() => setSelectedOrder(null)} className="p-2.5 text-stone-400 hover:text-stone-900 hover:bg-stone-50 rounded-2xl transition-all cursor-pointer border border-transparent hover:border-stone-200">
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={() => {
+                    window.print();
+                  }} 
+                  className="px-3 py-1.5 bg-stone-900 text-white hover:bg-black rounded-xl text-xs font-bold uppercase flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                >
+                  <Printer className="w-3.5 h-3.5 text-amber-400" />
+                  <span>View RRA Receipt</span>
+                </button>
+                <button onClick={() => setSelectedOrder(null)} className="p-2.5 text-stone-400 hover:text-stone-900 hover:bg-stone-50 rounded-2xl transition-all cursor-pointer border border-transparent hover:border-stone-200">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Layout Grid */}
@@ -5734,6 +6579,136 @@ export const AdminDashboard: React.FC = () => {
                   className="px-5 py-2 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition-all shadow-sm cursor-pointer"
                 >
                   {editingDriver ? 'Save Changes' : 'Register Driver'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* RECORD PAYMENT MODAL */}
+      {paymentModalOrder && (
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-4 border-b border-stone-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100">
+                  <CreditCard className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-stone-900 text-lg">Record Order Payment</h3>
+                  <p className="text-xs text-stone-500 font-mono">{paymentModalOrder.orderNumber}</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setPaymentModalOrder(null)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Order Payment Summary */}
+            <div className="bg-stone-50 p-4 rounded-2xl border border-stone-200/80 space-y-2 text-xs">
+              <div className="flex justify-between items-center text-stone-600">
+                <span>Customer:</span>
+                <span className="font-bold text-stone-900">{paymentModalOrder.customerName}</span>
+              </div>
+              <div className="flex justify-between items-center text-stone-600">
+                <span>Phone Number:</span>
+                <span className="font-bold text-stone-900 font-mono">{paymentModalOrder.customerPhone || 'N/A'}</span>
+              </div>
+              <div className="flex justify-between items-center text-stone-600">
+                <span>Order Total:</span>
+                <span className="font-bold text-stone-900 font-mono">
+                  {Math.round(paymentModalOrder.total * usdToRwf).toLocaleString()} RWF
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-stone-600 border-t border-stone-200/60 pt-2 mt-2">
+                <span>Current Status:</span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  paymentModalOrder.paymentStatus === 'Fully Paid' 
+                    ? 'bg-emerald-100 text-emerald-800' 
+                    : 'bg-amber-100 text-amber-800'
+                }`}>
+                  {paymentModalOrder.paymentStatus}
+                </span>
+              </div>
+            </div>
+
+            <form onSubmit={handleConfirmPayment} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-stone-600 mb-1">
+                  Payment Amount to Record (RWF) *
+                </label>
+                <input 
+                  type="number"
+                  required
+                  min="1"
+                  placeholder="e.g. 150000"
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-sm font-mono font-bold focus:outline-none focus:border-stone-900 focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-stone-600 mb-1">
+                  Payment Channel / Method *
+                </label>
+                <select
+                  value={payMethod}
+                  onChange={(e) => setPayMethod(e.target.value as any)}
+                  className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-xs font-bold focus:outline-none focus:border-stone-900 focus:bg-white"
+                >
+                  <option value="MTN Mobile Money">MTN Mobile Money (*182*8*1*270167#)</option>
+                  <option value="Airtel Money">Airtel Money</option>
+                  <option value="Cash on Delivery">Cash on Delivery</option>
+                  <option value="Bank Transfer">Bank Transfer (Bank of Kigali)</option>
+                  <option value="POS Card">POS Card Terminal</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-stone-600 mb-1">
+                  Transaction Reference Code
+                </label>
+                <input 
+                  type="text"
+                  placeholder="e.g. MOMO-982341 or TXN-8472"
+                  value={payRef}
+                  onChange={(e) => setPayRef(e.target.value)}
+                  className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-xs font-mono font-bold focus:outline-none focus:border-stone-900 focus:bg-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-wider text-stone-600 mb-1">
+                  Audit Notes / Remarks
+                </label>
+                <input 
+                  type="text"
+                  placeholder="e.g. Verified by Sandrine Nikuze on MoMo statement"
+                  value={payNotes}
+                  onChange={(e) => setPayNotes(e.target.value)}
+                  className="w-full p-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-900 text-xs font-medium focus:outline-none focus:border-stone-900 focus:bg-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-stone-100">
+                <button
+                  type="button"
+                  onClick={() => setPaymentModalOrder(null)}
+                  className="px-4 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all cursor-pointer shadow-sm flex items-center gap-2"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>Confirm & Save Payment</span>
                 </button>
               </div>
             </form>

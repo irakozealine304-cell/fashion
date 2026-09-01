@@ -41,7 +41,7 @@ class SaniPrismaClient {
         const content = fs.readFileSync(DATA_FILE, 'utf-8');
         const parsed = JSON.parse(content);
         const users = Array.isArray(parsed.users) ? parsed.users : [];
-        // Ensure default admin user is present
+        // Ensure default admin user is present if user list is empty
         const hasAdmin = users.some((u: User) => u.email === 'admin@sanifashion.rw' || u.role === 'admin');
         if (!hasAdmin && INITIAL_USERS.length > 0) {
           users.push(INITIAL_USERS[0]);
@@ -52,22 +52,11 @@ class SaniPrismaClient {
           ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {})
         };
 
-        const existingProducts: Product[] = Array.isArray(parsed.products) ? parsed.products : [];
-        const existingProductIds = new Set(existingProducts.map((p) => p.id));
-        const mergedProducts = [...existingProducts];
-        for (const initP of INITIAL_PRODUCTS) {
-          if (!existingProductIds.has(initP.id)) {
-            mergedProducts.push({
-              ...initP,
-              purchasePrice: initP.purchasePrice || Number((initP.price * 0.55).toFixed(2))
-            });
-          }
-        }
-
-        const drivers = Array.isArray(parsed.drivers) && parsed.drivers.length > 0 ? parsed.drivers : [...INITIAL_DRIVERS];
+        const products: Product[] = Array.isArray(parsed.products) ? parsed.products : [];
+        const drivers: Driver[] = Array.isArray(parsed.drivers) ? parsed.drivers : [];
 
         return {
-          products: mergedProducts.length > 0 ? mergedProducts : [...INITIAL_PRODUCTS],
+          products,
           orders: Array.isArray(parsed.orders) ? parsed.orders : [],
           drivers,
           users,
@@ -78,14 +67,20 @@ class SaniPrismaClient {
     } catch (e) {
       console.warn('Could not read persistent database file, initializing defaults:', e);
     }
-    return {
+    const initialData: DatabaseSchema = {
       products: [...INITIAL_PRODUCTS],
-      orders: [],
+      orders: [...INITIAL_ORDERS],
       drivers: [...INITIAL_DRIVERS],
       users: [...INITIAL_USERS],
       settings: { ...INITIAL_STORE_SETTINGS },
       auditLogs: []
     };
+    try {
+      fs.writeFileSync(DATA_FILE, JSON.stringify(initialData, null, 2), 'utf-8');
+    } catch (err) {
+      console.error('Failed to write initial database_state.json:', err);
+    }
+    return initialData;
   }
 
   public save() {
@@ -289,6 +284,21 @@ class SaniPrismaClient {
       this.data.auditLogs.unshift(item);
       this.save();
       return item;
+    },
+    delete: async (args: { where: { id: string } }) => {
+      if (!this.data.auditLogs) return null;
+      const idx = this.data.auditLogs.findIndex((a: any) => a.id === args.where.id);
+      if (idx !== -1) {
+        const [removed] = this.data.auditLogs.splice(idx, 1);
+        this.save();
+        return removed;
+      }
+      return null;
+    },
+    deleteMany: async (args?: any) => {
+      this.data.auditLogs = [];
+      this.save();
+      return { count: 0 };
     }
   };
 }

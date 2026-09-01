@@ -22,7 +22,8 @@ import {
   User,
   MapPin,
   CheckCircle2,
-  Send
+  Send,
+  Printer
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { useStore } from '../context/StoreContext';
@@ -284,9 +285,213 @@ export const OrderConfirmationPage: React.FC = () => {
               {order.paymentStatus.toUpperCase()}
             </span>
           </div>
-          <p className="text-[11px] text-neutral-300">
-            Order: <span className="font-semibold text-white">{order.orderStatus}</span>
-          </p>
+        </div>
+      </div>
+
+      {/* OFFICIAL SANI FASHION BOUTIQUE COMPANY SALES RECEIPT */}
+      <div className="mt-8 bg-white border-2 border-stone-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-md print:shadow-none print:border-none print:p-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+          <div className="flex items-center gap-3">
+            <img
+              src="/sani.JPG"
+              alt="Sani Boutique Logo"
+              className="w-12 h-12 rounded-full border-2 border-amber-400 object-cover shadow-sm flex-shrink-0"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-black tracking-wider uppercase text-stone-900 font-serif">
+                  SANI FASHION BOUTIQUE
+                </h2>
+                <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold rounded-md">
+                  ✓ OFFICIAL SALES RECEIPT
+                </span>
+              </div>
+              <p className="text-[10px] text-stone-500 font-bold uppercase tracking-widest">
+                BOUTIQUE TAX INVOICE & RECEIPT
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => window.print()}
+            className="px-4 py-2 bg-stone-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-sm flex items-center gap-2 cursor-pointer self-start sm:self-auto print:hidden"
+          >
+            <Printer className="w-4 h-4 text-amber-400" />
+            <span>Print Receipt</span>
+          </button>
+        </div>
+
+        {/* Authentic Company Document Box */}
+        <div className="bg-[#fafafa] border border-stone-300 rounded-xl p-5 font-mono text-[11px] sm:text-xs text-stone-900 leading-relaxed space-y-4">
+          <div className="text-center border-b border-dashed border-stone-400 pb-3 space-y-1">
+            <img
+              src="/sani.JPG"
+              alt="Sani Boutique"
+              className="w-16 h-16 rounded-full border-2 border-amber-400 object-cover shadow-md mx-auto mb-2"
+            />
+            <h2 className="font-black text-base tracking-wide uppercase text-stone-950 font-serif">SANI FASHION BOUTIQUE LTD</h2>
+            <p className="text-[11px] text-stone-600 font-sans font-medium">Haute Couture & Luxury Fashion</p>
+            <p className="text-[10px] text-stone-500">Kimironko Commercial Center, Gasabo, Kigali - Rwanda</p>
+            <p className="text-[10px] text-stone-500">TEL: +250 789 270 167 (SANDRINE NIKUZE) | EMAIL: sales@sanifashion.rw</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] sm:text-[11px] border-b border-dashed border-stone-400 pb-3">
+            <div>
+              <span className="text-stone-500">RECEIPT NO:</span> <b className="text-stone-900">INV-SANI-{order.orderNumber}</b>
+            </div>
+            <div>
+              <span className="text-stone-500">DATE & TIME:</span> <b>{order.createdAt}</b>
+            </div>
+            <div>
+              <span className="text-stone-500">LOCATION:</span> <b>Kigali Main Store</b>
+            </div>
+            <div>
+              <span className="text-stone-500">DOCUMENT TYPE:</span> <b className="text-emerald-700">OFFICIAL COMPANY SALES RECEIPT</b>
+            </div>
+          </div>
+
+          <div className="border-b border-dashed border-stone-400 pb-3 space-y-1 text-[10px] sm:text-[11px]">
+            <p className="font-bold uppercase text-stone-700">CLIENT / BUYER DETAILS:</p>
+            <p>NAME: <b>{order.shippingAddress?.fullName || order.customerName || order.shippingAddress?.phone || order.customerPhone || 'Customer'}</b></p>
+            <p>PHONE: <b>{order.shippingAddress?.phone || order.customerPhone || 'N/A'}</b></p>
+            <p>DELIVERY LOCATION: <b>{order.shippingAddress?.district || 'Kigali City'}, {order.shippingAddress?.sector || 'Gasabo'}</b></p>
+          </div>
+
+          {/* ITEM TABLE */}
+          <div className="overflow-x-auto border-b border-dashed border-stone-400 pb-3">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-stone-300 text-stone-500 text-[9px] uppercase">
+                  <th className="py-1">ITEM</th>
+                  <th className="py-1 text-center">QTY</th>
+                  <th className="py-1 text-right">UNIT PRICE</th>
+                  <th className="py-1 text-right">TAX RATE</th>
+                  <th className="py-1 text-right">LINE TOTAL (RWF)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-200">
+                {order.items?.map((it, idx) => {
+                  const unitPriceRwf = Math.round((it.price || 0) * (storeSettings.rwfRate || 1320));
+                  const lineTotalRwf = unitPriceRwf * (it.quantity || 1);
+                  return (
+                    <tr key={idx}>
+                      <td className="py-1.5 font-bold">{it.name} {(it as any).selectedSize || (it as any).size ? `(${ (it as any).selectedSize || (it as any).size })` : ''}</td>
+                      <td className="py-1.5 text-center">{it.quantity || 1}</td>
+                      <td className="py-1.5 text-right">{unitPriceRwf.toLocaleString()} RWF</td>
+                      <td className="py-1.5 text-right font-bold text-emerald-700">18% VAT</td>
+                      <td className="py-1.5 text-right font-bold">{lineTotalRwf.toLocaleString()} RWF</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* TAX STATUTORY BREAKDOWN */}
+          <div className="space-y-2 border-b border-dashed border-stone-400 pb-3">
+            <p className="font-bold text-[10px] uppercase text-stone-700">
+              COMPANY TAX BREAKDOWN (18.00% VAT):
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-[10px]">
+                <thead>
+                  <tr className="border-b border-stone-300 text-stone-500 text-[9px] uppercase">
+                    <th className="text-left py-0.5">TAX TYPE</th>
+                    <th className="py-0.5">RATE</th>
+                    <th className="py-0.5">BASE AMOUNT (USD)</th>
+                    <th className="py-0.5">TAX DUE (USD)</th>
+                    <th className="py-0.5">TAX DUE (RWF)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-200">
+                  <tr>
+                    <td className="text-left py-1 font-bold">Value Added Tax (VAT)</td>
+                    <td className="py-1 font-mono">18.00%</td>
+                    <td className="py-1 font-mono">${(order.subtotal || 0).toFixed(2)}</td>
+                    <td className="py-1 font-mono">${((order.subtotal || 0) * 0.18).toFixed(2)}</td>
+                    <td className="py-1 font-mono font-bold text-stone-900">{Math.round((order.subtotal || 0) * 0.18 * (storeSettings.rwfRate || 1320)).toLocaleString()} RWF</td>
+                  </tr>
+                  <tr className="font-bold bg-stone-100/80">
+                    <td className="text-left py-1 text-emerald-800">TOTAL APPLICABLE TAX (VAT)</td>
+                    <td className="py-1">18.00%</td>
+                    <td className="py-1">${(order.subtotal || 0).toFixed(2)}</td>
+                    <td className="py-1">${((order.subtotal || 0) * 0.18).toFixed(2)}</td>
+                    <td className="py-1 text-emerald-800">{Math.round((order.subtotal || 0) * 0.18 * (storeSettings.rwfRate || 1320)).toLocaleString()} RWF</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* NET TOTALS SUMMARY */}
+          <div className="space-y-1.5 text-xs border-b border-dashed border-stone-400 pb-3">
+            <div className="flex justify-between text-stone-600">
+              <span>Bought Products Base Subtotal:</span>
+              <span className="font-mono font-bold text-stone-900">{Math.round((order.subtotal || 0) * (storeSettings.rwfRate || 1320)).toLocaleString()} RWF (${(order.subtotal || 0).toFixed(2)} USD)</span>
+            </div>
+            <div className="flex justify-between text-stone-600">
+              <span>Total Statutory Taxes (18% VAT):</span>
+              <span className="font-mono font-bold text-emerald-700">+{Math.round((order.subtotal || 0) * 0.18 * (storeSettings.rwfRate || 1320)).toLocaleString()} RWF (+${((order.subtotal || 0) * 0.18).toFixed(2)} USD)</span>
+            </div>
+            <div className="flex justify-between text-stone-600">
+              <span>Kigali Express Delivery Fee:</span>
+              <span className="font-mono font-bold text-stone-900">{Math.round((order.shippingFee || 0) * (storeSettings.rwfRate || 1320)).toLocaleString()} RWF (${(order.shippingFee || 0).toFixed(2)} USD)</span>
+            </div>
+          </div>
+
+          {/* TOTALS & PAYMENT STATUS */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-100 p-4 rounded-xl font-bold">
+            <div>
+              <p className="text-[10px] text-stone-500 uppercase">PAYMENT METHOD & STATUS</p>
+              <p className="text-xs text-stone-900">{order.paymentLogs?.[0]?.method || 'MTN Mobile Money / Card'}</p>
+              <p className="text-[10px] text-emerald-700 uppercase font-mono">✓ PAID IN FULL & RECONCILED</p>
+            </div>
+            <div className="text-right text-xs">
+              <p className="text-[10px] text-stone-500 uppercase">NET TOTAL AMOUNT PAID (INC. TAX & DELIVERY)</p>
+              <p className="text-xl text-stone-950 font-black font-mono">{Math.round((order.total || 0) * (storeSettings.rwfRate || 1320)).toLocaleString()} RWF</p>
+              <p className="text-[11px] text-stone-600 font-mono">(${(order.total || 0).toFixed(2)} USD)</p>
+            </div>
+          </div>
+
+          {/* BARCODE & SCANNABLE QR CODE FOOTER */}
+          <div className="pt-3 text-center space-y-3 border-t border-dashed border-stone-300 mt-4">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-6 pt-1">
+              {/* BARCODE */}
+              <div className="flex flex-col items-center">
+                <div className="h-9 px-4 bg-stone-200 border-x-2 border-stone-800 flex items-center justify-center tracking-[4px] font-mono font-bold text-xs text-stone-900 shadow-2xs">
+                  ||||| ||| |||| ||||| |||
+                </div>
+                <span className="text-[9px] font-mono text-stone-600 mt-1 font-bold">INV-SANI-{order.orderNumber}</span>
+              </div>
+
+              {/* SCANNABLE QR CODE TO WEBSITE */}
+              <div className="flex flex-col items-center">
+                <a
+                  href={typeof window !== 'undefined' ? window.location.origin : 'https://sanifashion.rw'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex flex-col items-center gap-1.5 p-2 bg-white border-2 border-amber-400/80 rounded-2xl shadow-sm hover:border-amber-600 transition-all hover:shadow-md"
+                  title="Scan or Click to visit Sani Fashion Boutique Website"
+                >
+                  <img
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : 'https://sanifashion.rw')}`}
+                    alt="Scan QR Code to visit Sani Fashion Boutique website"
+                    className="w-20 h-20 object-contain rounded-xl border border-stone-200"
+                  />
+                  <span className="text-[9px] font-mono font-extrabold text-stone-900 uppercase tracking-tight group-hover:text-amber-600 flex items-center gap-1">
+                    <span>SCAN TO VISIT WEBSITE</span>
+                    <ExternalLink className="w-3 h-3 text-amber-500" />
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            <p className="text-[10px] font-bold text-stone-800 uppercase pt-2 font-serif">
+              MURAKOZE CYANE! / THANK YOU FOR PURCHASING WITH SANI FASHION BOUTIQUE
+            </p>
+            <p className="text-[9px] text-stone-500">
+              OFFICIAL SALES RECEIPT GENERATED BY SANI FASHION BOUTIQUE
+            </p>
+          </div>
         </div>
       </div>
 
@@ -405,23 +610,16 @@ export const OrderConfirmationPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Mark as Packaged Button */}
+          {/* Package Status Indicator (Admin Managed) */}
           <div className="flex items-center gap-2">
-            {isPackaged ? (
-              <div className="px-4 py-2 bg-emerald-50 border border-emerald-300 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>✓ Packaged & Sealed</span>
-              </div>
-            ) : (
-              <button
-                onClick={handleMarkAsPackaged}
-                disabled={isUpdatingStatus}
-                className="px-5 py-2.5 bg-[#d8611b] hover:bg-[#c05517] text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer hover:shadow-lg disabled:opacity-50"
-              >
-                <Package className="w-4 h-4" />
-                <span>{isUpdatingStatus ? 'Packaging...' : 'Mark as Packaged'}</span>
-              </button>
-            )}
+            <div className={`px-4 py-2 border rounded-xl flex items-center gap-2 text-xs font-bold ${
+              isPackaged
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}>
+              <Package className="w-4 h-4 text-[#d8611b]" />
+              <span>{isPackaged ? '✓ Packaged & Sealed by Admin' : 'Packaging Pending (Admin Bay)'}</span>
+            </div>
           </div>
         </div>
 
@@ -496,7 +694,7 @@ export const OrderConfirmationPage: React.FC = () => {
               <div>
                 <p className="font-bold">Driver Communication & Package Status</p>
                 <p className="text-[11px] mt-0.5 text-amber-800 leading-relaxed">
-                  Your assigned courier is synchronized via Kigali Dispatch. You can directly call or message the courier on WhatsApp for landmark directions or delivery scheduling. Once your garment bag is packed, click <b>"Mark as Packaged"</b> to notify the courier for pickup.
+                  Your assigned courier is synchronized via Kigali Dispatch. You can directly call or message the courier on WhatsApp for landmark directions or delivery scheduling. SANI Boutique team handles garment packaging and sealing.
                 </p>
               </div>
             </div>
@@ -513,18 +711,6 @@ export const OrderConfirmationPage: React.FC = () => {
             <p className="text-xs text-neutral-600 leading-relaxed">
               As soon as payment verification completes, a dedicated SANI driver is allocated and accepted. You will receive live courier contact channels right here.
             </p>
-            {!isPackaged && (
-              <div className="pt-2">
-                <button
-                  onClick={handleMarkAsPackaged}
-                  disabled={isUpdatingStatus}
-                  className="px-5 py-2.5 bg-neutral-950 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 shadow-xs cursor-pointer"
-                >
-                  <Package className="w-4 h-4 text-[#d8611b]" />
-                  <span>{isUpdatingStatus ? 'Updating...' : 'Pre-Mark as Packaged & Ready'}</span>
-                </button>
-              </div>
-            )}
           </div>
         )}
       </div>
@@ -587,8 +773,7 @@ export const OrderConfirmationPage: React.FC = () => {
         )}
       </div>
 
-      {/* DEDICATED PAYMENT INSTRUCTIONS BOX */}
-      <div className="mt-8 bg-white border-2 border-neutral-900 rounded-2xl p-6 sm:p-10 space-y-6 shadow-md">
+      {/* OFFICIAL PAYMENT CHANNELS */}
         <div className="flex items-center gap-3 border-b border-neutral-200 pb-4">
           <Smartphone className="w-6 h-6 text-black" />
           <h2 className="text-base sm:text-lg font-bold tracking-wider uppercase text-neutral-950">
@@ -667,7 +852,6 @@ export const OrderConfirmationPage: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
 
       {/* ITEMS IN THIS ORDER TICKET */}
       <div className="mt-8 bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 space-y-4">

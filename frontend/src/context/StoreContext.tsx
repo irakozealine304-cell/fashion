@@ -61,6 +61,7 @@ interface StoreContextType {
   cartCount: number;
   cartSubtotal: number;
   cartShippingFee: number;
+  cartVatTax: number;
   cartTax: number;
   cartTotal: number;
 
@@ -122,6 +123,7 @@ interface StoreContextType {
   deleteUser: (id: string) => Promise<boolean>;
   login: (phone: string, password?: string) => Promise<boolean>;
   register: (data: {
+    name?: string;
     phone: string;
     password?: string;
   }) => Promise<boolean>;
@@ -143,6 +145,9 @@ interface StoreContextType {
   // Audit Logs
   auditLogs: AuditLog[];
   recordAuditLog: (action: string, details?: string) => Promise<void>;
+  deleteAuditLog: (id: string) => Promise<boolean>;
+  clearAllAuditLogs: () => Promise<boolean>;
+  createSystemUser: (data: { name: string; phone: string; password?: string; role: string }) => Promise<{ success: boolean; message: string; user?: User }>;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
@@ -234,6 +239,45 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     } catch (e) {
       console.warn('Record audit log error:', e);
+    }
+  };
+
+  const deleteAuditLog = async (id: string): Promise<boolean> => {
+    try {
+      setAuditLogs((prev) => prev.filter((l) => l.id !== id));
+      await fetch(`/api/audit-logs/${id}`, { method: 'DELETE' }).catch(() => null);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const clearAllAuditLogs = async (): Promise<boolean> => {
+    try {
+      setAuditLogs([]);
+      await fetch('/api/audit-logs', { method: 'DELETE' }).catch(() => null);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const createSystemUser = async (data: { name: string; phone: string; password?: string; role: string }) => {
+    try {
+      const res = await fetch('/api/users/system', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const resData = await res.json();
+      if (res.ok && resData.user) {
+        await fetchUsers();
+        await recordAuditLog('Create System User', `Created or updated system user: ${resData.user.name} (${resData.user.role})`);
+        return { success: true, message: resData.message || 'System user created successfully', user: resData.user };
+      }
+      return { success: false, message: resData.error || 'Failed to create system user' };
+    } catch (e: any) {
+      return { success: false, message: e?.message || 'Server error creating user' };
     }
   };
 
@@ -352,7 +396,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('sani_wishlist');
-      return saved ? JSON.parse(saved) : [];
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return [];
     } catch {
       return [];
     }
@@ -969,9 +1017,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     cartSubtotal === 0 || cartSubtotal >= storeSettings.freeShippingThresholdUSD
       ? 0
       : storeSettings.standardShippingFeeUSD;
-  const cartTax = Number(
-    ((cartSubtotal * storeSettings.taxRatePercent) / 100).toFixed(2)
-  );
+  const cartVatTax = Number((cartSubtotal * 0.18).toFixed(2));
+  const cartTax = cartVatTax;
   const cartTotal = Number((cartSubtotal + cartShippingFee + cartTax).toFixed(2));
 
   // WISHLIST
@@ -1075,12 +1122,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const err = await res.json();
         // Fallback for offline demo credentials
         const cleanInput = phoneOrEmail.trim().toLowerCase();
-        if ((cleanInput === 'admin@sanifashion.rw' || cleanInput === '+250788123456' || cleanInput === '0788123456') && (password === 'admin123' || password === 'admin')) {
+        if ((cleanInput === 'admin@sanifashion.rw' || cleanInput === '+250788123456' || cleanInput === '0788123456' || cleanInput === '+250789270167' || cleanInput === '0789270167') && (password === 'admin123' || password === 'admin')) {
           const adminUser: User = {
             id: 'usr-admin',
-            name: 'Seller Director',
+            name: 'SANDRINE NIKUZE',
             email: 'admin@sanifashion.rw',
-            phone: '+250 788 123 456',
+            phone: '+250 789 270 167',
             role: 'admin',
             avatar: '',
             addresses: [],
@@ -1114,6 +1161,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const register = async (data: {
+    name?: string;
     phone: string;
     password?: string;
   }): Promise<boolean> => {
@@ -1245,9 +1293,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     shippingAddress: ShippingAddress,
     notes?: string
   ): Promise<Order | null> => {
+    const resolvedName = (shippingAddress.fullName && shippingAddress.fullName.trim()) 
+      || (currentUser && currentUser.name) 
+      || shippingAddress.phone 
+      || 'Customer';
+
+    const updatedShippingAddress: ShippingAddress = {
+      ...shippingAddress,
+      fullName: resolvedName
+    };
+
     const customer = currentUser || {
       id: `guest-${Date.now()}`,
-      name: shippingAddress.fullName,
+      name: resolvedName,
       email: shippingAddress.email,
       phone: shippingAddress.phone
     };
@@ -1255,10 +1313,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const payload = {
         customerId: customer.id,
-        customerName: customer.name,
+        customerName: resolvedName,
         customerEmail: customer.email,
         customerPhone: customer.phone,
-        shippingAddress,
+        shippingAddress: updatedShippingAddress,
         items: cart,
         subtotal: cartSubtotal,
         shippingFee: cartShippingFee,
@@ -1617,6 +1675,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         cartCount,
         cartSubtotal,
         cartShippingFee,
+        cartVatTax,
         cartTax,
         cartTotal,
         wishlistIds,
@@ -1674,7 +1733,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         isAdminMode,
         setIsAdminMode,
         auditLogs,
-        recordAuditLog
+        recordAuditLog,
+        deleteAuditLog,
+        clearAllAuditLogs,
+        createSystemUser
       }}
     >
       {children}

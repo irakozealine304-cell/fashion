@@ -25,7 +25,8 @@ import {
   register,
   updateUser,
   changePassword,
-  deleteUser
+  deleteUser,
+  createSystemUser
 } from '../controllers/userController';
 import {
   getSettings,
@@ -34,6 +35,12 @@ import {
 import {
   getAnalytics
 } from '../controllers/analyticsController';
+import {
+  getAuditLogs,
+  createAuditLog,
+  deleteAuditLog,
+  clearAuditLogs
+} from '../controllers/auditController';
 
 export const apiRouter = Router();
 
@@ -72,14 +79,16 @@ apiRouter.delete('/drivers/:id', deleteDriver);
 apiRouter.get('/users', getUsers);
 apiRouter.post('/auth/login', login);
 apiRouter.post('/auth/register', register);
+apiRouter.post('/users/system', createSystemUser);
 apiRouter.put('/users/:id', updateUser);
 apiRouter.post('/users/:id/change-password', changePassword);
 apiRouter.delete('/users/:id', deleteUser);
 
 // Audit Logs Routes
-import { getAuditLogs, createAuditLog } from '../controllers/auditController';
 apiRouter.get('/audit-logs', getAuditLogs);
 apiRouter.post('/audit-logs', createAuditLog);
+apiRouter.delete('/audit-logs/:id', deleteAuditLog);
+apiRouter.delete('/audit-logs', clearAuditLogs);
 
 // Settings Routes
 apiRouter.get('/settings', getSettings);

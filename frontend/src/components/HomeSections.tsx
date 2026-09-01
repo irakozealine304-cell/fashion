@@ -1,71 +1,161 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import { ArrowRight, Heart, ChevronLeft, ChevronRight, Instagram, MessageCircle } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 
 export const HomeSections: React.FC = () => {
-  const { products, setActiveView, setSelectedCategory } = useStore();
+  const { products, categories, setActiveView, setSelectedCategory } = useStore();
   const [activeTab, setActiveTab] = useState('ALL');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
 
+  // Dynamic, deduplicated category/moment photos from database products
+  const occasions = React.useMemo(() => {
+    const defaultMoments = [
+      'WEDDING',
+      'BRIDESMAID',
+      'ENGAGEMENT',
+      'GRADUATION',
+      'BIRTHDAY',
+      'PARTY',
+      'GOING OUT',
+      'MEETING',
+      'SUMMER',
+      'BEACH',
+      'OCCASION',
+      'CASUAL',
+      'NEW IN'
+    ];
+
+    // Combine default moment categories with any custom categories in database
+    const customCatNames = (categories || []).map((c) => c.name.toUpperCase());
+    const allMomentNames = Array.from(new Set([...defaultMoments, ...customCatNames]));
+
+    // Track used photo URLs so that NO photo is duplicated across category cards!
+    const usedPhotos = new Set<string>();
+
+    return allMomentNames.map((momentName) => {
+      const lowerMoment = momentName.toLowerCase();
+      let selectedImage = '';
+
+      // 1st Preference: Find a database product explicitly matching this category/moment with an unused image
+      for (const prod of products) {
+        if (!prod.images || prod.images.length === 0) continue;
+
+        const pCats = (prod.categories || [prod.category]).map((c) => c.toLowerCase());
+        const pSub = (prod.subcategory || '').toLowerCase();
+        const pColl = (prod.collection || '').toLowerCase();
+        const pName = (prod.name || '').toLowerCase();
+        const pStyle = (prod.style || '').toLowerCase();
+
+        const matchesCategory =
+          pCats.some((c) => c === lowerMoment || c.includes(lowerMoment) || lowerMoment.includes(c)) ||
+          pSub.includes(lowerMoment) ||
+          pColl.includes(lowerMoment) ||
+          pName.includes(lowerMoment) ||
+          pStyle.includes(lowerMoment);
+
+        if (matchesCategory) {
+          for (const img of prod.images) {
+            if (img && !usedPhotos.has(img)) {
+              selectedImage = img;
+              usedPhotos.add(img);
+              break;
+            }
+          }
+        }
+        if (selectedImage) break;
+      }
+
+      // 2nd Preference: If no category-specific unused image was found, pick ANY unused image from database products
+      if (!selectedImage) {
+        for (const prod of products) {
+          if (!prod.images) continue;
+          for (const img of prod.images) {
+            if (img && !usedPhotos.has(img)) {
+              selectedImage = img;
+              usedPhotos.add(img);
+              break;
+            }
+          }
+          if (selectedImage) break;
+        }
+      }
+
+      // Fallback if all database images have been assigned
+      if (!selectedImage) {
+        selectedImage = FB_MAN_AVATAR;
+      }
+
+      return {
+        name: momentName,
+        image: selectedImage
+      };
+    });
+  }, [products, categories]);
+
+  // Endless duplicate list for smooth infinite horizontal loop
+  const displayOccasions = React.useMemo(() => {
+    return [...occasions, ...occasions];
+  }, [occasions]);
+
+  // Shop by collection with deduplicated database product images
+  const collections = React.useMemo(() => {
+    const list = [
+      { name: 'BRIDAL COLLECTION', cat: 'wedding' },
+      { name: 'PARTY EDIT', cat: 'party' },
+      { name: 'SUMMER EDIT', cat: 'summer' },
+      { name: 'OCCASION WEAR', cat: 'occasion' }
+    ];
+
+    const usedCollPhotos = new Set<string>();
+
+    return list.map((coll) => {
+      let collImg = '';
+      for (const prod of products) {
+        if (!prod.images) continue;
+        const pCats = (prod.categories || [prod.category]).map((c) => c.toLowerCase());
+        if (pCats.some((c) => c.includes(coll.cat)) || prod.name.toLowerCase().includes(coll.cat)) {
+          for (const img of prod.images) {
+            if (img && !usedCollPhotos.has(img)) {
+              collImg = img;
+              usedCollPhotos.add(img);
+              break;
+            }
+          }
+        }
+        if (collImg) break;
+      }
+
+      if (!collImg) {
+        for (const prod of products) {
+          if (prod.images && prod.images[0] && !usedCollPhotos.has(prod.images[0])) {
+            collImg = prod.images[0];
+            usedCollPhotos.add(collImg);
+            break;
+          }
+        }
+      }
+
+      return {
+        name: coll.name,
+        image: collImg || '/sani.JPG'
+      };
+    });
+  }, [products]);
+
+  // Filtered new arrivals based on activeTab
   const newArrivals = React.useMemo(() => {
-    if (activeTab === 'ALL') return products.slice(0, 12);
-    const tabLower = activeTab.toLowerCase();
-    return products.filter((p) => {
-      const pCats = (p.categories || [p.category]).map(c => c.toLowerCase());
-      if (tabLower === 'new in') {
-        return p.isNewArrival || pCats.includes('new in');
-      }
-      if (tabLower === 'wedding') {
-        return pCats.includes('wedding') || p.isOccasion || p.name.toLowerCase().includes('gown');
-      }
-      if (tabLower === 'party') {
-        return p.isParty || pCats.includes('party');
-      }
-      if (tabLower === 'casual') {
-        return pCats.includes('casual') || p.bodyFit?.toLowerCase().includes('regular') || p.subcategory?.toLowerCase().includes('midi');
-      }
-      if (tabLower === 'occasion') {
-        return p.isOccasion || pCats.includes('occasion');
-      }
-      if (tabLower === 'summer') {
-        return p.isSummer || pCats.includes('summer');
-      }
-      return pCats.includes(tabLower) || p.category.toLowerCase() === tabLower;
-    }).slice(0, 12);
+    if (!products || products.length === 0) return [];
+    if (activeTab === 'ALL') return products.slice(0, 8);
+    const lowerTab = activeTab.toLowerCase();
+    const filtered = products.filter((prod) => {
+      const pCats = (prod.categories || [prod.category]).map((c) => c.toLowerCase());
+      return pCats.some((c) => c.includes(lowerTab)) || (prod.name || '').toLowerCase().includes(lowerTab);
+    });
+    return filtered.length > 0 ? filtered.slice(0, 8) : products.slice(0, 8);
   }, [products, activeTab]);
-
-  const getProductImage = (idx: number) => {
-    if (products && products.length > idx && products[idx].images && products[idx].images.length > 0) {
-      return products[idx].images[0];
-    }
-    return '/sani.JPG';
-  };
-
-  const occasions = [
-    { name: 'WEDDING', image: getProductImage(0) },
-    { name: 'BRIDESMAID', image: getProductImage(1) },
-    { name: 'ENGAGEMENT', image: getProductImage(2) },
-    { name: 'GRADUATION', image: getProductImage(3) },
-    { name: 'BIRTHDAY', image: getProductImage(4) },
-    { name: 'PARTY', image: getProductImage(5) },
-    { name: 'GOING OUT', image: getProductImage(6) },
-    { name: 'MEETING', image: getProductImage(7) },
-    { name: 'SUMMER', image: getProductImage(8) },
-    { name: 'BEACH', image: getProductImage(9) },
-  ];
-
-  // Infinite duplicate list for seamless endless looping
-  const displayOccasions = [...occasions, ...occasions];
-
-  const collections = [
-    { name: 'BRIDAL COLLECTION', image: getProductImage(10) },
-    { name: 'PARTY EDIT', image: getProductImage(11) },
-    { name: 'SUMMER EDIT', image: getProductImage(12) },
-    { name: 'OCCASION WEAR', image: getProductImage(13) },
-  ];
 
   const instagramFeed = React.useMemo(() => {
     const list: { url: string; likes: string; comments: string; caption: string }[] = [];
@@ -173,7 +263,7 @@ export const HomeSections: React.FC = () => {
                 alt={occ.name} 
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = '/sani.JPG';
+                  (e.currentTarget as HTMLImageElement).src = FB_MAN_AVATAR;
                 }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end justify-center pb-3">
@@ -209,8 +299,8 @@ export const HomeSections: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          {newArrivals.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {(newArrivals && newArrivals.length > 0 ? newArrivals : (products || []).slice(0, 8)).map((product) => (
+            product ? <ProductCard key={product.id || product.name} product={product} /> : null
           ))}
         </div>
       </section>
@@ -269,7 +359,7 @@ export const HomeSections: React.FC = () => {
                 alt={`Instagram post ${index + 1}`}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = '/sani.JPG';
+                  (e.target as HTMLImageElement).src = FB_MAN_AVATAR;
                 }}
               />
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center text-white p-3 text-center">

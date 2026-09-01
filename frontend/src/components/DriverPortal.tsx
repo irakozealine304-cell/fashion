@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getSafeImageUrl } from '../lib/utils';
+import { getSafeImageUrl, FB_MAN_AVATAR } from '../lib/utils';
 import { useStore } from '../context/StoreContext';
 import { Order } from '../types';
 import {
@@ -226,11 +226,11 @@ export const DriverPortal: React.FC = () => {
             <div className="relative">
               <div className="w-11 h-11 rounded-2xl overflow-hidden border border-amber-500/40 bg-stone-900 p-0.5 shadow-md flex-shrink-0">
                 <img
-                  src="/sani.JPG"
-                  alt="SANI Logistics"
+                  src={FB_MAN_AVATAR}
+                  alt="Driver Profile"
                   className="w-full h-full object-cover rounded-xl"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/sani.JPG';
+                    (e.target as HTMLImageElement).src = FB_MAN_AVATAR;
                   }}
                 />
               </div>
@@ -738,7 +738,7 @@ export const DriverPortal: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs text-stone-400">KG 13 Ave, Nyarutarama / Kimihurura, Kigali Rwanda</p>
-                  <p className="text-[11px] text-stone-500">Boutique Dispatch Hotline: +250 788 123 456</p>
+                  <p className="text-[11px] text-stone-500">Boutique Dispatch Hotline: +250 789 270 167 (SANDRINE NIKUZE)</p>
                 </div>
               </div>
 
