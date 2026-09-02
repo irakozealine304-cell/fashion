@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   Product,
   Category,
@@ -128,6 +128,8 @@ interface StoreContextType {
     password?: string;
   }) => Promise<boolean>;
   logout: () => void;
+  logoutOtherDevices: () => void;
+  mySessionId: string;
   updateUserProfile: (data: Partial<User>) => Promise<boolean>;
   changeUserPassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; message: string }>;
 
@@ -272,6 +274,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const resData = await res.json();
       if (res.ok && resData.user) {
         await fetchUsers();
+        broadcastWsMessage({ type: 'users_updated' });
         await recordAuditLog('Create System User', `Created or updated system user: ${resData.user.name} (${resData.user.role})`);
         return { success: true, message: resData.message || 'System user created successfully', user: resData.user };
       }
@@ -289,6 +292,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return null;
     }
   });
+
+  const [mySessionId] = useState(() => Math.random().toString(36).substring(2) + Date.now().toString(36));
+  const currentUserRef = useRef<User | null>(currentUser);
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
 
   // 2. Active Selection States
   const [selectedProductSlug, setSelectedProductSlug] = useState<string | null>(null);
@@ -665,6 +674,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           try {
             localStorage.setItem('sani_users', JSON.stringify(data));
           } catch (e) {}
+
+          // Also keep current logged-in user updated if they are edited
+          const savedCurUser = localStorage.getItem('sani_current_user');
+          if (savedCurUser) {
+            try {
+              const parsed = JSON.parse(savedCurUser);
+              const matched = data.find((u: any) => u.id === parsed.id || u.phone === parsed.phone || u.email === parsed.email);
+              if (matched) {
+                setCurrentUser(matched);
+                localStorage.setItem('sani_current_user', JSON.stringify(matched));
+              }
+            } catch (e) {}
+          } else if (currentUser) {
+            const matched = data.find((u: any) => u.id === currentUser.id);
+            if (matched) {
+              setCurrentUser(matched);
+            }
+          }
         }
       }
     } catch (e) {
@@ -739,6 +766,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 fetchProducts();
               } else if (data.type === 'settings_updated') {
                 fetchSettings();
+              } else if (data.type === 'users_updated') {
+                fetchUsers();
+              } else if (data.type === 'logout_other_devices') {
+                const cur = currentUserRef.current;
+                if (cur && cur.id === data.userId && mySessionId !== data.keepSessionId) {
+                  // Perform exact logout
+                  setCurrentUser(null);
+                  localStorage.removeItem('sani_current_user');
+                  setIsAdminMode(false);
+                  setActiveView('home');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  Swal.fire({
+                    icon: 'info',
+                    title: 'Session Ended',
+                    text: 'You have been logged out because another device requested to terminate all other active sessions.',
+                    confirmButtonColor: '#000000',
+                    customClass: { popup: 'rounded-2xl animate-bounce' }
+                  });
+                }
               } else if (data.type === 'refresh_all') {
                 refreshAllData();
               }
@@ -1139,7 +1185,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           Swal.fire({
             icon: 'success',
             title: 'Admin Authenticated (Demo)',
-            text: 'Welcome back, Seller Director. Redirecting to Executive Admin Dashboard.',
+            text: 'Welcome back, Sandrine. Redirecting to Executive Admin Dashboard.',
             timer: 2000,
             showConfirmButton: false,
             customClass: { popup: 'rounded-2xl bg-neutral-900 text-white' }
@@ -1204,6 +1250,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const logout = () => {
     setCurrentUser(null);
+    localStorage.removeItem('sani_current_user');
     setIsAdminMode(false);
     setActiveView('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1214,6 +1261,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       timer: 1500,
       showConfirmButton: false
     });
+  };
+
+  const logoutOtherDevices = () => {
+    const cur = currentUserRef.current;
+    if (cur) {
+      broadcastWsMessage({
+        type: 'logout_other_devices',
+        userId: cur.id,
+        keepSessionId: mySessionId
+      });
+    }
   };
 
   const updateUserProfile = async (data: Partial<User>): Promise<boolean> => {
@@ -1227,7 +1285,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (res.ok) {
         const updated = await res.json();
         setCurrentUser(updated);
+        try {
+          localStorage.setItem('sani_current_user', JSON.stringify(updated));
+        } catch (e) {}
         setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+        broadcastWsMessage({ type: 'users_updated' });
         Swal.fire({
           icon: 'success',
           title: 'Profile Updated',
@@ -1349,10 +1411,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       id: `ord-${Date.now()}`,
       orderNumber,
       customerId: customer.id,
-      customerName: customer.name,
+      customerName: resolvedName,
       customerEmail: customer.email,
       customerPhone: customer.phone,
-      shippingAddress,
+      shippingAddress: updatedShippingAddress,
       items: [...cart],
       subtotal: cartSubtotal,
       shippingFee: cartShippingFee,
@@ -1621,7 +1683,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
         if (currentUser?.id === id) {
           setCurrentUser(updated);
+          try {
+            localStorage.setItem('sani_current_user', JSON.stringify(updated));
+          } catch (e) {}
         }
+        broadcastWsMessage({ type: 'users_updated' });
         return updated;
       }
     } catch (e) {
@@ -1638,14 +1704,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setUsers((prev) => prev.filter((u) => u.id !== id));
       if (currentUser?.id === id) {
         setCurrentUser(null);
+        try {
+          localStorage.removeItem('sani_current_user');
+        } catch (e) {}
         setIsAdminMode(false);
       }
 
       await fetch(`/api/users/${id}`, { method: 'DELETE' }).catch(() => null);
+      broadcastWsMessage({ type: 'users_updated' });
       return true;
     } catch (e) {
       console.error('Failed to delete user', e);
       setUsers((prev) => prev.filter((u) => u.id !== id));
+      broadcastWsMessage({ type: 'users_updated' });
       return true;
     }
   };
@@ -1723,6 +1794,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         login,
         register,
         logout,
+        logoutOtherDevices,
+        mySessionId,
         updateUserProfile,
         changeUserPassword,
         isAuthModalOpen,

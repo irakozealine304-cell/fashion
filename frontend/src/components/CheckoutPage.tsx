@@ -78,6 +78,8 @@ export const CheckoutPage: React.FC = () => {
     currentUser?.addresses?.[0]?.address || detectedLocation?.neighborhood || 'KG 11 Ave'
   );
   const [apartment, setApartment] = useState('');
+  const [cell, setCell] = useState('');
+  const [village, setVillage] = useState('');
   const [instructions, setInstructions] = useState(
     currentUser?.addresses?.[0]?.instructions || 'Please call before arrival'
   );
@@ -126,7 +128,9 @@ export const CheckoutPage: React.FC = () => {
   const validateStep2 = (): boolean => {
     const errors: { [key: string]: string } = {};
     if (!district.trim()) errors.district = 'District is required';
-    if (!address.trim()) errors.address = 'Street address is required';
+    if (!cell.trim()) errors.cell = 'Cell is required';
+    if (!village.trim()) errors.village = 'Village is required';
+    if (!address.trim()) errors.address = 'House, street, or gate number is required';
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -140,7 +144,9 @@ export const CheckoutPage: React.FC = () => {
 
   const handleNextStep2 = () => {
     if (!district.trim()) setDistrict('Gasabo');
-    if (!address.trim()) setAddress('Kimironko KG 11 Ave');
+    if (!cell.trim()) setCell('Rugando');
+    if (!village.trim()) setVillage('Amahoro');
+    if (!address.trim()) setAddress('Villa 14, KG 674 St');
     setCheckoutStep(3);
   };
 
@@ -150,7 +156,9 @@ export const CheckoutPage: React.FC = () => {
     if (!email.trim()) setEmail('customer@sanifashion.rw');
     if (!phone.trim()) setPhone('+250 788 000 000');
     if (!district.trim()) setDistrict('Gasabo');
-    if (!address.trim()) setAddress('Kimironko KG 11 Ave');
+    if (!cell.trim()) setCell('Rugando');
+    if (!village.trim()) setVillage('Amahoro');
+    if (!address.trim()) setAddress('Villa 14, KG 674 St');
     return true;
   };
 
@@ -193,7 +201,7 @@ export const CheckoutPage: React.FC = () => {
         province: province.trim() || 'Kigali City',
         district: district.trim() || 'Gasabo',
         sector: sector.trim() || 'Kimironko',
-        address: `${(address.trim() || 'Kimironko KG 11 Ave')}${apartment ? ` (${apartment.trim()})` : ''}`,
+        address: `Cell: ${cell.trim() || 'N/A'}, Village: ${village.trim() || 'N/A'}, House/Street/Gate: ${address.trim()}`,
         instructions: instructions.trim() || 'Please call before arrival'
       };
 
@@ -395,14 +403,17 @@ export const CheckoutPage: React.FC = () => {
 
                     {/* Full Name */}
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                        Customer Name / Phone Number *
+                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-1">
+                        Customer Full Name *
                       </label>
+                      <p className="text-[11px] text-neutral-500 mb-2">
+                        Enter your exact name for the delivery invoice and order ticket
+                      </p>
                       <input
                         type="text"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="e.g. Jane Smith or +250 788 123 456"
+                        placeholder="e.g. Sandrine Nikuze or Aline Uwase"
                         required
                         className={`w-full px-4 py-3 bg-white border ${
                           formErrors.fullName ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
@@ -539,50 +550,69 @@ export const CheckoutPage: React.FC = () => {
                       {/* Sector */}
                       <div>
                         <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                          Sector / Neighborhood
+                          Sector / Neighborhood *
                         </label>
                         <input
                           type="text"
                           value={sector}
                           onChange={(e) => setSector(e.target.value)}
                           placeholder="e.g. Kimihurura, Kiyovu, Kacyiru"
+                          required
                           className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
                         />
                       </div>
 
-                      {/* Apartment / Suite */}
+                      {/* Cell */}
                       <div>
                         <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                          Apartment, suite, etc. (optional)
+                          Cell *
                         </label>
                         <input
                           type="text"
-                          value={apartment}
-                          onChange={(e) => setApartment(e.target.value)}
-                          placeholder="Villa 14, Floor 2"
+                          value={cell}
+                          onChange={(e) => setCell(e.target.value)}
+                          placeholder="e.g. Rugando, Kamatamu"
+                          required
                           className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
                         />
                       </div>
                     </div>
 
-                    {/* Street Address */}
-                    <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
-                        Street Address *
-                      </label>
-                      <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="e.g. KG 674 St"
-                        required
-                        className={`w-full px-4 py-3 bg-white border ${
-                          formErrors.address ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
-                        } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black`}
-                      />
-                      {formErrors.address && (
-                        <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.address}</p>
-                      )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Village */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          Village *
+                        </label>
+                        <input
+                          type="text"
+                          value={village}
+                          onChange={(e) => setVillage(e.target.value)}
+                          placeholder="e.g. Amahoro, Kageyo"
+                          required
+                          className="w-full px-4 py-3 bg-white border border-neutral-300 rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black"
+                        />
+                      </div>
+
+                      {/* House, Street or Gate Number */}
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-neutral-800 mb-2">
+                          House, Street or Gate Number *
+                        </label>
+                        <input
+                          type="text"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="e.g. Villa 14, Floor 2, KG 674 St"
+                          required
+                          className={`w-full px-4 py-3 bg-white border ${
+                            formErrors.address ? 'border-red-500 ring-1 ring-red-500' : 'border-neutral-300'
+                          } rounded-xl text-xs text-neutral-900 focus:outline-none focus:border-black`}
+                        />
+                        {formErrors.address && (
+                          <p className="text-[11px] text-red-600 mt-1 font-medium">{formErrors.address}</p>
+                        )}
+                      </div>
                     </div>
 
                     {/* Delivery Instructions */}
@@ -609,7 +639,7 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 ) : checkoutStep > 2 ? (
                   <div className="text-xs text-neutral-600 space-y-1">
-                    <p className="font-medium text-neutral-900">{address}{apartment ? ` (${apartment})` : ''}</p>
+                    <p className="font-medium text-neutral-900">Cell: {cell || 'N/A'}, Village: {village || 'N/A'}, {address}</p>
                     <p>{sector}, {district}</p>
                     <p>{province}</p>
                   </div>

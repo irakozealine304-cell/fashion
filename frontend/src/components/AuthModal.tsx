@@ -73,7 +73,7 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
 
     setIsLoading(true);
     const success = await register({
-      name: regName.trim() || regPhone.trim(),
+      name: regPhone.trim(),
       phone: regPhone,
       password: regPassword || '123456'
     });
@@ -111,9 +111,9 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
           <AuthIllustration className="w-full h-full max-w-md mx-auto" />
         </div>
 
-        {/* RIGHT SECTION: FORM CARD (RESPONSIVE FOR PHONES) */}
-        <div className="w-full md:w-1/2 p-5 sm:p-8 lg:p-10 flex flex-col justify-center overflow-y-auto bg-white my-auto">
-          <div className="max-w-sm mx-auto w-full space-y-4 sm:space-y-5">
+        {/* RIGHT SECTION: FORM CARD (RESPONSIVE WITH SMOOTH SCROLLBAR) */}
+        <div className="w-full md:w-1/2 p-5 sm:p-8 lg:p-10 flex flex-col overflow-y-auto max-h-[85vh] sm:max-h-[85vh] bg-white scrollbar-thin scrollbar-thumb-stone-300">
+          <div className="max-w-sm mx-auto w-full space-y-4 sm:space-y-5 my-auto pb-4 sm:pb-6">
             {/* AVATAR BADGE AT TOP */}
             <div className="flex flex-col items-center justify-center pt-2 md:pt-0">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#fdf8f4] border-4 border-white shadow-md flex items-center justify-center overflow-hidden transition-transform hover:scale-105">
@@ -233,23 +233,6 @@ export const AuthModal: React.FC<AuthModalProps> = (props) => {
               </form>
             ) : (
               <form onSubmit={handleRegisterSubmit} className="space-y-4 pt-2">
-                {/* REGISTER NAME / PHONE INPUT */}
-                <div className="space-y-1 group">
-                  <label className="text-xs font-semibold text-[#6b7280] uppercase tracking-wider block">
-                    Full Name / Phone Number (Optional)
-                  </label>
-                  <div className="flex items-center gap-3 border-b-2 border-stone-200 focus-within:border-[#d8611b] transition-colors py-2">
-                    <User className="w-5 h-5 text-stone-400 group-focus-within:text-[#d8611b] transition-colors flex-shrink-0" />
-                    <input
-                      type="text"
-                      value={regName}
-                      onChange={(e) => setRegName(e.target.value)}
-                      placeholder="Enter full name or phone number"
-                      className="w-full bg-transparent text-stone-900 text-sm font-medium focus:outline-none placeholder:text-stone-300"
-                    />
-                  </div>
-                </div>
-
                 {/* REGISTER PHONE INPUT */}
                 <div className="space-y-1 group">
                   <label className="text-xs font-semibold text-[#6b7280] uppercase tracking-wider block">

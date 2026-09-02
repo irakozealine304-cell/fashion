@@ -10,65 +10,34 @@ export const HomeSections: React.FC = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
 
-  // Dynamic, deduplicated category/moment photos from database products
+  // Dynamic, deduplicated category/moment photos from database categories or fallback products
   const occasions = React.useMemo(() => {
-    const defaultMoments = [
-      'WEDDING',
-      'BRIDESMAID',
-      'ENGAGEMENT',
-      'GRADUATION',
-      'BIRTHDAY',
-      'PARTY',
-      'GOING OUT',
-      'MEETING',
-      'SUMMER',
-      'BEACH',
-      'OCCASION',
-      'CASUAL',
-      'NEW IN'
-    ];
-
-    // Combine default moment categories with any custom categories in database
-    const customCatNames = (categories || []).map((c) => c.name.toUpperCase());
-    const allMomentNames = Array.from(new Set([...defaultMoments, ...customCatNames]));
-
-    // Track used photo URLs so that NO photo is duplicated across category cards!
+    const list = categories && categories.length > 0 ? categories : [];
     const usedPhotos = new Set<string>();
 
-    return allMomentNames.map((momentName) => {
-      const lowerMoment = momentName.toLowerCase();
-      let selectedImage = '';
+    return list.map((cat) => {
+      let selectedImage = cat.image || '';
 
-      // 1st Preference: Find a database product explicitly matching this category/moment with an unused image
-      for (const prod of products) {
-        if (!prod.images || prod.images.length === 0) continue;
-
-        const pCats = (prod.categories || [prod.category]).map((c) => c.toLowerCase());
-        const pSub = (prod.subcategory || '').toLowerCase();
-        const pColl = (prod.collection || '').toLowerCase();
-        const pName = (prod.name || '').toLowerCase();
-        const pStyle = (prod.style || '').toLowerCase();
-
-        const matchesCategory =
-          pCats.some((c) => c === lowerMoment || c.includes(lowerMoment) || lowerMoment.includes(c)) ||
-          pSub.includes(lowerMoment) ||
-          pColl.includes(lowerMoment) ||
-          pName.includes(lowerMoment) ||
-          pStyle.includes(lowerMoment);
-
-        if (matchesCategory) {
-          for (const img of prod.images) {
-            if (img && !usedPhotos.has(img)) {
-              selectedImage = img;
-              usedPhotos.add(img);
-              break;
+      // 1st Preference: If there is no specific category image, find a product matching this category
+      if (!selectedImage) {
+        const lowerCat = cat.name.toLowerCase();
+        for (const prod of products) {
+          if (!prod.images || prod.images.length === 0) continue;
+          const pCats = (prod.categories || [prod.category]).map((c) => c.toLowerCase());
+          if (pCats.some((c) => c === lowerCat || c.includes(lowerCat) || lowerCat.includes(c))) {
+            for (const img of prod.images) {
+              if (img && !usedPhotos.has(img)) {
+                selectedImage = img;
+                usedPhotos.add(img);
+                break;
+              }
             }
           }
+          if (selectedImage) break;
         }
-        if (selectedImage) break;
       }
 
-      // 2nd Preference: If no category-specific unused image was found, pick ANY unused image from database products
+      // 2nd Preference: Try to find ANY product image in the database that is not yet used
       if (!selectedImage) {
         for (const prod of products) {
           if (!prod.images) continue;
@@ -83,13 +52,13 @@ export const HomeSections: React.FC = () => {
         }
       }
 
-      // Fallback if all database images have been assigned
+      // Final fallback
       if (!selectedImage) {
-        selectedImage = FB_MAN_AVATAR;
+        selectedImage = '/sani.JPG'; // Warm brand asset fallback
       }
 
       return {
-        name: momentName,
+        name: cat.name.toUpperCase(),
         image: selectedImage
       };
     });

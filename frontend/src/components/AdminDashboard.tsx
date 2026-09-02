@@ -102,12 +102,15 @@ export const AdminDashboard: React.FC = () => {
     deleteDriver,
     deleteOrder,
     deleteUser,
+    updateUser,
+    updateUserProfile,
     users,
     currentUser,
     formatPrice,
     setActiveView,
     setIsAdminMode,
     logout,
+    logoutOtherDevices,
     auditLogs,
     recordAuditLog,
     deleteAuditLog,
@@ -212,12 +215,61 @@ export const AdminDashboard: React.FC = () => {
   const [isPreferencesModalOpen, setIsPreferencesModalOpen] = useState(false);
   const [securityForm, setSecurityForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [prefForm, setPrefForm] = useState({ highContrast: true, emailAlerts: true, compactDensity: false, soundNotifications: true });
-  const [profileForm, setProfileForm] = useState({
-    name: currentUser?.name || 'SANDRINE NIKUZE',
-    email: 'admin@sanifashion.rw',
-    phone: '+250 789 270 167',
-    bio: 'Tailoring bespoke luxury silhouettes and artisanal runway silhouettes for SANI Boutique. Empowering local design craftsmanship through high-end operational management and commercial strategy in Kigali.'
+  const [profileForm, setProfileForm] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sani_admin_profile');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            name: parsed.name || 'SANDRINE NIKUZE',
+            email: parsed.email || 'admin@sanifashion.rw',
+            phone: parsed.phone || '+250 789 270 167',
+            bio: parsed.bio || 'Curating the finest collection of elegant dresses, boutique styles, and tailored fashion silhouettes for Sani Fashion Shop in Kigali.',
+            username: parsed.username || 'sandrine',
+            website: parsed.website || 'sanifashion.rw',
+            avatar: parsed.avatar || '',
+            supportAccess: parsed.supportAccess !== undefined ? parsed.supportAccess : true
+          };
+        }
+      }
+    } catch {}
+    return {
+      name: currentUser?.name || 'SANDRINE NIKUZE',
+      email: 'admin@sanifashion.rw',
+      phone: '+250 789 270 167',
+      bio: 'Curating the finest collection of elegant dresses, boutique styles, and tailored fashion silhouettes for Sani Fashion Shop in Kigali.',
+      username: 'sandrine',
+      website: 'sanifashion.rw',
+      avatar: '',
+      supportAccess: true
+    };
   });
+
+  // Sync local profileForm state when context currentUser changes (e.g. from websocket or directory edit)
+  useEffect(() => {
+    if (currentUser) {
+      setProfileForm((prev) => {
+        const hasChanges =
+          prev.name !== currentUser.name ||
+          prev.email !== currentUser.email ||
+          prev.phone !== currentUser.phone;
+        if (hasChanges) {
+          const updated = {
+            ...prev,
+            name: currentUser.name || prev.name,
+            email: currentUser.email || prev.email,
+            phone: currentUser.phone || prev.phone,
+          };
+          try {
+            localStorage.setItem('sani_admin_profile', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        }
+        return prev;
+      });
+    }
+  }, [currentUser]);
 
   const handleSaveSecurity = (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,9 +300,18 @@ export const AdminDashboard: React.FC = () => {
       confirmButtonText: 'Yes, Update Identity',
       cancelButtonText: 'Keep Current',
       customClass: { popup: 'rounded-2xl' }
-    }).then((result) => {
+    }).then(async (result) => {
       if (result.isConfirmed) {
         setIsEditingProfile(false);
+        try {
+          localStorage.setItem('sani_admin_profile', JSON.stringify(profileForm));
+          // Propagate change to system backend user database
+          await updateUserProfile({
+            name: profileForm.name,
+            email: profileForm.email,
+            phone: profileForm.phone
+          });
+        } catch {}
         Swal.fire({
           icon: 'success',
           title: 'Identity Synchronized',
@@ -261,6 +322,33 @@ export const AdminDashboard: React.FC = () => {
         });
       }
     });
+  };
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setProfileForm(prev => {
+            const updated = { ...prev, avatar: reader.result as string };
+            try {
+              localStorage.setItem('sani_admin_profile', JSON.stringify(updated));
+            } catch {}
+            return updated;
+          });
+          Swal.fire({
+            icon: 'success',
+            title: 'Avatar Uploaded',
+            text: 'Your profile avatar has been updated successfully.',
+            timer: 1500,
+            showConfirmButton: false,
+            customClass: { popup: 'rounded-2xl' }
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const [notificationsList, setNotificationsList] = useState([
@@ -359,6 +447,20 @@ export const AdminDashboard: React.FC = () => {
     vehicleType: 'Express Motorcycle',
     vehiclePlate: 'RAD 123 K',
     status: 'Active'
+  });
+
+  // Modal State for Customer Edit
+  const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
+  const [customerForm, setCustomerForm] = useState<{
+    name: string;
+    email: string;
+    phone: string;
+    role: 'customer' | 'admin' | 'driver';
+  }>({
+    name: '',
+    email: '',
+    phone: '',
+    role: 'customer'
   });
 
   // Category Delete Handler
@@ -1502,16 +1604,23 @@ export const AdminDashboard: React.FC = () => {
               onClick={() => handleTabChange('profile', 'Profile Settings')}
               className="flex items-center gap-2 pl-3 border-l border-stone-200 text-left hover:opacity-85 transition-opacity focus:outline-none cursor-pointer"
             >
-              <img
-                src="/sani.JPG"
-                alt="SANI"
-                className="w-8 h-8 rounded-full object-cover border border-stone-300"
-              />
+              {profileForm.avatar ? (
+                <img
+                  src={profileForm.avatar}
+                  alt={profileForm.name}
+                  className="w-8 h-8 rounded-full object-cover border border-stone-300"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-[#e4e6eb] border border-stone-300 flex items-end justify-center overflow-hidden shrink-0">
+                  <svg className="w-[85%] h-[85%] text-[#bcc0c4]" viewBox="0 0 100 100" fill="currentColor">
+                    <path d="M50,15 C37.2974508,15 27,25.2974508 27,38 C27,47.886022 33.208154,56.3211116 41.9288219,59.5601278 C25.8642702,63.9248239 14,78.5833214 14,96 C14,98.209139 15.790861,100 18,100 L82,100 C84.209139,100 86,98.209139 86,96 C86,78.5833214 74.1357298,63.9248239 58.0711781,59.5601278 C66.791846,56.3211116 73,47.886022 73,38 C73,25.2974508 62.7025492,15 50,15 Z" />
+                  </svg>
+                </div>
+              )}
               <div className="hidden sm:block text-left">
                 <p className="text-xs font-black text-stone-900 leading-none">
-                  {currentUser?.name || 'Admin'}
+                  {profileForm.name || 'Sani Boutique'}
                 </p>
-                <p className="text-[10px] text-stone-500 font-bold leading-none mt-0.5 uppercase tracking-tighter">Seller Director • Super Admin</p>
               </div>
             </button>
           </div>
@@ -1627,7 +1736,7 @@ export const AdminDashboard: React.FC = () => {
                       subtext = 'Wrap up your business day with a clear view of today’s orders, sales revenue, and inventory.';
                     }
 
-                    const userName = currentUser?.name || 'Sani Executive';
+                    const userName = profileForm.name || currentUser?.name || 'Sandrine';
 
                     return (
                       <motion.div
@@ -1732,11 +1841,11 @@ export const AdminDashboard: React.FC = () => {
 
               {/* ROW 1: TOP FINANCIAL & OPERATIONAL METRIC CARDS */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                {/* Card 1: REVENUE (Sold Goods) */}
+                {/* Card 1: GROSS REVENUE (SOLD GOODS) */}
                 <div className="bg-[#fcf5f0] border border-[#f2dac9] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-orange-950">REVENUE (SOLD GOODS)</p>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-orange-950">GROSS REVENUE (SOLD GOODS)</p>
                       <h3 className="text-xl font-black text-stone-900 tracking-tight mt-1 font-mono">
                         {financialMetrics.revenueRwf.toLocaleString()} <span className="text-xs font-bold text-stone-600">RWF</span>
                       </h3>
@@ -1748,11 +1857,11 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Card 2: EXPENSES (Purchasing Price / Cost) */}
+                {/* Card 2: EXPENSES (PURCHASE COST) */}
                 <div className="bg-[#fef2f2] border border-[#fecaca] rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-rose-950">EXPENSES (PURCHASE PRICE)</p>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-rose-950">EXPENSES (PURCHASE COST)</p>
                       <h3 className="text-xl font-black text-stone-900 tracking-tight mt-1 font-mono">
                         {financialMetrics.expensesRwf.toLocaleString()} <span className="text-xs font-bold text-stone-600">RWF</span>
                       </h3>
@@ -1774,7 +1883,7 @@ export const AdminDashboard: React.FC = () => {
                       </h3>
                       <div className="flex items-center gap-1 mt-1">
                         <span className="text-[10px] font-bold text-emerald-700 bg-emerald-200/80 px-2 py-0.5 rounded-full">
-                          {financialMetrics.marginPercent}% Profit Margin
+                          {financialMetrics.marginPercent}% Net Profit Margin
                         </span>
                       </div>
                     </div>
@@ -4240,166 +4349,367 @@ export const AdminDashboard: React.FC = () => {
           {/* ========================================================================= */}
           {/* TAB: PROFILE */}
           {/* ========================================================================= */}
+          {/* ========================================================================= */}
+          {/* TAB: PROFILE (REDESIGNED TO MATCH THE MOCKUP CLONE) */}
+          {/* ========================================================================= */}
           {activeTab === 'profile' && (
-            <div className="max-w-2xl mx-auto space-y-8">
-              <div className="bg-white p-8 rounded-3xl border border-stone-200 shadow-xs space-y-8">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-6">
-                    <div className="w-24 h-24 rounded-3xl overflow-hidden border border-stone-200 shadow-sm shrink-0 bg-stone-100 flex items-center justify-center p-0">
-                      {/* SANI LOGO PHOTO */}
-                      <img 
-                        src="/sani.JPG" 
-                        alt="SANI Boutique" 
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/sani.JPG';
-                        }}
+            <div className="max-w-3xl mx-auto space-y-6">
+              {/* Outer Card with exact visual clone structure */}
+              <div className="bg-white rounded-[24px] border border-stone-200 shadow-xs overflow-hidden flex flex-col">
+                
+                {/* 1. SKY-BLUE COVER BANNER GRADIENT */}
+                <div className="h-40 sm:h-48 md:h-52 w-full bg-gradient-to-r from-sky-200 via-teal-100 to-emerald-100 relative">
+                  {/* Subtle horizon wave/aesthetic elements */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-white/20 to-transparent"></div>
+                </div>
+
+                {/* 2. AVATAR & HEADER INFO WRAPPER */}
+                <div className="px-6 sm:px-8 pb-6 relative flex flex-col">
+                  {/* Avatar overlapping the banner */}
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-16 sm:-mt-20 mb-4">
+                    
+                    {/* Circle Avatar (Clickable for uploading) */}
+                    <div 
+                      onClick={() => document.getElementById('admin-avatar-upload')?.click()}
+                      className="w-28 h-28 sm:w-36 sm:h-36 rounded-full border-4 border-white shadow-md relative bg-white overflow-hidden shrink-0 group cursor-pointer"
+                    >
+                      {profileForm.avatar ? (
+                        <img 
+                          src={profileForm.avatar} 
+                          alt={profileForm.name} 
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        /* Facebook classic vector avatar */
+                        <div className="w-full h-full bg-[#e4e6eb] flex items-end justify-center overflow-hidden">
+                          <svg className="w-[85%] h-[85%] text-[#bcc0c4]" viewBox="0 0 100 100" fill="currentColor">
+                            <path d="M50,15 C37.2974508,15 27,25.2974508 27,38 C27,47.886022 33.208154,56.3211116 41.9288219,59.5601278 C25.8642702,63.9248239 14,78.5833214 14,96 C14,98.209139 15.790861,100 18,100 L82,100 C84.209139,100 86,98.209139 86,96 C86,78.5833214 74.1357298,63.9248239 58.0711781,59.5601278 C66.791846,56.3211116 73,47.886022 73,38 C73,25.2974508 62.7025492,15 50,15 Z" />
+                          </svg>
+                        </div>
+                      )}
+
+                      {/* Hidden File upload element */}
+                      <input 
+                        type="file" 
+                        id="admin-avatar-upload" 
+                        accept="image/*" 
+                        onChange={handleAvatarChange} 
+                        className="hidden" 
                       />
+
+                      {/* Hover Overlay Camera */}
+                      <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-white text-[10px] font-bold">
+                        <svg className="w-6 h-6 text-white mb-1" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>Change Photo</span>
+                      </div>
+
+                      {/* Reset custom avatar click handle */}
+                      {profileForm.avatar && (
+                        <button
+                          type="button"
+                          title="Remove Custom Photo"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setProfileForm(prev => {
+                              const updated = { ...prev, avatar: '' };
+                              try {
+                                localStorage.setItem('sani_admin_profile', JSON.stringify(updated));
+                              } catch {}
+                              return updated;
+                            });
+                            Swal.fire({
+                              icon: 'info',
+                              title: 'Photo Reset',
+                              text: 'Reverted profile photo to the default silhouette.',
+                              timer: 1500,
+                              showConfirmButton: false,
+                              customClass: { popup: 'rounded-2xl' }
+                            });
+                          }}
+                          className="absolute top-1.5 right-1.5 w-6 h-6 bg-stone-900/80 hover:bg-black text-white rounded-full flex items-center justify-center transition-colors shadow-sm z-10 cursor-pointer"
+                        >
+                          <span className="text-xs font-black">×</span>
+                        </button>
+                      )}
                     </div>
-                    <div className="space-y-1">
+
+                    {/* View profile button on top-right of section */}
+                    <div className="sm:pb-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          Swal.fire({
+                            title: profileForm.name,
+                            text: profileForm.bio,
+                            imageUrl: profileForm.avatar || '/sani.JPG',
+                            imageWidth: 100,
+                            imageHeight: 100,
+                            imageAlt: 'Profile Image',
+                            confirmButtonColor: '#000',
+                            confirmButtonText: 'Great!'
+                          });
+                        }}
+                        className="border border-stone-200 hover:bg-stone-50 text-stone-700 px-4 py-1.5 rounded-xl font-bold text-xs transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <span>View profile</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Name and email details with verified blue badge */}
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5">
                       <h2 className="text-2xl font-black text-stone-900 tracking-tight">
-                        {isEditingProfile ? (
+                        {profileForm.name}
+                      </h2>
+                      {/* Premium Twitter/Facebook verified check SVG */}
+                      <svg className="w-5 h-5 text-[#1d9bf0] shrink-0 fill-current" viewBox="0 0 24 24">
+                        <path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.99-3.818-3.99-.48 0-.935.1-1.354.277C14.77 2.515 13.5 1.5 12 1.5s-2.77 1.015-3.418 2.287C8.163 3.613 7.708 3.51 7.228 3.51c-2.11 0-3.818 1.78-3.818 3.99 0 .495.084.965.238 1.4-1.273.65-2.148 2.02-2.148 3.6 0 1.58.875 2.95 2.148 3.6-.154.435-.238.905-.238 1.4 0 2.21 1.71 3.99 3.818 3.99.48 0 .935-.1 1.354-.277.647 1.272 1.918 2.287 3.418 2.287s2.77-1.015 3.418-2.287c.42.177.875.277 1.354.277 2.11 0 3.818-1.78 3.818-3.99 0-.495-.084-.965-.238-1.4 1.273-.65 2.148-2.02 2.148-3.6zm-12.5 4l-4-4 1.41-1.41L10 13.35l6.59-6.59L18 8.17l-8 8z" />
+                      </svg>
+                    </div>
+                    <p className="text-xs text-stone-400 font-semibold">{profileForm.email}</p>
+                  </div>
+
+                  {/* 3. FOUR COLUMN STATISTICS ROW */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-5 mt-6 text-stone-900 border-t border-b border-stone-100">
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block">First seen</span>
+                      <span className="text-sm font-extrabold text-stone-800">1 Jun, 2025</span>
+                    </div>
+                    <div className="space-y-1 border-l border-stone-200 pl-4 md:pl-6">
+                      <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block">First purchase</span>
+                      <span className="text-sm font-extrabold text-stone-800">4 May, 2025</span>
+                    </div>
+                    <div className="space-y-1 border-l border-stone-200 pl-4 md:pl-6">
+                      <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block">Revenue</span>
+                      <span className="text-sm font-extrabold text-stone-800">$208.00</span>
+                    </div>
+                    <div className="space-y-1 border-l border-stone-200 pl-4 md:pl-6">
+                      <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest block">MRR</span>
+                      <span className="text-sm font-extrabold text-stone-800">$00</span>
+                    </div>
+                  </div>
+
+                  {/* 4. PUBLIC PROFILE INFORMATION FIELDS */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-b border-stone-100">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-stone-800">Public profile</h3>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">This will be displayed on your profile.</p>
+                    </div>
+                    <div className="md:col-span-2 space-y-4">
+                      {/* Name input */}
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-black uppercase text-stone-400 tracking-widest">Name</label>
+                        <input 
+                          type="text" 
+                          value={profileForm.name} 
+                          onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
+                          className="w-full text-xs text-stone-800 font-semibold bg-white border border-stone-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-stone-400 transition-all shadow-xs"
+                          placeholder="SANDRINE NIKUZE"
+                        />
+                      </div>
+                      {/* Website url handle input */}
+                      <div className="space-y-1.5">
+                        <label className="text-[10px] font-black uppercase text-stone-400 tracking-widest">Website URL / Handle</label>
+                        <div className="flex rounded-xl overflow-hidden border border-stone-200 focus-within:border-stone-400 transition-all shadow-xs">
+                          <span className="bg-stone-50 border-r border-stone-200 text-stone-400 px-4 py-2.5 text-xs font-semibold select-none flex items-center shrink-0">
+                            {profileForm.website} /
+                          </span>
                           <input 
                             type="text" 
-                            value={profileForm.name} 
-                            onChange={(e) => setProfileForm({...profileForm, name: e.target.value})}
-                            className="bg-stone-50 border border-stone-200 px-2 py-1 rounded-lg text-xl w-full"
+                            value={profileForm.username} 
+                            onChange={(e) => setProfileForm({...profileForm, username: e.target.value})}
+                            className="w-full text-xs text-stone-800 font-semibold bg-white px-4 py-2.5 focus:outline-none"
+                            placeholder="sandrine"
                           />
-                        ) : profileForm.name}
-                      </h2>
-                      <p className="text-sm text-stone-500 font-bold uppercase tracking-widest">Seller Director • Super Admin</p>
-                      <div className="flex items-center gap-2 pt-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase border border-emerald-100 tracking-wider">Account Active</span>
-                        <span className="px-2.5 py-1 rounded-lg bg-stone-50 text-stone-600 text-[10px] font-bold border border-stone-200 font-mono">ADM-2026-X1</span>
-                      </div>
-                    </div>
-                  </div>
-                  <button 
-                    onClick={() => isEditingProfile ? handleUpdateProfile() : setIsEditingProfile(true)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-sm ${
-                      isEditingProfile 
-                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white' 
-                        : 'bg-stone-100 hover:bg-stone-200 text-stone-900'
-                    }`}
-                  >
-                    {isEditingProfile ? 'Save Professional Identity' : 'Edit Professional Identity'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-stone-100">
-                  <div className="space-y-5">
-                    <h3 className="text-xs font-black text-stone-400 uppercase tracking-[0.2em]">Contact Details</h3>
-                    <div className="space-y-4">
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
-                          <MessageSquare className="w-4 h-4 text-stone-400" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-stone-400 uppercase font-black tracking-wider mb-0.5">Email Address</p>
-                          {isEditingProfile ? (
-                            <input 
-                              type="email" 
-                              value={profileForm.email} 
-                              onChange={(e) => setProfileForm({...profileForm, email: e.target.value})}
-                              className="text-xs bg-stone-50 border border-stone-200 px-2 py-1 rounded-lg w-full"
-                            />
-                          ) : (
-                            <p className="text-xs text-stone-900 font-bold">{profileForm.email}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
-                          <Phone className="w-4 h-4 text-stone-400" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-stone-400 uppercase font-black tracking-wider mb-0.5">Phone Contact</p>
-                          {isEditingProfile ? (
-                            <input 
-                              type="text" 
-                              value={profileForm.phone} 
-                              onChange={(e) => setProfileForm({...profileForm, phone: e.target.value})}
-                              className="text-xs bg-stone-50 border border-stone-200 px-2 py-1 rounded-lg w-full"
-                            />
-                          ) : (
-                            <p className="text-xs text-stone-900 font-bold">{profileForm.phone}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center shrink-0">
-                          <MapPin className="w-4 h-4 text-stone-400" />
-                        </div>
-                        <div>
-                          <p className="text-[10px] text-stone-400 uppercase font-black tracking-wider mb-0.5">Base of Operations</p>
-                          <p className="text-xs text-stone-900 font-bold">Nyarutarama, Kigali, Rwanda</p>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-5">
-                    <h3 className="text-xs font-black text-stone-400 uppercase tracking-[0.2em]">Platform Access</h3>
-                    <div className="space-y-3">
-                      <button 
-                        onClick={() => setIsSecurityModalOpen(true)}
-                        className="w-full flex items-center justify-between p-3.5 bg-stone-50 border border-stone-200 rounded-2xl hover:bg-stone-100 transition-all group cursor-pointer"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-stone-200 flex items-center justify-center group-hover:border-stone-400 transition-colors">
-                            <Lock className="w-4 h-4 text-stone-500" />
-                          </div>
-                          <span className="text-xs font-bold text-stone-800">Security Credentials</span>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-stone-900 transition-all group-hover:translate-x-1" />
-                      </button>
-                      <button 
-                        onClick={() => setIsPreferencesModalOpen(true)}
-                        className="w-full flex items-center justify-between p-3.5 bg-stone-50 border border-stone-200 rounded-2xl hover:bg-stone-100 transition-all group cursor-pointer"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-stone-200 flex items-center justify-center group-hover:border-stone-400 transition-colors">
-                            <Sliders className="w-4 h-4 text-stone-500" />
-                          </div>
-                          <span className="text-xs font-bold text-stone-800">UI Preferences</span>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-stone-300 group-hover:text-stone-900 transition-all group-hover:translate-x-1" />
-                      </button>
-                      <button 
-                        onClick={logout}
-                        className="w-full flex items-center justify-between p-3.5 bg-rose-50 border border-rose-100 rounded-2xl hover:bg-rose-100 transition-all group mt-2"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-white border border-rose-200 flex items-center justify-center group-hover:border-rose-400 transition-colors">
-                            <LogOut className="w-4 h-4 text-rose-500" />
-                          </div>
-                          <span className="text-xs font-bold text-rose-600">Terminate Session</span>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-rose-300" />
-                      </button>
+                  {/* 5. DYNAMIC PROFESSIONAL BIO ROW */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-b border-stone-100">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-stone-800">Professional bio</h3>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">Describe your artisanal design credentials & experience.</p>
                     </div>
-                  </div>
-                </div>
-
-                <div className="pt-8 border-t border-stone-100">
-                  <div className="bg-stone-50 rounded-2xl p-5 border border-stone-200/50">
-                    <div className="flex items-center justify-between mb-3">
-                      <h4 className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Professional Bio</h4>
-                      {isEditingProfile && <span className="text-[9px] text-emerald-600 font-bold">Edit Mode Active</span>}
-                    </div>
-                    {isEditingProfile ? (
+                    <div className="md:col-span-2">
                       <textarea 
                         value={profileForm.bio} 
                         onChange={(e) => setProfileForm({...profileForm, bio: e.target.value})}
-                        className="w-full text-xs text-stone-600 leading-relaxed font-medium bg-white border border-stone-200 rounded-xl p-3 h-24 focus:outline-none focus:border-stone-400"
+                        className="w-full text-xs text-stone-600 leading-relaxed font-semibold bg-white border border-stone-200 rounded-xl p-3.5 h-28 focus:outline-none focus:border-stone-400 shadow-xs resize-none"
                       />
-                    ) : (
-                      <p className="text-xs text-stone-600 leading-relaxed font-medium">
-                        {profileForm.bio}
-                      </p>
-                    )}
+                    </div>
                   </div>
+
+                  {/* 6. CONTACT DETAILS ROW */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-b border-stone-100">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-stone-800">Contact Details</h3>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">Your professional contact coordinates.</p>
+                    </div>
+                    <div className="md:col-span-2 space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black uppercase text-stone-400 tracking-widest">Email Address</label>
+                          <input 
+                            type="email" 
+                            value={profileForm.email} 
+                            onChange={(e) => setProfileForm({...profileForm, email: e.target.value})}
+                            className="w-full text-xs text-stone-800 font-semibold bg-white border border-stone-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-stone-400 transition-all shadow-xs"
+                            placeholder="admin@sanifashion.rw"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-[10px] font-black uppercase text-stone-400 tracking-widest">Phone Contact</label>
+                          <input 
+                            type="text" 
+                            value={profileForm.phone} 
+                            onChange={(e) => setProfileForm({...profileForm, phone: e.target.value})}
+                            className="w-full text-xs text-stone-800 font-semibold bg-white border border-stone-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-stone-400 transition-all shadow-xs"
+                            placeholder="+250 789 270 167"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 7. SUPPORT ACCESS ROW */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-b border-stone-100 items-center">
+                    <div className="md:col-span-2 space-y-1">
+                      <h3 className="text-sm font-bold text-stone-800">Support access</h3>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">
+                        you have granted us to access to your account for support purposes until Aug 31, 2022, 9:40 PM.
+                      </p>
+                    </div>
+                    <div className="flex md:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileForm(prev => {
+                            const updated = { ...prev, supportAccess: !prev.supportAccess };
+                            try {
+                              localStorage.setItem('sani_admin_profile', JSON.stringify(updated));
+                            } catch {}
+                            return updated;
+                          });
+                        }}
+                        className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors duration-300 ease-in-out ${
+                          profileForm.supportAccess ? 'bg-emerald-500' : 'bg-stone-200'
+                        }`}
+                      >
+                        <div
+                          className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-300 ease-in-out ${
+                            profileForm.supportAccess ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 8. LOG OUT OF ALL DEVICES ROW */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 items-center">
+                    <div className="md:col-span-2 space-y-1">
+                      <h3 className="text-sm font-bold text-stone-800">Log out of all devices</h3>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">
+                        Log out of all other active sessions on other devices besides this one
+                      </p>
+                    </div>
+                    <div className="flex md:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          Swal.fire({
+                            title: 'Log out of all other devices?',
+                            text: 'You will be logged out of other sessions on your laptop, phone, or tablet.',
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#000',
+                            confirmButtonText: 'Yes, log out other devices',
+                            cancelButtonText: 'Cancel',
+                            customClass: { popup: 'rounded-2xl' }
+                          }).then((result) => {
+                            if (result.isConfirmed) {
+                              logoutOtherDevices();
+                              Swal.fire({
+                                title: 'Session Terminated',
+                                text: 'All other sessions have been successfully logged out.',
+                                icon: 'success',
+                                timer: 1500,
+                                showConfirmButton: false,
+                                customClass: { popup: 'rounded-2xl' }
+                              });
+                            }
+                          });
+                        }}
+                        className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-bold transition-all border border-stone-200 hover:border-stone-300 shadow-xs cursor-pointer"
+                      >
+                        Log out
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 9. SYSTEM SECURITY & PREFERENCES ACTIONS (PRESERVING DEEP PLATFORM FUNCTIONS) */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-t border-stone-100 items-center">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-bold text-stone-800">Advanced System Keys</h3>
+                      <p className="text-[11px] text-stone-400 leading-relaxed">Update master security keys, database backup hashes, and UI accessibility parameters.</p>
+                    </div>
+                    <div className="md:col-span-2 flex flex-wrap gap-2">
+                      <button 
+                        onClick={() => setIsSecurityModalOpen(true)}
+                        className="px-3.5 py-2 bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-xl hover:bg-stone-100 transition-all text-xs font-bold text-stone-800 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <Lock className="w-3.5 h-3.5 text-stone-500" />
+                        <span>Security Credentials</span>
+                      </button>
+                      <button 
+                        onClick={() => setIsPreferencesModalOpen(true)}
+                        className="px-3.5 py-2 bg-stone-50 border border-stone-200 hover:border-stone-400 rounded-xl hover:bg-stone-100 transition-all text-xs font-bold text-stone-800 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                      >
+                        <Sliders className="w-3.5 h-3.5 text-stone-500" />
+                        <span>UI Preferences</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 10. BOTTOM SAVE ACTIONS BAR */}
+                  <div className="flex items-center justify-end gap-3 pt-6 mt-6 border-t border-stone-100">
+                    <button 
+                      onClick={() => {
+                        try {
+                          const saved = localStorage.getItem('sani_admin_profile');
+                          if (saved) {
+                            setProfileForm(JSON.parse(saved));
+                          }
+                        } catch {}
+                        Swal.fire({
+                          icon: 'info',
+                          title: 'Edits Discarded',
+                          text: 'Reverted profile details to last saved state.',
+                          timer: 1500,
+                          showConfirmButton: false,
+                          customClass: { popup: 'rounded-2xl' }
+                        });
+                      }}
+                      className="px-4 py-2.5 bg-white border border-stone-200 text-stone-700 hover:bg-stone-50 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      onClick={handleUpdateProfile}
+                      className="px-5 py-2.5 bg-stone-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Check className="w-4 h-4 text-emerald-400" />
+                      <span>Save Profile Settings</span>
+                    </button>
+                  </div>
+
                 </div>
+
               </div>
             </div>
           )}
@@ -5230,7 +5540,23 @@ export const AdminDashboard: React.FC = () => {
                                   <span>{customerOrders.length} {customerOrders.length === 1 ? 'order' : 'orders'}</span>
                                 </div>
                               </td>
-                              <td className="py-4 px-6 text-right">
+                              <td className="py-4 px-6 text-right space-x-2 flex items-center justify-end">
+                                <button
+                                  onClick={() => {
+                                    setEditingCustomer(customer);
+                                    setCustomerForm({
+                                      name: customer.name || '',
+                                      email: customer.email || '',
+                                      phone: customer.phone || '',
+                                      role: (customer.role as any) || 'customer'
+                                    });
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 hover:text-stone-800 border border-stone-200 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                                  title="Edit Customer Profile"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                  <span>Edit</span>
+                                </button>
                                 <button
                                   onClick={() => {
                                     Swal.fire({
@@ -6582,6 +6908,127 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT CUSTOMER PROFILE MODAL */}
+      {editingCustomer && (
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 space-y-5 animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between pb-4 border-b border-stone-100">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-amber-50 text-amber-700 border border-amber-100">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-stone-900 text-lg">Edit Customer Profile</h3>
+                  <p className="text-[10px] text-stone-500 font-mono">ID: {editingCustomer.id}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setEditingCustomer(null)}
+                className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Customer Name */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={customerForm.name}
+                  onChange={(e) => setCustomerForm({ ...customerForm, name: e.target.value })}
+                  placeholder="e.g. Marie Aline"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition-all placeholder:text-stone-400"
+                />
+              </div>
+
+              {/* Email Address */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={customerForm.email}
+                  onChange={(e) => setCustomerForm({ ...customerForm, email: e.target.value })}
+                  placeholder="e.g. customer@domain.com"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition-all placeholder:text-stone-400"
+                />
+              </div>
+
+              {/* Phone Number */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                  Phone Number
+                </label>
+                <input
+                  type="text"
+                  value={customerForm.phone}
+                  onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })}
+                  placeholder="e.g. +250 788 123 456"
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition-all placeholder:text-stone-400"
+                />
+              </div>
+
+              {/* Customer System Role */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-stone-700 uppercase tracking-wider block">
+                  Account Type / Role
+                </label>
+                <select
+                  value={customerForm.role}
+                  onChange={(e) => setCustomerForm({ ...customerForm, role: e.target.value as any })}
+                  className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold text-stone-900 focus:outline-none focus:border-stone-900 focus:bg-white transition-all cursor-pointer"
+                >
+                  <option value="customer">Registered Client (Customer)</option>
+                  <option value="driver">Courier / Delivery Driver</option>
+                  <option value="admin">Store Administrator</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-stone-100">
+              <button
+                onClick={() => setEditingCustomer(null)}
+                className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    await updateUser(editingCustomer.id, customerForm);
+                    Swal.fire({
+                      title: 'Profile Updated',
+                      text: `Customer ${customerForm.name || 'details'} updated successfully!`,
+                      icon: 'success',
+                      timer: 1500,
+                      showConfirmButton: false,
+                      customClass: { popup: 'rounded-2xl' }
+                    });
+                    setEditingCustomer(null);
+                  } catch (err: any) {
+                    Swal.fire({
+                      title: 'Update Failed',
+                      text: err.message || 'Could not update customer profile.',
+                      icon: 'error',
+                      confirmButtonColor: '#000000',
+                      customClass: { popup: 'rounded-2xl' }
+                    });
+                  }
+                }}
+                className="px-5 py-2 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded-xl transition-all shadow-sm cursor-pointer"
+              >
+                Save Changes
+              </button>
+            </div>
           </div>
         </div>
       )}

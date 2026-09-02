@@ -196,7 +196,7 @@ export const ProductDetailPage: React.FC = () => {
                 <div className="space-y-1">
                   <div className="flex items-baseline gap-3">
                     <span className="text-2xl font-extrabold text-neutral-900">
-                      {formatPrice(product.price + (product.price * 0.18) + (product.price * 0.03))}
+                      {formatPrice(product.price + (product.price * 0.18))}
                     </span>
                     {product.originalPrice && product.originalPrice > product.price && (
                       <span className="text-sm font-medium text-neutral-400 line-through">

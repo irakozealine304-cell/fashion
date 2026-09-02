@@ -145,11 +145,11 @@ export const ProductQuickViewModal: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-baseline gap-2.5">
                   <span className="text-2xl font-bold text-neutral-900">
-                    {formatPrice(quickViewProduct.price + (quickViewProduct.price * 0.18) + (quickViewProduct.price * 0.03))}
+                    {formatPrice(quickViewProduct.price + (quickViewProduct.price * 0.18))}
                   </span>
                   {quickViewProduct.originalPrice && (
                     <span className="text-base text-neutral-400 line-through">
-                      {formatPrice(quickViewProduct.originalPrice + (quickViewProduct.originalPrice * 0.18) + (quickViewProduct.originalPrice * 0.03))}
+                      {formatPrice(quickViewProduct.originalPrice + (quickViewProduct.originalPrice * 0.18))}
                     </span>
                   )}
                   {quickViewProduct.discountPercent && (

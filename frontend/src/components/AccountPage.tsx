@@ -1247,6 +1247,48 @@ export const AccountPage: React.FC = () => {
                       );
                     })()}
 
+                    {/* Payment Callout to NIKUZE SANDRINE */}
+                    {order.paymentStatus !== 'Fully Paid' && (
+                      <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl space-y-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 shrink-0">
+                            <Phone className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-amber-900 text-[11px] uppercase tracking-wider">
+                              Awaiting Mobile Money Payment
+                            </h4>
+                            <p className="text-[11px] text-amber-800">
+                              Please send your payment of <span className="font-mono font-bold text-black">{totalRwf.toLocaleString()} RWF</span> to initiate custom tailoring & courier dispatch.
+                            </p>
+                          </div>
+                        </div>
+                        <div className="p-3 bg-white rounded-xl border border-amber-100/50 space-y-1 text-xs text-neutral-700 font-medium">
+                          <p><strong>Mobile Money Number:</strong> <span className="font-mono font-bold text-black select-all">+250 789 270 167</span></p>
+                          <p><strong>Account Holder Name:</strong> <span className="font-bold text-neutral-900">NIKUZE SANDRINE</span></p>
+                          <p className="text-[10px] text-neutral-500 italic mt-1">Provide your Order Ticket Number when sending the payment. Tap below to call or send receipt directly via WhatsApp.</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <a
+                            href="tel:+250789270167"
+                            className="px-3 py-1.5 bg-neutral-950 hover:bg-black text-white text-[10px] font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-all shadow-xs"
+                          >
+                            <Phone className="w-3 h-3 text-emerald-400" />
+                            <span>Call Sandrine</span>
+                          </a>
+                          <a
+                            href={`https://wa.me/250789270167?text=${encodeURIComponent(`Hello NIKUZE SANDRINE, I am following up on SANI order ticket #${order.orderNumber}. I would like to pay/submit the receipt.`)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 bg-[#25D366] hover:bg-[#20bd5a] text-white text-[10px] font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-all shadow-xs"
+                          >
+                            <MessageSquare className="w-3 h-3 text-white" />
+                            <span>WhatsApp Receipt</span>
+                          </a>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Driver & Courier Card + Mark as Packaged Action Hub */}
                     {order.driverId ? (
                       <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl text-xs space-y-3">
